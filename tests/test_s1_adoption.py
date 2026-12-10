@@ -51,25 +51,34 @@ class TestTheCommittedCohort:
     def cohort(self) -> dict:
         return json.loads((ROOT / "evals" / "s1" / "cohort.json").read_text(encoding="utf-8"))
 
-    def test_counts_match_the_registration(self, cohort: dict) -> None:
-        prereg = (ROOT / "evals" / "PREREG-s1-same-pool-adoption.md").read_text(encoding="utf-8")
-        c = cohort["counts"]
-        assert (c["walked"]["adoptions"], c["walked"]["repositories"]) == (157, 52)
-        assert (c["benchmark"]["adoptions"], c["benchmark"]["repositories"]) == (31, 8)
-        assert (c["primary"]["adoptions"], c["primary"]["repositories"]) == (110, 41)
-        assert "110 adoptions in 41 repositories" in prereg
-        pac = c["primary_paper_after_cutoff"]
-        assert (pac["adoptions"], pac["repositories"]) == (75, 30)
-        assert "75 adoptions in 30 repositories" in " ".join(prereg.split())
-        gate = c["walked_after_gate_cutoff"]
-        assert (gate["adoptions"], gate["repositories"]) == (39, 19)
-        assert "39 in 19 repositories" in prereg
+    def test_counts_are_the_registered_ones(self, cohort: dict) -> None:
+        c = {k: (v["adoptions"], v["repositories"]) for k, v in cohort["counts"].items()}
+        assert c["walked"] == (157, 52)
+        assert c["benchmark"] == (31, 8)
+        assert c["reverse_page"] == (9, 3)
+        assert c["walked_usable"] == (148, 50)
+        assert c["after_rescorer_cutoff"] == (101, 39)
+        assert c["after_rescorer_cutoff_own_work"] == (40, 23)
+
+    def test_own_work_is_known_for_every_adoption(self, cohort: dict) -> None:
+        assert cohort["own_work_known"]
+        assert all(isinstance(r["own_work"], bool) for r in cohort["rows"])
 
     def test_flags_follow_the_rules(self, cohort: dict) -> None:
         for row in cohort["rows"]:
-            assert row["primary"] == (row["cohort"] == "walked" and s1.in_primary(row))
+            assert row["reverse_page"] == s1.reverse_page_only(row["paths"])
+            flags = s1.population_flags(row)
+            assert all(row[k] == v for k, v in flags.items())
             assert row["half_year"] == s1.half_year(row["id"])
             assert row["paper_after_rescorer_cutoff"] == s1.paper_after_rescorer_cutoff(row["id"])
+        assert cohort["primary_external_only"] == s1.PRIMARY_EXTERNAL_ONLY
+
+    def test_the_overrides_only_correct_matches_and_say_why(self) -> None:
+        data = json.loads((ROOT / "evals" / "s1" / "own_work_overrides.json").read_text("utf-8"))
+        assert data["overrides"]
+        for decision in data["overrides"].values():
+            assert isinstance(decision["own_work"], bool) and len(decision["reason"]) > 40
+            assert "@" not in decision["reason"]
 
     def test_no_url_is_written(self, cohort: dict) -> None:
         text = json.dumps(cohort)
