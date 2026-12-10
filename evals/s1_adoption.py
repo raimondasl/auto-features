@@ -281,12 +281,19 @@ def now() -> str:
 
 def code_commit() -> str:
     out = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     dirty = subprocess.run(
         ["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return out.stdout.strip() + ("+dirty" if dirty.stdout.strip() else "")
@@ -484,7 +491,7 @@ def share_hyde_encoder() -> None:
 
     if _ORIGINAL_LOAD_ENCODER is None:
         _ORIGINAL_LOAD_ENCODER = hyde.load_encoder
-        hyde.load_encoder = _cached_encoder  # type: ignore[assignment]
+        hyde.load_encoder = _cached_encoder
 
 
 def build_pool(rec: dict[str, Any], args: argparse.Namespace, keys: dict[str, str]) -> Path:
@@ -674,11 +681,15 @@ def score_items(
 
 def score_repo(
     rec: dict[str, Any],
-    adoptions: list[dict[str, Any]],
+    prepared: tuple[list[dict[str, Any]], list[str]],
     args: argparse.Namespace,
     keys: dict[str, str],
-    head: set[str],
 ) -> dict[str, Any]:
+    """The model calls for one repository, on items `score_items` already fetched and shaped.
+
+    Fetching is kept out of here on purpose: `run_score` runs this in threads, and the arXiv
+    client and its disk cache are shared, process-wide state.
+    """
     import run_judge_eval as rje
 
     from reporadar import finescale, triage
@@ -708,7 +719,7 @@ def score_repo(
         openai_model=args.rr_finescale_model,
         timeout=60,
     )
-    items, missing = score_items(rec, adoptions, pool, head)
+    items, missing = prepared
     started = now()
     streak = 0
 
@@ -788,9 +799,14 @@ def run_score(only: list[str] | None, workers: int) -> int:
     )
     print(f"S1 score: {len(recs) - len(todo)} done, {len(todo)} to score, {workers} workers")
 
-    def job(rec: dict[str, Any]) -> dict[str, Any]:
+    prepared: dict[str, tuple[list[dict[str, Any]], list[str]]] = {}
+    for rec in todo:  # one thread: the arXiv client and its cache are shared state
         adoptions = [r for r in rows if r["key"] == rec["key"]]
-        got = score_repo(rec, adoptions, args, keys, heads[rec["case"]])
+        pool_file = read_json(POOLS / f"{rec['key']}.json")
+        prepared[rec["key"]] = score_items(rec, adoptions, pool_file, heads[rec["case"]])
+
+    def job(rec: dict[str, Any]) -> dict[str, Any]:
+        got = score_repo(rec, prepared[rec["key"]], args, keys)
         print(f"  {rec['key']}: {got['n_items']} items, {got['missing']} missing", flush=True)
         return got
 
