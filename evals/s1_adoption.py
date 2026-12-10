@@ -266,8 +266,9 @@ def write_json(path: Path, payload: Any) -> str:
     """Write deterministically and return the file's SHA-256."""
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    path.write_text(text, encoding="utf-8")
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    data = text.encode("utf-8")
+    path.write_bytes(data)  # bytes, so the file holds LF on Windows and the hash is of it
+    return hashlib.sha256(data).hexdigest()
 
 
 def read_json(path: Path) -> Any:
