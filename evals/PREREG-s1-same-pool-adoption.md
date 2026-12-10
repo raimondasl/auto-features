@@ -109,8 +109,8 @@ For each cohort repository:
 3. Rank it with the measured ranker and keep the top 50. These 50 are the candidates the published
    system reads with its gate.
 
-The pool is built now, from today's arXiv and index, for the repository as it stood at T0. That is
-intended. The adoptions themselves were published up to 2026, so a pool restricted to papers
+The pool is built now, from today's arXiv search and the July 2026 index, for the repository as it
+stood at T0. That is intended. The adoptions themselves were published up to 2026, so a pool restricted to papers
 before T0 could not contain a matched control for most of them.
 
 ## 5. Controls
