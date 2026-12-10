@@ -1053,10 +1053,10 @@ def measured_config_yaml() -> str:
     """The configuration every headline number in this project was measured under.
 
     Written by ``rr init --measured``. This is not a suggestion assembled from taste: it
-    is the configuration behind **+5.42 mean net@2 against the Opus 4.8 baseline's +1.62**
-    (paired +3.79, 95% CI [+2.17, +5.58], sign p = 0.0001) on the 25-repository benchmark,
-    and `evals/audit_product_divergence.py` asserts field-by-field that this file still
-    reproduces `BENCHMARK_HEADLINE`. If somebody edits one without the other, that check
+    is the configuration behind **+5.72 mean net@2** on the 25-repository benchmark and
+    behind the judge-dependent margin against Claude Opus 5 over 37 repositories that the
+    README reports. `evals/audit_product_divergence.py` asserts field-by-field that this
+    file still reproduces `BENCHMARK_HEADLINE`. If somebody edits one without the other, that check
     fails — which is the only way a recommended configuration stays true rather than
     becoming a stale copy of one.
 
@@ -1068,25 +1068,31 @@ def measured_config_yaml() -> str:
     return """\
 # RepoRadar -- the measured configuration.
 #
-# This is the configuration behind the published result: mean net@2 +5.42 against an
-# agentic Claude Opus 4.8 baseline's +1.62 on a 25-repository benchmark (paired +3.79,
-# 95% CI [+2.17, +5.58], sign test p = 0.0001). `rr init` without --measured writes a
-# keyword-only config that the same benchmark scores at -8.12 (precision 0.379 against
-# 0.883 here, and net-negative on 19 of 25 repositories).
+# This is the configuration the project's headline numbers were measured under. On the
+# 25-repository benchmark it scores mean net@2 +5.72 (precision 0.892). `rr init` without
+# --measured writes a keyword-only config that the same benchmark scores at -8.12
+# (precision 0.379, net-negative on 19 of 25 repositories). Against an agentic Claude
+# Opus 5 with web search, over 37 repositories, the margin depends on the LLM judge and
+# no interval excludes zero: +0.32 [-1.78, +2.51] under GPT-5.5, -3.41 [-7.00, +0.54]
+# under Claude Sonnet 5. See README, "The measured configuration".
 #
 # WHAT IT NEEDS
 #   ANTHROPIC_API_KEY   the actionability gate + HyDE's hypothesis writer (Claude Haiku)
 #   OPENAI_API_KEY      the fine-scale rescore. A SECOND vendor is structural, not a
 #                       preference: the rescore reads token logprobs and only OpenAI
-#                       exposes them. Without it, drop `finescale` and lose ~+1.36.
+#                       exposes them. Without it, set `finescale.enabled: false`. The
+#                       stage's gain was measured on a 22-repository testbed; over all 37
+#                       repositories it depends on the judge (README, "Fine-scale rescore").
 #   uv pip install "reporadar-papers[hyde]"     sentence-transformers + pyarrow
 #   rr sync-index                   one time, ~1.1 GB on disk (432 MB index +
 #                                   ~670 MB model weights). Offline after that.
 #
 # WHAT IT COSTS PER `rr update`, PER REPOSITORY
 #   gate         ~$0.05   Haiku over `triage.top_k` papers (measured $0.050 at 50)
-#   rescore      <$0.01   gpt-4o-mini, one call per paper in the threshold band only
-#   HyDE         <$0.01   4 Haiku hypotheses per run; the index search itself is free
+#   rescore      <$0.01   gpt-4o-mini, one call per paper in the threshold band only.
+#                         OpenAI shuts gpt-4o-mini down on 2027-01-14. After that every
+#                         rescore call fails and the stage is skipped with a warning.
+#   HyDE        <$0.01   4 Haiku hypotheses per run; the index search itself is free
 #   ------------------------------------------------------------------------------
 #   total        ~$0.05, measured (evals/cost_measured.json), against ~$9.50/repo at
 #                list prices for the current agentic baseline, Claude Opus 5.

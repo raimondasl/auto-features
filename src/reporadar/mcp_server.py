@@ -374,7 +374,9 @@ _KEYS_NEEDED = (
     "#   ANTHROPIC_API_KEY   the actionability gate + HyDE's hypothesis writer (Claude Haiku)\n"
     "#   OPENAI_API_KEY      the fine-scale rescore. A SECOND vendor is structural, not a\n"
     "#                       preference: the rescore reads token logprobs and only OpenAI\n"
-    "#                       exposes them. Without it, drop `finescale` and lose ~+1.36.\n"
+    "#                       exposes them. Without it, set `finescale.enabled: false`. The\n"
+    "#                       stage's gain was measured on a 22-repository testbed; over all 37\n"
+    '#                       repositories it depends on the judge (README, "Fine-scale rescore").\n'
 )
 _AZURE_NEEDED = (
     "#   az login            KEYLESS Azure OpenAI (azure_openai below): the gate, HyDE's\n"
