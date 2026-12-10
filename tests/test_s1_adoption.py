@@ -338,3 +338,104 @@ class TestTheRegistrationGate:
         monkeypatch.setattr(s1, "registration_is_binding", lambda text=None: False)
         with pytest.raises(SystemExit, match="DRAFT"):
             s1.run_score(None, 1)
+
+
+# ---------------------------------------------------------------------------------------
+# Section 7 end to end: `analyze` over synthetic files
+# ---------------------------------------------------------------------------------------
+def _write(path: Path, payload: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+@pytest.fixture
+def synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Twelve walked repositories and two benchmark ones; adoptions outscore their controls."""
+    monkeypatch.setattr(s1, "COHORT", tmp_path / "cohort.json")
+    monkeypatch.setattr(s1, "POOLS", tmp_path / "pools")
+    monkeypatch.setattr(s1, "SCORES", tmp_path / "scores")
+    rows, n = [], 0
+    for r in range(14):
+        cohort = "walked" if r < 12 else "benchmark"
+        key = f"o__r{r}"
+        controls = [f"24{m:02d}.{10000 + r * 10 + m}" for m in range(1, 7)]
+        adopted = [f"24{m:02d}.{20000 + r * 10 + m}" for m in (2, 3)]
+        items = []
+        for i, pid in enumerate(adopted):
+            n += 1
+            rows.append(
+                {
+                    "cohort": cohort,
+                    "case": key,
+                    "key": key,
+                    "repo": f"o/r{r}",
+                    "id": pid,
+                    "half_year": s1.half_year(pid),
+                    "t0": "t",
+                    "primary": cohort == "walked" and i == 0,
+                    "paper_after_rescorer_cutoff": True,
+                    "after_gate_cutoff": i == 1,
+                }
+            )
+            items.append(_item("adopted", pid, 2, 6.0 + i, True))
+        for j, pid in enumerate(controls):
+            items.append(_item("control", pid, 2 if j % 2 else 1, float(j), j == 5))
+        score_file = {"cohort": cohort, "items": items, "missing": []}
+        _write(tmp_path / "scores" / f"{key}.json", score_file)
+        _write(
+            tmp_path / "pools" / f"{key}.json",
+            {
+                "top": [{"arxiv_id": c} for c in controls[:3] + adopted[:1]],
+                "candidate_ids": controls + adopted,
+            },
+        )
+    _write(tmp_path / "cohort.json", {"rows": rows})
+    return tmp_path
+
+
+class TestAnalyzeEndToEnd:
+    def test_reports_every_registered_endpoint(self, synthetic: Path) -> None:
+        out = s1.analyze()
+        p = out["primary"]
+        assert p["n_adoptions"] == 12 and p["n_clusters"] == 12
+        # Adoption e = 6.0 against controls e = 0..5: it beats all six.
+        assert p["estimate"] == 1.0 and p["passes"] is True
+        assert out["verdict"] == "pass"
+        sec = out["secondary"]
+        assert set(sec) == {
+            "composite_auc_primary",
+            "rescore_auc_all_walked",
+            "rescore_auc_paper_after_cutoff",
+            "shown_rate_difference_primary",
+        }
+        assert sec["rescore_auc_all_walked"]["n_adoptions"] == 24
+        gap = sec["shown_rate_difference_primary"]["estimate"]
+        assert gap == pytest.approx(1 - 1 / 6, abs=1e-4)
+        desc = out["descriptive"]
+        assert desc["benchmark_rescore_auc"]["n_adoptions"] == 4
+        assert desc["composite_auc_after_gate_cutoff"]["n_adoptions"] == 12
+        assert desc["reach_primary"] == {
+            "n": 12,
+            "in_top": 12,
+            "in_pool": 12,
+            "share_in_top": 1.0,
+            "share_in_pool": 1.0,
+        }
+
+    def test_the_benchmark_cohort_never_enters_the_primary(self, synthetic: Path) -> None:
+        out = s1.analyze()
+        assert "o__r12" not in json.dumps(out["primary"])
+        assert out["primary"]["n_clusters"] == 12
+
+    def test_stops_when_too_much_is_unscored(self, synthetic: Path) -> None:
+        path = synthetic / "scores" / "o__r0.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["missing"] = [f"x{i}" for i in range(20)]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(SystemExit, match="10% stop"):
+            s1.analyze()
+
+    def test_refuses_a_missing_score_file(self, synthetic: Path) -> None:
+        (synthetic / "scores" / "o__r3.json").unlink()
+        with pytest.raises(SystemExit, match="unscored"):
+            s1.analyze()
