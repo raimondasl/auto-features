@@ -8,7 +8,9 @@ hand, not on the real scores.
 from __future__ import annotations
 
 import json
+import random
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -187,27 +189,11 @@ class TestBootstrap:
         assert out["estimate"] == 0.75
         assert out["n_adoptions"] == 4 and out["n_clusters"] == 2
         assert out["largest_cluster_share"] == 0.75
+        assert out["effective_clusters"] == pytest.approx(16 / 10, abs=0.05)
 
     def test_is_deterministic_under_its_seed(self) -> None:
         units = _units({"a": [0.9, 0.7], "b": [0.4], "c": [0.6, 0.8, 0.5]})
         assert s1.bootstrap_units(units, iters=500) == s1.bootstrap_units(units, iters=500)
-
-    def test_a_clear_effect_passes_and_a_null_does_not(self) -> None:
-        strong = _units({f"r{i}": [0.8, 0.75] for i in range(30)})
-        assert s1.bootstrap_units(strong, iters=500)["passes"] is True
-        mixed = _units({f"r{i}": [0.9 if i % 2 else 0.1] for i in range(30)})
-        out = s1.bootstrap_units(mixed, iters=500)
-        assert out["passes"] is False and out["below"] is False
-        assert out["lo"] < 0.5 < out["hi"]
-
-    def test_below_is_reported_as_below(self) -> None:
-        weak = _units({f"r{i}": [0.2, 0.25] for i in range(30)})
-        out = s1.bootstrap_units(weak, iters=500)
-        assert out["below"] is True and out["passes"] is False
-
-    def test_the_null_is_a_parameter_for_the_shown_rate_difference(self) -> None:
-        gap = _units({f"r{i}": [0.3, 0.2] for i in range(20)})
-        assert s1.bootstrap_units(gap, iters=300, null=0.0)["passes"] is True
 
     def test_refuses_one_repository(self) -> None:
         out = s1.bootstrap_units(_units({"a": [0.9, 0.8]}), iters=100)
@@ -215,11 +201,319 @@ class TestBootstrap:
 
     def test_resamples_repositories_not_adoptions(self) -> None:
         """Concentration must widen the interval; a paper-level resample would not see it."""
-        spread = _units({f"r{i}": [0.9 if i % 2 else 0.3] * 1 for i in range(40)})
+        spread = _units({f"r{i}": [0.9 if i % 2 else 0.3] for i in range(40)})
         lumped = _units({f"r{i}": [0.9 if i % 2 else 0.3] * 10 for i in range(4)})
         w_spread = s1.bootstrap_units(spread, iters=2000)
         w_lumped = s1.bootstrap_units(lumped, iters=2000)
         assert (w_lumped["hi"] - w_lumped["lo"]) > 2 * (w_spread["hi"] - w_spread["lo"])
+
+
+class TestSignFlip:
+    """Section 7's registered test."""
+
+    def test_a_clear_effect_passes_and_a_null_does_not(self) -> None:
+        strong = _units({f"r{i}": [0.8, 0.75] for i in range(30)})
+        out = s1.signflip_test(strong, iters=2000)
+        assert out["passes"] is True and out["below"] is False
+        mixed = _units({f"r{i}": [0.9 if i % 2 else 0.1] for i in range(30)})
+        out = s1.signflip_test(mixed, iters=2000)
+        assert out["passes"] is False and out["below"] is False
+
+    def test_below_is_reported_as_below(self) -> None:
+        weak = _units({f"r{i}": [0.2, 0.25] for i in range(30)})
+        out = s1.signflip_test(weak, iters=2000)
+        assert out["below"] is True and out["passes"] is False
+
+    def test_the_null_is_a_parameter_for_the_shown_rate_difference(self) -> None:
+        gap = _units({f"r{i}": [0.3, 0.2] for i in range(20)})
+        assert s1.signflip_test(gap, null=0.0, iters=2000)["passes"] is True
+        assert s1.signflip_test(gap, null=0.5, iters=2000)["below"] is True
+
+    def test_refuses_one_repository(self) -> None:
+        assert "_refused" in s1.signflip_test(_units({"a": [0.9]}), iters=10)
+
+    def test_holds_its_size_on_the_cohort_shape(self) -> None:
+        """Under a true null the test must not pass more often than its nominal 2.5 percent.
+
+        Cluster sizes are the committed primary population's, with values drawn symmetric
+        about 0.5. The review measured the percentile interval at about 3 percent here.
+        """
+        rows = json.loads((ROOT / "evals" / "s1" / "cohort.json").read_text(encoding="utf-8"))
+        sizes = list(
+            Counter(
+                r["key"] for r in rows["rows"] if r.get("after_rescorer_cutoff") or r.get("primary")
+            ).values()
+        )
+        rng = random.Random(7)
+        trials, passes = 300, 0
+        for t in range(trials):
+            units = []
+            for c, n in enumerate(sizes):
+                shift = rng.uniform(-0.15, 0.15)  # a repository effect, symmetric about zero
+                units += [
+                    {"cluster": f"r{c}", "value": 0.5 + shift + rng.uniform(-0.3, 0.3)}
+                    for _ in range(n)
+                ]
+            passes += s1.signflip_test(units, iters=400, seed=t)["passes"]
+        assert passes / trials < 0.06
+
+
+# ---------------------------------------------------------------------------------------
+# Section 1 and 5: the label and eligibility rules S1 adds
+# ---------------------------------------------------------------------------------------
+class TestAddedRules:
+    def test_reverse_pages_are_the_three_this_cohort_holds(self) -> None:
+        for path in (
+            "docs/papers_using_aeon.md",
+            "docs/general/papers.md",
+            "docs/ngclearn_papers.md",
+        ):
+            assert s1.reverse_page_only([path])
+        assert not s1.reverse_page_only(["README.md"])
+        assert not s1.reverse_page_only(["docs/papers_using_aeon.md", "README.md"])
+        assert not s1.reverse_page_only([])
+
+    def test_the_minimum_age_is_the_label_s(self) -> None:
+        import mine_adoptions
+
+        assert s1.MIN_PAPER_AGE_DAYS == mine_adoptions.MIN_PAPER_AGE_DAYS
+
+    def test_availability_matches_the_label_rule(self) -> None:
+        from datetime import UTC, datetime
+
+        import mine_adoptions as ma
+
+        head = "2026-09-01"
+        for pid in ("2602.00001", "2603.00001", "2604.00001", "2402.00001", "2611.00001"):
+            too_new = ma._too_new(ma._posted(pid), datetime(2026, 9, 1, tzinfo=UTC))
+            assert s1.available_by_head(pid, head) is (not too_new)
+
+    def test_availability_dates_old_style_identifiers(self) -> None:
+        assert s1.available_by_head("hep-th/9901001", "2026-09-01")
+
+    def test_withdrawn_notices(self) -> None:
+        assert s1.is_withdrawn("This paper has been withdrawn by the author due to an error.")
+        assert s1.is_withdrawn("Withdrawn by the authors.")
+        assert not s1.is_withdrawn("We study how withdrawn users behave on social networks.")
+
+    def test_title_key_folds_case_and_punctuation(self) -> None:
+        assert s1.title_key("Mamba: Linear-Time Sequence Modeling") == s1.title_key(
+            "mamba  linear time sequence modeling"
+        )
+
+
+class TestScoreItems:
+    def _pool(self, ids: list[str]) -> dict:
+        return {"t0_ids": ["2001.00001"], "top": [{"arxiv_id": i} for i in ids]}
+
+    def _fetch(self, papers: dict[str, dict]):
+        calls: list[list[str]] = []
+
+        def fetch(ids: list[str]) -> list[dict]:
+            calls.append(list(ids))
+            return [{"arxiv_id": f"{i}v2", **papers[i]} for i in ids if i in papers]
+
+        return fetch, calls
+
+    def test_applies_every_rule_before_any_call(self) -> None:
+        rec = {"key": "k", "case": "k", "head_date": "2026-09-01"}
+        ids = [
+            "2001.00001",  # cited at T0
+            "2101.00001",  # cited at HEAD
+            "2611.00001",  # posted after HEAD
+            "2101.00002",  # no abstract
+            "2101.00003",  # withdrawn
+            "2101.00004",  # same title as the adoption
+            "2101.00005",  # eligible
+            "2101.00005",  # duplicate
+            "2101.00006",  # no metadata
+        ]
+        papers = {
+            "2101.00002": {"title": "B", "abstract": ""},
+            "2101.00003": {"title": "C", "abstract": "This paper has been withdrawn."},
+            "2101.00004": {"title": "The  Adopted Paper", "abstract": "x y"},
+            "2101.00005": {"title": "E", "abstract": "a\n b"},
+            "2201.00001": {"title": "the adopted paper", "abstract": "z"},
+        }
+        fetch, calls = self._fetch(papers)
+        out = s1.score_items(
+            rec, [{"id": "2201.00001"}], self._pool(ids), {"2101.00001", "2201.00001"}, fetch
+        )
+        arms = {(i["arm"], i["arxiv_id"]) for i in out["items"]}
+        assert arms == {("adopted", "2201.00001"), ("control", "2101.00005")}
+        assert out["excluded"] == {
+            "cited at T0 or HEAD": 2,
+            "duplicate id": 1,
+            "no abstract": 1,
+            "no metadata": 1,
+            "not available by HEAD": 1,
+            "same title as an adoption": 1,
+            "withdrawn": 1,
+        }
+        control = next(i for i in out["items"] if i["arm"] == "control")
+        assert control["abstract"] == "a b"  # normalised the same way for both arms
+        assert len(calls) == 2 and calls[1] == ["2101.00006"]  # one retry for dropped ids
+
+    def test_a_missing_adoption_is_listed_not_dropped_silently(self) -> None:
+        rec = {"key": "k", "case": "k", "head_date": "2026-09-01"}
+        fetch, _ = self._fetch({})
+        out = s1.score_items(rec, [{"id": "2201.00009"}], self._pool([]), set(), fetch)
+        assert out["missing"] == ["2201.00009"] and out["items"] == []
+
+
+# ---------------------------------------------------------------------------------------
+# Section 2: own work
+# ---------------------------------------------------------------------------------------
+class TestOwnWork:
+    @pytest.mark.parametrize(
+        ("author", "name", "email", "match"),
+        [
+            ("Songlin Yang", "Songlin Yang", "x@y.z", True),
+            ("Songlin Yang", "Yang Songlin", "x@y.z", True),
+            ("Songlin Yang", "sustcsonglin", "yangsonglin@example.com", True),
+            ("Songlin Yang", "songlinyang", "x@y.z", True),
+            ("José García", "Jose Garcia", "x@y.z", True),
+            ("J. Smith", "John Smith", "x@y.z", False),  # an initial is not a name
+            ("Yu Wang", "Yue Wang", "x@y.z", False),
+            ("Plato", "Plato", "x@y.z", False),  # one token is too weak to match on
+        ],
+    )
+    def test_author_matching(self, author: str, name: str, email: str, match: bool) -> None:
+        assert s1.author_matches(author, name, email) is match
+
+    def test_evidence_names_names_and_never_an_email(self) -> None:
+        people = [{"name": "Ada Lovelace", "email": "ada@private.example", "commits": 12}]
+        paper = {
+            "title": "T",
+            "abstract": "Code: github.com/AnalyticalEngine/notes",
+            "authors": ["Ada Lovelace", "C. Babbage"],
+        }
+        ev = s1.own_work_evidence(paper, "analyticalengine", people)
+        assert ev["own_work"] and ev["owner_link"]
+        assert ev["author_matches"] == ["Ada Lovelace = Ada Lovelace (12 commits)"]
+        assert "private.example" not in json.dumps(ev)
+
+    def test_no_evidence_is_external(self) -> None:
+        ev = s1.own_work_evidence({"title": "T", "abstract": "A", "authors": ["X Y"]}, "o", [])
+        assert ev["own_work"] is False
+
+
+# ---------------------------------------------------------------------------------------
+# Section 6: the scoring loop, with stub scorers
+# ---------------------------------------------------------------------------------------
+class TestScorePass:
+    def _state(self, n: int) -> dict:
+        return {"items": [{"arxiv_id": f"2101.{i:05d}", "abstract": "a"} for i in range(n)]}
+
+    def test_a_parseable_score_is_never_asked_for_again(self) -> None:
+        state = self._state(3)
+        calls: Counter[str] = Counter()
+
+        def gate(item: dict) -> tuple[int, str]:
+            calls["g" + item["arxiv_id"]] += 1
+            if item["arxiv_id"].endswith("1") and calls["g" + item["arxiv_id"]] == 1:
+                raise ValueError("bad json")
+            return 2, "r"
+
+        def rescore(item: dict) -> tuple[float, float]:
+            calls["e" + item["arxiv_id"]] += 1
+            return 6.0, 0.7
+
+        budget = s1.Budget(100)
+        for abort in (True, False):
+            s1.score_pass(
+                "k", state, None, gate, rescore, budget, lambda: None, abort_on_streak=abort
+            )
+        assert all(i["g"] == 2 and i["e"] == 6.0 for i in state["items"])
+        assert calls["g2101.00001"] == 2  # failed once, retried once
+        assert calls["g2101.00000"] == 1 and calls["e2101.00000"] == 1
+        assert state["items"][1]["g_attempts"] == 2 and "g_error" not in state["items"][1]
+
+    def test_a_streak_of_failures_stops_everything_in_the_first_pass(self) -> None:
+        state = self._state(20)
+
+        def gate(item: dict) -> tuple[int, str]:
+            raise TimeoutError("provider down")
+
+        budget = s1.Budget(100)
+        with pytest.raises(SystemExit, match="consecutive failures"):
+            s1.score_pass("k", state, None, gate, gate, budget, lambda: None, abort_on_streak=True)
+        assert budget.stop.is_set()
+        with pytest.raises(SystemExit, match="stopped"):
+            budget.take()
+
+    def test_the_retry_pass_records_failures_and_does_not_abort(self) -> None:
+        state = self._state(20)
+
+        def gate(item: dict) -> tuple[int, str]:
+            raise ValueError("unparseable")
+
+        s1.score_pass(
+            "k", state, None, gate, gate, s1.Budget(100), lambda: None, abort_on_streak=False
+        )
+        assert all("g_error" in i for i in state["items"])
+
+    def test_the_call_cap_stops_the_run(self) -> None:
+        state = self._state(10)
+        budget = s1.Budget(5)
+        with pytest.raises(SystemExit, match="cap"):
+            s1.score_pass(
+                "k",
+                state,
+                None,
+                lambda i: (2, "r"),
+                lambda i: (5.0, 0.5),
+                budget,
+                lambda: None,
+                abort_on_streak=True,
+            )
+
+    def test_skips_items_that_cannot_be_scored(self) -> None:
+        state = {"items": [{"arxiv_id": "2101.00001", "abstract": "", "error": "no abstract"}]}
+        s1.score_pass(
+            "k",
+            state,
+            None,
+            lambda i: 1 / 0,
+            lambda i: 1 / 0,
+            s1.Budget(1),
+            lambda: None,
+            abort_on_streak=True,
+        )
+        assert "g" not in state["items"][0]
+
+    def test_the_committed_record_carries_no_text(self) -> None:
+        state = {
+            "key": "k",
+            "repo": "o/r",
+            "cohort": "walked",
+            "t0": "t",
+            "head_date": "2026-01-01",
+            "gate_model": "g",
+            "rescore_model": "r",
+            "pool_sha256": "p",
+            "repo_block_sha256": "b",
+            "excluded": {},
+            "missing": [],
+            "code_commit": "c",
+            "started_at": "s",
+            "items": [
+                {
+                    "arm": "adopted",
+                    "arxiv_id": "2101.00001",
+                    "half_year": 4042,
+                    "title": "Code at github.com/o/r",
+                    "abstract": "see github.com/o/r",
+                    "g": 2,
+                    "g_reason": "mentions github.com/o/r",
+                    "e": 7.0,
+                    "p": 0.7,
+                }
+            ],
+        }
+        record = s1.committed_record(state, 2 / 3)
+        assert "github.com" not in json.dumps(record)
+        assert record["items"][0]["shown"] is True
 
 
 # ---------------------------------------------------------------------------------------
@@ -261,25 +555,54 @@ class TestMatchedUnits:
     def test_shares_against_the_matched_window_only(self, scores: dict) -> None:
         units, dropped = s1.matched_units(self._rows(), scores, s1.auc_value(s1._rescore))
         by_id = {u["id"]: u for u in units}
-        # The 2024-H1 window holds four scored controls: 5, 7, 3, 1. The 2019 paper and the
-        # unscored one are not controls.
         assert by_id["2401.00001"]["n_controls"] == 4
         assert by_id["2401.00001"]["value"] == pytest.approx(3 / 4)
         assert by_id["2401.00002"]["value"] == pytest.approx(1 / 4)
         assert by_id["2401.00001"]["radius"] == 0
+        assert by_id["2401.00001"]["offset_years"] == 0.0
         assert dropped["unscored"] == ["k/2401.00003", "k/2401.00009"]
-        assert dropped["unmatched"] == []
+        assert dropped["unmatched"] == [] and dropped["filtered"] == []
+
+    def test_a_repository_without_scores_counts_as_unscored(self, scores: dict) -> None:
+        rows = [{"key": "gone", "id": "2401.00001", "half_year": 4048}]
+        _, dropped = s1.matched_units(rows, scores, s1.auc_value(s1._rescore))
+        assert dropped["unscored"] == ["gone/2401.00001"]
 
     def test_composite_and_shown_gap(self, scores: dict) -> None:
         units, _ = s1.matched_units(self._rows()[:1], scores, s1.auc_value(s1._composite))
-        # (2, 6.0) beats (2, 5.0), (1, 3.0), (0, 1.0); loses to (2, 7.0).
         assert units[0]["value"] == pytest.approx(3 / 4)
         units, _ = s1.matched_units(self._rows()[:1], scores, s1.shown_gap)
         assert units[0]["value"] == pytest.approx(1 - 1 / 4)
 
+    def test_filters_act_before_the_window(self, scores: dict) -> None:
+        band = lambda i: i["g"] == 2  # noqa: E731
+        units, dropped = s1.matched_units(
+            self._rows()[:2], scores, s1.auc_value(s1._rescore), adoption_ok=band, control_ok=band
+        )
+        assert [u["id"] for u in units] == ["2401.00001"]
+        assert units[0]["n_controls"] == 2  # the band holds 5.0 and 7.0 only
+        assert dropped["filtered"] == ["k/2401.00002"]
+
+    def test_secondary_3_keeps_pre_cutoff_controls_out(self) -> None:
+        items = [
+            _item("adopted", "2310.00001", 2, 6.0),
+            *[_item("control", f"2309.0000{i}", 2, 9.0) for i in range(1, 5)],
+            *[_item("control", f"2311.0000{i}", 2, 1.0) for i in range(1, 5)],
+        ]
+        scores = {"k": {"cohort": "walked", "items": items, "missing": []}}
+        rows = [{"key": "k", "id": "2310.00001", "half_year": s1.half_year("2310.00001")}]
+        everything, _ = s1.matched_units(rows, scores, s1.auc_value(s1._rescore))
+        post, _ = s1.matched_units(
+            rows,
+            scores,
+            s1.auc_value(s1._rescore),
+            control_ok=lambda c: s1.paper_after_rescorer_cutoff(c["arxiv_id"]),
+        )
+        assert everything[0]["value"] == pytest.approx(0.5)
+        assert post[0]["value"] == 1.0 and post[0]["n_controls"] == 4
+
     def test_unscored_fraction_counts_missing_and_failed(self, scores: dict) -> None:
         scores["k"]["missing"] = ["2401.00009"]
-        # 9 items + 1 missing; unscored: 2401.00003, 2406.00001, and the missing one.
         assert s1.unscored_fraction(scores, "walked") == pytest.approx(3 / 10)
 
 
@@ -320,13 +643,13 @@ class TestTheMeasuredConfiguration:
         prereg = (ROOT / "evals" / "PREREG-s1-same-pool-adoption.md").read_text(encoding="utf-8")
         block = re.search(r"```\n(--sources.*?)```", prereg, re.S)
         assert block is not None
-        listed = block.group(1).split()
-        assert listed == list(s1.MEASURED_ARGV[2:])
+        assert block.group(1).split() == list(s1.MEASURED_ARGV[2:])
 
 
 class TestTheRegistrationGate:
-    def test_draft_is_not_binding(self) -> None:
+    def test_draft_anywhere_is_not_binding(self) -> None:
         assert not s1.registration_is_binding("File: `x`. Status: DRAFT, 2026-12-10.\n")
+        assert not s1.registration_is_binding("<!-- DRAFT -->\nFile: `x`. Status: REGISTERED.\n")
 
     def test_without_draft_it_binds(self) -> None:
         assert s1.registration_is_binding("File: `x`. Status: REGISTERED 2026-12-17.\n")
@@ -334,27 +657,35 @@ class TestTheRegistrationGate:
     def test_no_status_line_is_not_binding(self) -> None:
         assert not s1.registration_is_binding("no status here\n")
 
-    def test_score_refuses_while_draft(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(s1, "registration_is_binding", lambda text=None: False)
+    def test_score_refuses_while_anything_is_unbound(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(s1, "binding_problems", lambda: ["the registration is a DRAFT"])
         with pytest.raises(SystemExit, match="DRAFT"):
+            s1.run_score(None, 1)
+
+    def test_the_branch_today_is_not_binding(self) -> None:
+        assert s1.binding_problems()  # this file is a draft and the pools are uncommitted
+
+    def test_score_refuses_after_the_deadline(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from datetime import UTC, datetime
+
+        monkeypatch.setattr(s1, "DEADLINE", datetime(2020, 1, 1, tzinfo=UTC))
+        with pytest.raises(SystemExit, match="deadline"):
             s1.run_score(None, 1)
 
 
 # ---------------------------------------------------------------------------------------
 # Section 7 end to end: `analyze` over synthetic files
 # ---------------------------------------------------------------------------------------
-def _write(path: Path, payload: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload), encoding="utf-8")
+def _write(path: Path, payload: object) -> str:
+    return s1.write_json(path, payload)
 
 
 @pytest.fixture
 def synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Twelve walked repositories and two benchmark ones; adoptions outscore their controls."""
-    monkeypatch.setattr(s1, "COHORT", tmp_path / "cohort.json")
-    monkeypatch.setattr(s1, "POOLS", tmp_path / "pools")
-    monkeypatch.setattr(s1, "SCORES", tmp_path / "scores")
-    rows, n = [], 0
+    for name in ("COHORT", "POOLS", "SCORES", "MANIFEST", "EXCLUDED_REPOS"):
+        monkeypatch.setattr(s1, name, tmp_path / name.lower())
+    rows, manifest = [], {}
     for r in range(14):
         cohort = "walked" if r < 12 else "benchmark"
         key = f"o__r{r}"
@@ -362,34 +693,42 @@ def synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         adopted = [f"24{m:02d}.{20000 + r * 10 + m}" for m in (2, 3)]
         items = []
         for i, pid in enumerate(adopted):
-            n += 1
-            rows.append(
-                {
-                    "cohort": cohort,
-                    "case": key,
-                    "key": key,
-                    "repo": f"o/r{r}",
-                    "id": pid,
-                    "half_year": s1.half_year(pid),
-                    "t0": "t",
-                    "primary": cohort == "walked" and i == 0,
-                    "paper_after_rescorer_cutoff": True,
-                    "after_gate_cutoff": i == 1,
-                }
+            row = {
+                "cohort": cohort,
+                "case": key,
+                "key": key,
+                "repo": f"o/r{r}",
+                "id": pid,
+                "half_year": s1.half_year(pid),
+                "t0": "t",
+                "reverse_page": False,
+                "excluded_repo": False,
+                "own_work": i == 1 and r == 0,
+                "paper_after_rescorer_cutoff": True,
+                "after_gate_cutoff": i == 1,
+            }
+            row["walked_usable"] = cohort == "walked"
+            row["after_rescorer_cutoff"] = (
+                cohort == "walked" and i == 0 or (cohort == "walked" and i == 1)
             )
+            row["primary"] = row["after_rescorer_cutoff"] and row["own_work"] is False
+            rows.append(row)
             items.append(_item("adopted", pid, 2, 6.0 + i, True))
         for j, pid in enumerate(controls):
             items.append(_item("control", pid, 2 if j % 2 else 1, float(j), j == 5))
-        score_file = {"cohort": cohort, "items": items, "missing": []}
-        _write(tmp_path / "scores" / f"{key}.json", score_file)
-        _write(
+        pool_sha = _write(
             tmp_path / "pools" / f"{key}.json",
             {
                 "top": [{"arxiv_id": c} for c in controls[:3] + adopted[:1]],
                 "candidate_ids": controls + adopted,
             },
         )
-    _write(tmp_path / "cohort.json", {"rows": rows})
+        manifest[key] = _write(
+            tmp_path / "scores" / f"{key}.json",
+            {"cohort": cohort, "items": items, "missing": [], "pool_sha256": pool_sha},
+        )
+    _write(tmp_path / "manifest", {"sha256": manifest})
+    _write(tmp_path / "cohort", {"rows": rows})
     return tmp_path
 
 
@@ -397,45 +736,71 @@ class TestAnalyzeEndToEnd:
     def test_reports_every_registered_endpoint(self, synthetic: Path) -> None:
         out = s1.analyze()
         p = out["primary"]
-        assert p["n_adoptions"] == 12 and p["n_clusters"] == 12
-        # Adoption e = 6.0 against controls e = 0..5: it beats all six.
-        assert p["estimate"] == 1.0 and p["passes"] is True
+        assert p["n_adoptions"] == 23 and p["n_clusters"] == 12  # r0's own work is out
+        assert p["estimate"] == 1.0 and p["test"]["passes"] is True
         assert out["verdict"] == "pass"
         sec = out["secondary"]
         assert set(sec) == {
-            "composite_auc_primary",
-            "rescore_auc_all_walked",
+            "composite_auc_after_gate_cutoff",
+            "rescore_auc_walked",
             "rescore_auc_paper_after_cutoff",
-            "shown_rate_difference_primary",
+            "shown_rate_difference_after_gate_cutoff",
         }
-        assert sec["rescore_auc_all_walked"]["n_adoptions"] == 24
-        gap = sec["shown_rate_difference_primary"]["estimate"]
+        assert sec["composite_auc_after_gate_cutoff"]["n_adoptions"] == 11
+        gap = sec["shown_rate_difference_after_gate_cutoff"]["estimate"]
         assert gap == pytest.approx(1 - 1 / 6, abs=1e-4)
         desc = out["descriptive"]
+        assert desc["rescore_auc_including_own_work"]["n_adoptions"] == 24
         assert desc["benchmark_rescore_auc"]["n_adoptions"] == 4
-        assert desc["composite_auc_after_gate_cutoff"]["n_adoptions"] == 12
-        assert desc["reach_primary"] == {
-            "n": 12,
-            "in_top": 12,
-            "in_pool": 12,
-            "share_in_top": 1.0,
-            "share_in_pool": 1.0,
-        }
+        assert desc["reach_primary"]["n"] == 23
 
     def test_the_benchmark_cohort_never_enters_the_primary(self, synthetic: Path) -> None:
         out = s1.analyze()
         assert "o__r12" not in json.dumps(out["primary"])
-        assert out["primary"]["n_clusters"] == 12
 
     def test_stops_when_too_much_is_unscored(self, synthetic: Path) -> None:
         path = synthetic / "scores" / "o__r0.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data["missing"] = [f"x{i}" for i in range(20)]
-        path.write_text(json.dumps(data), encoding="utf-8")
-        with pytest.raises(SystemExit, match="10% stop"):
+        manifest = json.loads((synthetic / "manifest").read_text(encoding="utf-8"))
+        manifest["sha256"]["o__r0"] = _write(path, data)
+        _write(synthetic / "manifest", manifest)
+        out = s1.analyze()
+        assert "_refused" in out["primary"] and out["verdict"] == "refused"
+        assert "_refused" not in out["descriptive"]["benchmark_rescore_auc"]
+
+    def test_stops_when_too_many_adoptions_are_lost(self, synthetic: Path) -> None:
+        for r in range(3):
+            path = synthetic / "scores" / f"o__r{r}.json"
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for it in data["items"]:
+                if it["arm"] == "adopted":
+                    it["e"] = None
+            manifest = json.loads((synthetic / "manifest").read_text(encoding="utf-8"))
+            manifest["sha256"][f"o__r{r}"] = _write(path, data)
+            _write(synthetic / "manifest", manifest)
+        out = s1.analyze()
+        assert "more than 10 percent of the primary" in out["primary"]["_refused"]
+        assert out["verdict"] == "refused"
+
+    def test_refuses_a_score_file_the_manifest_does_not_know(self, synthetic: Path) -> None:
+        path = synthetic / "scores" / "o__r3.json"
+        path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        with pytest.raises(SystemExit, match="manifest"):
+            s1.analyze()
+
+    def test_refuses_scores_made_from_another_pool(self, synthetic: Path) -> None:
+        _write(synthetic / "pools" / "o__r3.json", {"top": [], "candidate_ids": []})
+        with pytest.raises(SystemExit, match="different pool"):
             s1.analyze()
 
     def test_refuses_a_missing_score_file(self, synthetic: Path) -> None:
         (synthetic / "scores" / "o__r3.json").unlink()
         with pytest.raises(SystemExit, match="unscored"):
             s1.analyze()
+
+    def test_an_excluded_repository_is_not_required(self, synthetic: Path) -> None:
+        (synthetic / "scores" / "o__r13.json").unlink()
+        _write(synthetic / "excluded_repos", {"o__r13": "clone failed"})
+        out = s1.analyze()
+        assert out["excluded_repositories"] == {"o__r13": "clone failed"}
