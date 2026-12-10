@@ -13,6 +13,9 @@ fails here, which is what "no changes from this date onward" has to mean if it m
 To unfreeze deliberately -- a camera-ready de-anonymisation is the expected reason -- change
 the notice and update `FROZEN_SHA256` in the same commit. The point is not that the report can
 never change; it is that it cannot change by drift.
+
+One deliberate change so far: on 2026-12-10 a dated status note was added under the notice,
+saying which readings of the abstract no longer hold. The body is unchanged since the freeze.
 """
 
 import hashlib
@@ -21,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = ROOT / "paper" / "DRAFT.md"
 
-FROZEN_SHA256 = "36aab141351f899edaff6071ebe540a57ddbe589c81dbc835e8a1d6aefeb1bd7"
+FROZEN_SHA256 = "3d80cbd89c9ad4193009d59c0bfd3b07b02e663d83243082464e1341df7f9afd"
 FREEZE_NOTICE = "**Frozen 2026-09-19**"
 
 

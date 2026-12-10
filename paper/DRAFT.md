@@ -1,8 +1,18 @@
 # From Topic Match to Actionability: Building, Debugging, and Calibrating a Paper-Recommendation System for Code Repositories
 
 *Technical report, content as of 2026-08-28. **Frozen 2026-09-19** — no changes from this
-date onward. Findings recorded after the freeze live in `evals/RESULTS.md` and are
-deliberately not folded back into this document.*
+date onward except the dated status note below. Findings recorded after the freeze live in
+`evals/RESULTS.md` and are deliberately not folded back into this document.*
+
+*Status note, 2026-12-10. Two readings in the abstract below no longer hold. First, its
+headline margin is against Claude Opus 4.8, a superseded comparator. Against Claude Opus 5
+over 37 repositories, scored by three LLM judges, the margin depends on the judge and no
+interval excludes zero (`evals/RESULTS.md` NR-52, NR-68, NR-69; README, "The measured
+configuration"). Second, "the two systems are level" reads a non-significant difference as
+equality. These data place the system neither above, level with, nor below that comparator.
+The abstract's cost ratio is also out of date. Measured, the system costs about $0.05 per
+repository (`evals/cost_measured.json`), against about $9.50 at list prices for the Opus 5
+comparator (`evals/opus5_arm.json`). The rest of the report is unchanged since the freeze.*
 
 ---
 
