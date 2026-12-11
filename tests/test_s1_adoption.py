@@ -99,6 +99,7 @@ class TestTheCommittedCohort:
             assert all(row[k] == v for k, v in flags.items())
             assert row["half_year"] == s1.half_year(row["id"])
             assert row["paper_after_rescorer_cutoff"] == s1.paper_after_rescorer_cutoff(row["id"])
+            assert row["after_gate_cutoff"] == s1.adopted_on_or_after(row, s1.GATE_CUTOFF_NEXT)
 
     def test_the_overrides_only_correct_matches_and_say_why(self) -> None:
         data = json.loads((ROOT / "evals" / "s1" / "own_work_overrides.json").read_text("utf-8"))
@@ -275,11 +276,7 @@ class TestSignFlip:
         about 0.5. The review measured the percentile interval at about 3 percent here.
         """
         rows = json.loads((ROOT / "evals" / "s1" / "cohort.json").read_text(encoding="utf-8"))
-        sizes = list(
-            Counter(
-                r["key"] for r in rows["rows"] if r.get("after_rescorer_cutoff") or r.get("primary")
-            ).values()
-        )
+        sizes = list(Counter(r["key"] for r in rows["rows"] if r["primary"]).values())
         rng = random.Random(7)
         trials, passes = 300, 0
         for t in range(trials):
@@ -504,6 +501,22 @@ class TestScorePass:
                 abort_on_streak=True,
             )
 
+    def test_no_call_is_made_after_the_deadline(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(s1, "DEADLINE", s1.datetime(2020, 1, 1, tzinfo=s1.UTC))
+        calls: list[str] = []
+        with pytest.raises(SystemExit, match="deadline"):
+            s1.score_pass(
+                "k",
+                self._state(2),
+                None,
+                lambda i: calls.append("g") or (2, "r"),
+                lambda i: calls.append("e") or (5.0, 0.5),
+                s1.Budget(100),
+                lambda: None,
+                abort_on_streak=True,
+            )
+        assert calls == []
+
     def test_skips_items_that_cannot_be_scored(self) -> None:
         state = {"items": [{"arxiv_id": "2101.00001", "abstract": "", "error": "no abstract"}]}
         s1.score_pass(
@@ -680,6 +693,88 @@ class TestTheMeasuredConfiguration:
         block = re.search(r"```\n(--sources.*?)```", prereg, re.S)
         assert block is not None
         assert block.group(1).split() == list(s1.MEASURED_ARGV[2:])
+
+
+class TestTheRegistrationText:
+    """Every count the registration states is the committed cohort's, so neither can drift."""
+
+    @pytest.fixture(scope="class")
+    def text(self) -> str:
+        return (ROOT / "evals" / "PREREG-s1-same-pool-adoption.md").read_text(encoding="utf-8")
+
+    @pytest.fixture(scope="class")
+    def rows(self) -> list[dict]:
+        path = ROOT / "evals" / "s1" / "cohort.json"
+        return list(json.loads(path.read_text(encoding="utf-8"))["rows"])
+
+    @staticmethod
+    def _shape(rows: list[dict], pred: object) -> tuple[int, int, float, int]:
+        sizes = Counter(r["key"] for r in rows if pred(r))  # type: ignore[operator]
+        n = sum(sizes.values())
+        return (
+            n,
+            len(sizes),
+            round(n * n / sum(v * v for v in sizes.values()), 1),
+            max(sizes.values()),
+        )
+
+    def test_the_population_table(self, text: str, rows: list[dict]) -> None:
+        table = text.split("Counted on 2026-12-10")[1].split("Effective repositories is")[0]
+        stated = {
+            m.group(1).strip(): tuple(c.strip() for c in m.group(2).split("|"))
+            for m in re.finditer(r"^\| ([^|]+) \| (.+) \|$", table, re.M)
+        }
+        populations = {
+            "walked, usable": lambda r: r["walked_usable"],
+            "primary": lambda r: r["primary"],
+            "secondary 1: adopted on or after 2023-10-01": lambda r: (
+                r["primary"] and r["after_rescorer_cutoff"]
+            ),
+            "secondaries 2 and 4: adopted on or after 2025-08-01": lambda r: (
+                r["primary"] and r["after_gate_cutoff"]
+            ),
+            "secondary 3: paper first submitted on or after 2023-10-01": lambda r: (
+                r["primary"] and r["paper_after_rescorer_cutoff"]
+            ),
+            "benchmark": lambda r: r["cohort"] == "benchmark",
+        }
+        for label, pred in populations.items():
+            n, k, eff, top = self._shape(rows, pred)
+            assert stated[label] == (str(n), str(k), str(eff), str(top)), label
+        own = Counter(r["key"] for r in rows if r["walked_usable"] and r["own_work"])
+        assert stated["of which own work"][:2] == (str(sum(own.values())), str(len(own)))
+
+    def test_the_cohort_table_and_the_counts_in_the_prose(
+        self, text: str, rows: list[dict]
+    ) -> None:
+        def shape(pred: object) -> tuple[int, int]:
+            n, k, _, _ = self._shape(rows, pred)
+            return n, k
+
+        prose = " ".join(text.split())
+        n, k = shape(lambda r: r["cohort"] == "walked")
+        assert f"| walked | {k} | {n} |" in text
+        n, k = shape(lambda r: r["cohort"] == "benchmark")
+        assert f"| benchmark | {k} | {n} |" in text
+        n, k = shape(lambda r: r["reverse_page"])
+        assert f"drops {n} walked adoptions in {k} repositories" in prose
+        n, k = shape(lambda r: r["primary"] and not r["after_rescorer_cutoff"])
+        assert f"Of the 95 primary adoptions, {n} (in {k}" in prose
+        primary = {r["key"] for r in rows if r["primary"]}
+        usable = {r["key"] for r in rows if r["walked_usable"]}
+        assert f"In {len(usable - primary)} walked repositories every usable" in prose
+
+    def test_the_power_table_follows_its_stated_approximation(self, text: str) -> None:
+        from statistics import NormalDist
+
+        norm = NormalDist()
+        table = text.split("## 8. Power")[1].split("## 9.")[0]
+        for line in re.findall(r"^\| (0\.\d\d) \| (.+) \|$", table, re.M):
+            auc = float(line[0])
+            for n, stated in zip((95, 61, 33), line[1].split("|"), strict=True):
+                se = 0.039 * (110 / n) ** 0.5
+                power = 1 - norm.cdf(norm.inv_cdf(0.975) - (auc - 0.5) / se)
+                assert f"{power:.2f}" == stated.strip(), (auc, n)
 
 
 class TestTheRegistrationGate:

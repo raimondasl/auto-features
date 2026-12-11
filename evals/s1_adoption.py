@@ -137,17 +137,21 @@ _OLD_ID = re.compile(r"^[a-z][a-z\-]*(?:\.[A-Za-z\-]+)?/(\d{2})(\d{2})\d{3}$")
 # ---------------------------------------------------------------------------------------
 # Pure rules: population, dates, categories, eligibility, control windows, statistics
 # ---------------------------------------------------------------------------------------
-def adopted_after_rescorer_cutoff(row: dict[str, Any]) -> bool:
-    """Section 2: the adoption commit follows the rescorer's cutoff.
+def adopted_on_or_after(row: dict[str, Any], date: str) -> bool:
+    """Section 2: the adoption commit is dated on or after *date*.
 
-    With no recovered adoption commit, only a T0 that itself follows the cutoff will do, since
-    the whole window then lies after it. Unknown never counts as after.
+    With no recovered adoption commit, only a T0 that itself falls on or after the date will do,
+    since the whole window then lies after it. Unknown never counts as after.
     """
     adopted = row.get("adoption_date")
     if adopted:
-        return str(adopted) >= RESCORER_CUTOFF
+        return str(adopted) >= date
     t0_date = row.get("t0_commit_date")
-    return bool(t0_date) and str(t0_date) >= RESCORER_CUTOFF
+    return bool(t0_date) and str(t0_date) >= date
+
+
+def adopted_after_rescorer_cutoff(row: dict[str, Any]) -> bool:
+    return adopted_on_or_after(row, RESCORER_CUTOFF)
 
 
 def id_year_month(pid: str) -> tuple[int, int]:
@@ -579,9 +583,8 @@ def build_cohort() -> dict[str, Any]:
                 "own_work": own.get(f"{key}/{pid}"),
                 "excluded_repo": key in excluded,
                 "paper_after_rescorer_cutoff": paper_after_rescorer_cutoff(pid),
-                "after_gate_cutoff": bool(r.get("adoption_date"))
-                and str(r["adoption_date"]) >= GATE_CUTOFF_NEXT,
             }
+            row["after_gate_cutoff"] = adopted_on_or_after(row, GATE_CUTOFF_NEXT)
             row.update(population_flags(row))
             rows.append(row)
     rows.sort(key=lambda r: (r["cohort"], r["key"], r["id"]))
@@ -1036,6 +1039,9 @@ class Budget:
     def take(self) -> None:
         with self._lock:
             if self.stop.is_set():
+                raise SystemExit(f"stopped: {self.reason}")
+            if datetime.now(UTC) > DEADLINE:
+                self.halt("the registered deadline of 2027-01-13 23:59 UTC has passed")
                 raise SystemExit(f"stopped: {self.reason}")
             if self.calls >= self.limit:
                 self.halt(f"the cap of {self.limit} model calls is reached")
@@ -1527,6 +1533,7 @@ def analyze() -> dict[str, Any]:
     }
     result["excluded_repositories"] = excluded
     result["scores_sha256"] = {k: file_sha256(SCORES / f"{k}.json") for k in keys}
+    result["code_commit"] = code_commit()  # section 13: the deviations this analysis ran under
     result["analyzed_at"] = now()
     test = p.get("test", {})
     result["verdict"] = (
