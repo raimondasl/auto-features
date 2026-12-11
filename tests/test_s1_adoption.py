@@ -583,6 +583,7 @@ class TestScorePass:
     ) -> None:
         monkeypatch.setattr(s1, "SCORES", tmp_path / "scores")
         monkeypatch.setattr(s1, "MANIFEST", tmp_path / "manifest.json")
+        monkeypatch.setattr(s1, "PARTIAL", tmp_path / "partial")
         state = {
             "key": "k",
             "repo": "o/r",
@@ -609,6 +610,8 @@ class TestScorePass:
             ],
         }
         s1.write_scores({"k": state}, 2 / 3, "t1", 7, "stopped: the deadline", covers_all=True)
+        partial = json.loads((tmp_path / "partial" / "k.json").read_text(encoding="utf-8"))
+        assert partial == state  # the partial file is never behind the score file
         (tmp_path / "scores" / "forged.json").write_text("{}", encoding="utf-8")
         s1.write_scores({"k": state}, 2 / 3, "t2", 3, "", covers_all=False)
         manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
@@ -1153,6 +1156,20 @@ class TestAnalyzeEndToEnd:
         manifest["runs"][0]["repositories"].remove("o__r5")
         _write(synthetic / "manifest", manifest)
         with pytest.raises(SystemExit, match="no logged run"):
+            s1.analyze()
+
+    def test_refuses_uncommitted_scores(
+        self, synthetic: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import subprocess
+
+        monkeypatch.setattr(s1, "ROOT", synthetic)  # the score files now sit inside the tree
+        monkeypatch.setattr(
+            s1,
+            "_root_git",
+            lambda *a, **k: subprocess.CompletedProcess(a, 0, "?? scores/o__r0.json\n", ""),
+        )
+        with pytest.raises(SystemExit, match="commit the score files"):
             s1.analyze()
 
     def test_status_reads_the_stops_without_the_scores(self, synthetic: Path) -> None:

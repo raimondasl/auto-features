@@ -29,8 +29,8 @@ That label comes from git history. The scorers are the measured system's own two
 So S1 asks one question with no LLM in the label:
 
 > Given a repository as it stood at T0, does the measured system's rescore stage score the papers
-> the repository went on to adopt, other than its contributors' own, above the candidates of about
-> the same date in the top 50 that the measured retrieval and ranker return for it?
+> the repository went on to adopt, other than its contributors' own, above the candidates nearest
+> them in date among the top 50 that the measured retrieval and ranker return for it?
 
 S1 answers part of each objection. It does not validate the judges behind the paper's net@2
 comparison. It cannot include repositories without a bibliography.
@@ -172,7 +172,8 @@ The measured runs predate commit 5cb1ffc. Until then the Claude path sent no tem
 gate and the hypothesis writer sampled at the API default of 1.0. On 2026-09-01, commit 5cb1ffc made
 that path send temperature 0. S1 runs the gate at temperature 0. NR-55 re-ran the measured
 configuration twice at temperature 0. The runs gave mean net@2 values of +5.49 and +5.51. The
-rescorer was called at temperature 0 throughout, so the primary endpoint is not affected.
+measured run of 2026-08-30 gave +5.51. The rescorer was called at temperature 0 throughout, so the
+primary endpoint is not affected.
 
 Apart from 5cb1ffc, no commit after the measured runs changes a prompt, a flag default or a score
 on the measured path. Later commits add provider options to `config` and `llm_client`. One adds the
@@ -283,9 +284,10 @@ Every adoption and every eligible candidate is scored the same way.
   the same path into the pool. Both arms get the latest arXiv version.
 - Both arms are shaped by one function, `judge_validity_pool.judgeable_item`. It strips version
   suffixes and normalises whitespace the same way for both. The product scores the collector's text
-  without that normalisation. So S1's prompts differ from the product's in whitespace only. Before
-  any call, the run checks that every identifier has no version suffix and that every title and
-  abstract is normalised. Neither prompt prints the identifier.
+  without that normalisation. So S1's prompts differ from the product's in whitespace. Both prompts
+  cut the abstract at 1,500 characters. For a few long abstracts, S1's cut therefore falls a few
+  characters later. Before any call, the run checks that every identifier has no version suffix and
+  that every title and abstract is normalised. Neither prompt prints the identifier.
 - The repository is described by the profile of the T0 checkout, built as the measured gate builds
   it (`--rr-prose-chars 300`, prose taken from the start of the README). Its hash must equal the one
   in the pool file.
@@ -319,22 +321,25 @@ Retries, stops and the deadline:
 - A run stops at 15,000 model calls. The cap is per run. At most about 4,900 calls are expected in
   all.
 - No call is made after 2027-01-13 23:59 UTC.
-- An interrupt stops a run too. A repository that is being scored stops at its next call, and no
-  other one starts. The run waits for the running repositories before it writes anything.
-- However a run ends, short of its process being killed, it writes the score files from every call
-  it made. A killed run can leave calls only in the partial files. The next run writes them, if it
-  starts before the deadline.
+- An interrupt stops a run too. A repository that is being scored stops at its next call. No other
+  one starts. The run waits for the running repositories before it writes anything.
+- However a run ends, it writes the score files from every call it made. The exceptions are a
+  killed process and a second interrupt while the run waits. Such a run can leave calls only in the
+  partial files. A call still running when it ends can be lost. A later run may then ask it again.
+  The next run writes the partial files, if it starts before the deadline. A killed run also leaves
+  its lock file. That file is removed by hand once no run is live.
 - Each run appends an entry to the manifest's run log. The entry gives the run's start and end, the
   repositories it covered, its call count, its unscored and retriable items, its missing adoptions,
   and its stop reason. A stop reason names an error by its type only. A run finishes when it
   records no stop reason.
-- If a repository's partial file is lost after a run has scored it, `score` refuses to prepare it
-  again, because that would repeat calls. Later runs leave it out with `--only`, naming every other
-  repository that is not excluded. Each such run is a deviation (section 13). The repository's
-  score file stands as last written. After registration, `--only` is used for nothing else.
+- If a repository that a run has scored can no longer be prepared, `score` refuses. Its partial
+  file may be lost, its T0 checkout may fail, or its description may no longer match the pool's
+  hash. Later runs leave it out with `--only`, naming every other repository that is not excluded.
+  Each such run is a deviation (section 13). The repository's score file stands as last written.
+  After registration, `--only` is used for nothing else.
 - Scoring ends after the first run that finishes with no retriable item left, or after the second
   run that finishes, whichever comes first. A run counts only if it finishes and covers every
-  repository that is not excluded, apart from one left out under the rule above. If a stop below
+  repository that is not excluded, apart from those left out under the rule above. If a stop below
   would still fire then, runs continue until it would not, or until the deadline.
 - `status` shows whether each stop below would fire. It reads which scores exist, never their
   values.
@@ -359,14 +364,17 @@ description are still recorded.
 `analyze` refuses to run at all, and writes no result, in four cases. A repository that is not
 excluded has no score file. A score file does not match the manifest, or was made from another
 pool. A score file was written by no logged run. An excluded repository was scored. Each case is a
-fault in the files, not a result. Its repair is a deviation (section 13). A repository that cannot
-be scored is excluded under section 2. Its primary adoptions then count as lost.
+fault in the files, not a result. Its repair is a deviation (section 13). A repository that has no
+score file and cannot be scored is excluded under section 2. Its primary adoptions then count as
+lost.
 
 What is committed. Each score file holds identifiers, half-years, SHA-256 hashes of the title and
 abstract text, g, e, p, d, the types of any errors, and attempt counts. It holds no paper text and
 no model reply. The prompt text stays in untracked partial files under `evals/.work`. The manifest
 records the SHA-256 of each score file and the log of runs. Each run hashes only the score files it
-wrote. The manifest holds no paper text and no model reply.
+wrote. The manifest holds no paper text and no model reply. The score files and the manifest are
+committed after scoring ends and before `analyze` runs. `analyze` refuses to run on uncommitted
+ones.
 
 ## 7. Endpoints
 
@@ -375,15 +383,16 @@ counting one half. The matched AUC is the mean of that share over adoptions, so 
 weighs the same. It compares each adoption only with controls from its own repository and its own
 control window.
 
-The registered test is a repository-level sign-flip test. Each repository contributes the sum,
-over its adoptions, of each adoption's value minus the null value. The null value is 0.5 for a
-matched AUC and 0 for secondary 4. The null hypothesis is that, within each repository, the scores
-of the adoptions and of their controls are exchangeable. Under it, a matched AUC's repository sums
-are symmetric about zero. So 10,000 random flips of their signs, seed 20261211, give the reference
-distribution. The test is one-sided at 0.025 in each direction. It is exact for the matched AUC.
-For secondary 4 the sums are skewed when few items are shown, so its test is approximate. An
-earlier draft of this registration used a percentile bootstrap as the test. Its review measured
-that bootstrap's false-pass rate at about 3 percent with so few repositories.
+The registered test is a repository-level sign-flip test. Each repository contributes the sum, over
+its adoptions, of each adoption's value minus the null value. The null value is 0.5 for a matched
+AUC and 0 for secondary 4. The null hypothesis is that, within each repository, the scores of the
+adoptions and of their controls are exchangeable. Under it, a matched AUC's repository sums are
+symmetric about zero. So 10,000 random flips of their signs, seed 20261211, give the reference
+distribution. The test is one-sided at 0.025 in each direction. It is exact for the matched AUC if
+the repositories are independent. A few papers are controls in more than one repository, so they are
+not quite independent. For secondary 4 the sums are skewed when few items are shown, so its test is
+approximate. An earlier draft of this registration used a percentile bootstrap as the test. Its
+review measured that bootstrap's false-pass rate at about 3 percent with so few repositories.
 
 The reported interval is a 95 percent percentile interval from 10,000 bootstrap resamples of
 repositories, seed 20261210. A resampled repository brings all its adoptions and their controls.
@@ -470,7 +479,7 @@ continuous, though, which breaks ties. The prediction plays no part in the test.
   rescore stage scored the papers a repository later adopted, other than its contributors' own,
   above their matched controls more often than chance. The controls were the eligible papers among
   the top 50 that the measured retrieval and ranker returned on 2026-12-10, for the repository as it
-  stood at T0. Each adoption was compared only with controls of about the same date. No LLM judge is
+  stood at T0. Each adoption was compared only with the controls nearest it in date. No LLM judge is
   in the label. The paper must also say five things.
   - Own work was left out by a rule and an LLM check. That is 53 of the 148 usable adoptions.
   - The result concerns ordering, not the level of usefulness.
@@ -579,8 +588,8 @@ All commands run from the repository root with the project's own virtual environ
    only through section 13.
 5. `python evals/s1_adoption.py score`: the gate and rescore calls, run as section 6 says until
    scoring ends. Writes `evals/s1/scores/<repo>.json` and the manifest.
-6. `python evals/s1_adoption.py analyze`: section 7, written to `evals/s1/result.json` and recorded
-   in `evals/RESULTS.md`.
+6. Commit the score files and the manifest. Then `python evals/s1_adoption.py analyze`: section 7,
+   written to `evals/s1/result.json` and recorded in `evals/RESULTS.md`.
 
 Expected cost: about $3 for the gate and under $1 for the rescore, for at most about 2,450 items.
 Those are the 188 adoption rows and the 2,263 top-50 candidates that pass the citation and age

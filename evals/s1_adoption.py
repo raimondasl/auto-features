@@ -1335,7 +1335,8 @@ def run_score(only: list[str] | None, workers: int) -> int:
             stopped = budget.reason
             raise
         finally:
-            # Section 6: every call made reaches a score file, unless the process is killed.
+            # Section 6: every call made reaches a score file, unless the process is killed or
+            # interrupted again while it waits.
             write_scores(
                 states,
                 args.rr_finescale_threshold,
@@ -1381,7 +1382,7 @@ def one_pass(
     Each worker takes repositories until none is left or the budget is halted. An interrupt
     halts the budget, so a running repository stops at its next call and no other one starts.
     Every worker that has started is waited for before this returns or raises, so the score files
-    are written from a state that no thread still changes.
+    are written from a state that no thread still changes. A second interrupt ends that wait early.
     """
     queue = list(reversed(recs))
     take = threading.Lock()
@@ -1409,6 +1410,10 @@ def one_pass(
                 t.join(timeout=0.2)  # timed, because an untimed join does not see Ctrl-C
     except BaseException:
         budget.halt("interrupted")
+        print(
+            "S1 score: interrupted. Waiting for the running calls, then writing the score files.",
+            flush=True,
+        )
         raise
     finally:
         # A thread not yet alive finds the budget halted and runs nothing.
@@ -1439,6 +1444,10 @@ def write_scores(
     Only the files this run wrote are hashed into the manifest; the others keep their recorded
     hash, so a file that no run wrote can never be passed off as scored.
     """
+    for key, state in states.items():
+        # Section 6: a partial file is never behind its score file. Otherwise the next run would
+        # ask again for a score that the score file already holds.
+        write_json(PARTIAL / f"{key}.json", state)
     for key, state in states.items():
         write_json(SCORES / f"{key}.json", committed_record(state, threshold))
     old = read_json(MANIFEST) if MANIFEST.is_file() else {}
@@ -1632,6 +1641,10 @@ def analyze() -> dict[str, Any]:
     absent = [k for k in keys if not (SCORES / f"{k}.json").is_file()]
     if absent:
         raise SystemExit(f"{len(absent)} repositories unscored, e.g. {absent[:3]}")
+    if SCORES.is_relative_to(ROOT):  # section 6: the analysis runs on committed scores only
+        rels = [SCORES.relative_to(ROOT).as_posix(), MANIFEST.relative_to(ROOT).as_posix()]
+        if _root_git("status", "--porcelain", "--", *rels, check=False).stdout.strip():
+            raise SystemExit("section 6: commit the score files and the manifest before analyze")
     unlogged = sorted(f.stem for f in SCORES.glob("*.json") if f.stem not in logged)
     if unlogged:
         raise SystemExit(f"score files that no logged run wrote, e.g. {unlogged[:3]}")
@@ -1780,8 +1793,10 @@ def status() -> int:
             bad = sum(1 for i in items if i.get("g") is None or i.get("e") is None)
             print(f"  {k}: {len(items)} items, {bad} without both scores")
     if rows and SCORES.is_dir():
+        limits = {"walked items unscored": UNSCORED_STOP, "primary adoptions lost": ADOPTION_STOP}
         for name, share in stop_shares().items():
-            print(f"{name}: {share:.3f} (its stop fires above {UNSCORED_STOP:.2f})")
+            fires = "fires" if share > limits[name] else "does not fire"
+            print(f"{name}: {share:.4f}, so its stop {fires} (above {limits[name]:.2f})")
     print(f"registration binding: {registration_is_binding()}")
     return 0
 
