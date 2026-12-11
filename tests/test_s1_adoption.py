@@ -568,8 +568,7 @@ class TestScorePass:
                     "title": "T",
                     "abstract": "A",
                     "g_error": "ValueError: no JSON object in the reply: see github.com/o/r",
-                    "e": 3.0,
-                    "p": 0.2,
+                    "e_error": "TimeoutError: read timed out",
                 },
             ],
         }
@@ -577,7 +576,7 @@ class TestScorePass:
         assert "github.com" not in json.dumps(record)
         assert record["items"][0]["shown"] is True
         assert record["items"][0]["error"] is None
-        assert record["items"][1]["error"] == "g: ValueError"
+        assert record["items"][1]["error"] == "g: ValueError; e: TimeoutError"
 
     def test_every_run_reaches_the_score_files_and_the_log(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -609,13 +608,97 @@ class TestScorePass:
                 }
             ],
         }
-        s1.write_scores({"k": state}, 2 / 3, "t1", 7, "stopped: the deadline")
-        s1.write_scores({"k": state}, 2 / 3, "t2", 3, "")
+        s1.write_scores({"k": state}, 2 / 3, "t1", 7, "stopped: the deadline", covers_all=True)
+        (tmp_path / "scores" / "forged.json").write_text("{}", encoding="utf-8")
+        s1.write_scores({"k": state}, 2 / 3, "t2", 3, "", covers_all=False)
         manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
         assert [r["model_calls"] for r in manifest["runs"]] == [7, 3]
         assert manifest["runs"][0]["stopped"] == "stopped: the deadline"
+        assert [r["covers_all"] for r in manifest["runs"]] == [True, False]
         assert manifest["runs"][1]["items_without_both_scores"] == 1
+        assert manifest["runs"][1]["retriable"] == 1
         assert manifest["sha256"]["k"] == s1.file_sha256(tmp_path / "scores" / "k.json")
+        assert "forged" not in manifest["sha256"]  # a run hashes only the files it wrote
+
+    def test_a_stop_reason_carries_no_model_reply(self) -> None:
+        def gate(item: dict) -> tuple[int, str]:
+            raise ValueError("no JSON object in triage response: see github.com/o/r")
+
+        def rescore(item: dict) -> tuple[float, float]:
+            raise TimeoutError("read timed out")
+
+        budget = s1.Budget(100)
+        with pytest.raises(SystemExit, match="consecutive failures"):
+            s1.score_pass(
+                "k",
+                self._state(20),
+                None,
+                gate,
+                rescore,
+                budget,
+                lambda: None,
+                abort_on_streak=True,
+            )
+        assert "github.com" not in budget.reason
+        assert budget.reason.endswith("last e: TimeoutError")
+
+
+class TestRunPasses:
+    """Section 6: the two passes, a fatal stop, and an interrupt."""
+
+    @staticmethod
+    def _recs(n: int) -> list[dict]:
+        return [{"key": f"r{i}"} for i in range(n)]
+
+    def test_both_passes_run_when_nothing_stops(self) -> None:
+        import threading
+
+        seen: list[tuple[str, bool]] = []
+        lock = threading.Lock()
+
+        def job(rec: dict, abort_on_streak: bool) -> None:
+            with lock:
+                seen.append((rec["key"], abort_on_streak))
+
+        s1.run_passes(self._recs(5), job, s1.Budget(10), 2)
+        assert sorted(seen) == sorted((f"r{i}", a) for i in range(5) for a in (True, False))
+
+    def test_a_fatal_job_stops_the_run_and_is_named_by_type(self) -> None:
+        def job(rec: dict, abort_on_streak: bool) -> None:
+            if rec["key"] == "r1":
+                raise RuntimeError("boom, see github.com/o/r")
+
+        budget = s1.Budget(10)
+        with pytest.raises(SystemExit, match="score stopped"):
+            s1.run_passes(self._recs(3), job, budget, 1)
+        assert budget.reason == "RuntimeError"
+
+    @pytest.mark.parametrize("delay", [0.0, 0.3])  # in a worker's start-up, and mid-pass
+    def test_an_interrupt_halts_and_waits_for_running_repositories(self, delay: float) -> None:
+        import _thread
+        import threading
+        import time
+
+        started: list[str] = []
+        done: list[str] = []
+        lock = threading.Lock()
+
+        def job(rec: dict, abort_on_streak: bool) -> None:
+            with lock:
+                started.append(rec["key"])
+            if rec["key"] == "r0":
+                time.sleep(delay)
+                _thread.interrupt_main()
+            time.sleep(0.5)
+            with lock:
+                done.append(rec["key"])
+
+        budget = s1.Budget(10)
+        with pytest.raises(KeyboardInterrupt):
+            s1.run_passes(self._recs(10), job, budget, 2)
+        assert budget.stop.is_set() and budget.reason == "interrupted"
+        assert sorted(done) == sorted(started)  # nothing still running when it returns
+        assert len(started) < 10  # and the rest never started
 
 
 # ---------------------------------------------------------------------------------------
@@ -832,6 +915,14 @@ class TestTheRegistrationText:
         )
         bench_own = sum(1 for r in rows if r["cohort"] == "benchmark" and r["own_work"])
         assert f"The rules mark {bench_own} of them as own work" in prose
+        later = [
+            r
+            for r in rows
+            if r["primary"]
+            and s1.id_year_month(r["id"])
+            > tuple(int(x) for x in str(r["t0_commit_date"])[:7].split("-"))
+        ]
+        assert f"{len(later)} were first submitted in a later month than their T0" in prose
 
     def test_the_expected_volume(self, text: str, rows: list[dict]) -> None:
         import judge_validity_pool as jvp
@@ -944,7 +1035,9 @@ def synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             tmp_path / "scores" / f"{key}.json",
             {"cohort": cohort, "items": items, "missing": [], "pool_sha256": pool_sha},
         )
-    _write(tmp_path / "manifest", {"sha256": manifest})
+    _write(
+        tmp_path / "manifest", {"sha256": manifest, "runs": [{"repositories": sorted(manifest)}]}
+    )
     _write(tmp_path / "cohort", {"rows": rows})
     return tmp_path
 
@@ -1013,6 +1106,15 @@ class TestAnalyzeEndToEnd:
         assert out["verdict"] == "refused"
         assert set(out["primary"]) == {"_refused", "dropped"}  # no numbers to quote
         assert all("_refused" in v for v in out["secondary"].values())
+        desc = out["descriptive"]
+        for name in (
+            "rescore_auc_band_only",
+            "rescore_auc_including_own_work",
+            "rescore_auc_radius_at_most_1",
+        ):
+            assert set(desc[name]) == {"_refused"}, name
+        assert "_refused" not in desc["benchmark_rescore_auc"]
+        assert s1.stop_shares()["primary adoptions lost"] > s1.ADOPTION_STOP
 
     def test_refuses_a_score_file_the_manifest_does_not_know(self, synthetic: Path) -> None:
         path = synthetic / "scores" / "o__r3.json"
@@ -1032,6 +1134,29 @@ class TestAnalyzeEndToEnd:
 
     def test_an_excluded_repository_is_not_required(self, synthetic: Path) -> None:
         (synthetic / "scores" / "o__r13.json").unlink()
+        manifest = json.loads((synthetic / "manifest").read_text(encoding="utf-8"))
+        manifest["sha256"].pop("o__r13")
+        manifest["runs"][0]["repositories"].remove("o__r13")
+        _write(synthetic / "manifest", manifest)
         _write(synthetic / "excluded_repos", {"o__r13": "clone failed"})
         out = s1.analyze()
         assert out["excluded_repositories"] == {"o__r13": "clone failed"}
+
+    def test_a_logged_repository_cannot_be_excluded(self, synthetic: Path) -> None:
+        (synthetic / "scores" / "o__r13.json").unlink()
+        _write(synthetic / "excluded_repos", {"o__r13": "deleted after scoring"})
+        with pytest.raises(SystemExit, match="never excluded"):
+            s1.analyze()
+
+    def test_refuses_a_score_file_no_run_wrote(self, synthetic: Path) -> None:
+        manifest = json.loads((synthetic / "manifest").read_text(encoding="utf-8"))
+        manifest["runs"][0]["repositories"].remove("o__r5")
+        _write(synthetic / "manifest", manifest)
+        with pytest.raises(SystemExit, match="no logged run"):
+            s1.analyze()
+
+    def test_status_reads_the_stops_without_the_scores(self, synthetic: Path) -> None:
+        out = s1.analyze()
+        shares = s1.stop_shares()
+        assert shares["walked items unscored"] == pytest.approx(out["unscored_fraction"]["walked"])
+        assert shares["primary adoptions lost"] == 0.0

@@ -3,10 +3,10 @@ DRAFT, 2026-12-10. Not binding until the draft markers here and in the status li
 a commit on main.
 
 Binding means: the population, the control rule, the scorers, the endpoints, the analysis code and
-the consequences below are fixed from that commit. No gate or rescore call is made on any cohort
-paper before it. `evals/s1_adoption.py score` refuses to run until four things hold. The file on
-main has no draft marker. The working copy matches it. The working tree is clean and contained in
-main. Every frozen input is committed.
+the consequences below are fixed from that commit. S1 makes no gate or rescore call before it.
+`evals/s1_adoption.py score` refuses to run until four things hold. The file on main has no draft
+marker. The working copy matches it. The working tree is clean and contained in main. Every frozen
+input is committed.
 
 Building the candidate pools makes no gate or rescore call. It calls the hypothesis generator,
 which reads only the repository. The pools were built before registration and are committed with
@@ -35,12 +35,13 @@ So S1 asks one question with no LLM in the label:
 S1 answers part of each objection. It does not validate the judges behind the paper's net@2
 comparison. It cannot include repositories without a bibliography.
 
-Terms. NR-xx names an entry in `evals/RESULTS.md`. The measured runs are its `pool-cut100` arms,
-the configuration behind the paper's numbers. net@2 is the paper's judge-based quality metric.
-Same-pool means the controls come from the candidate list that the measured system built for the
-same repository. An agent means the agent baseline that the paper compares against.
+Terms. NR-xx names an entry in `evals/RESULTS.md`. The measured runs are its `pool-cut100` arms made
+before commit 5cb1ffc. They ran the configuration behind the paper's numbers. net@2 is the paper's
+judge-based quality metric. Same-pool means the controls come from the candidate list that the
+measured system built for the same repository. An agent means the agent baseline that the paper
+compares against.
 
-The repositories are held out. The 52 walked repositories come from a pool registered on
+The walked repositories are held out. The 52 walked repositories come from a pool registered on
 2026-09-02. They were walked on 2026-09-05, in the order set by the NIST randomness beacon pulse of
 2026-09-04T00:00Z. The walk came after the system's configuration was fixed. None of them was used
 to develop, tune or select any part of the system.
@@ -122,7 +123,7 @@ repository. The primary population is every usable walked adoption that is not o
 
 The rescorer's published knowledge cutoff is 2023-10-01. Of the 95 primary adoptions, 34 (in 10
 repositories) do not count as committed on or after it. Of those, 33 were committed before it. One
-has no recovered adoption commit, and its T0 precedes the cutoff. For all 34, the rescorer may have
+has no recovered adoption commit. Its T0 precedes the cutoff. For all 34, the rescorer may have
 seen the repository cite the paper. Secondary endpoint 1 leaves them out.
 
 An adoption counts as committed on or after a date if its adoption commit is. If no adoption commit
@@ -167,15 +168,15 @@ The modules on the measured path are `triage`, `finescale`, `profiler`, `hyde`, 
 `ranker`, `retrieval`, `llm_client` and `config`, with `evals/run_judge_eval.py` and
 `evals/harness.py`.
 
-The measured runs were made before 2026-09-01. Until then the Claude path sent no temperature. So
-the gate and the hypothesis writer sampled at the API default of 1.0. On 2026-09-01, commit 5cb1ffc
-made that path send temperature 0. S1 runs the gate at temperature 0. NR-55's two re-runs of the
-measured configuration at temperature 0 gave a mean net@2 of +5.49 and +5.51. The rescorer was
-called at temperature 0 throughout, so the primary endpoint is not affected.
+The measured runs predate commit 5cb1ffc. Until then the Claude path sent no temperature. So the
+gate and the hypothesis writer sampled at the API default of 1.0. On 2026-09-01, commit 5cb1ffc made
+that path send temperature 0. S1 runs the gate at temperature 0. NR-55 re-ran the measured
+configuration twice at temperature 0. The runs gave mean net@2 values of +5.49 and +5.51. The
+rescorer was called at temperature 0 throughout, so the primary endpoint is not affected.
 
 Apart from 5cb1ffc, no commit after the measured runs changes a prompt, a flag default or a score
 on the measured path. Later commits add provider options to `config` and `llm_client`. One adds the
-`--rr-gate-*` flags to `run_judge_eval` (be986c7), and their empty defaults change nothing. Two make
+`--rr-gate-*` flags to `run_judge_eval` (be986c7). Their empty defaults change nothing. Two make
 a Claude call retry without temperature when the model rejects it (e6e6167, fb46d64). Haiku 4.5
 accepts it. One changes error and rate-limit handling (78a3e53). One adds `primary_category` to the
 collector, which the category rule below reads (6a1646d). One changes message text in `hyde`. On
@@ -237,8 +238,9 @@ this registration and are final. `analyze` checks every score file against the p
 from.
 
 The pool was built on 2026-12-10, from that day's arXiv search and the July 2026 index, for the
-repository as it stood at T0. That is intended. The adoptions were published up to 2026, so a pool
-restricted to papers before T0 could not contain a matched control for most of them.
+repository as it stood at T0. That is intended. Of the 95 primary adoptions, 29 were first submitted
+in a later month than their T0. A pool restricted to papers before T0 would match those only to
+older papers.
 
 ## 5. Controls
 
@@ -293,9 +295,9 @@ Every adoption and every eligible candidate is scored the same way.
 - An adoption that cannot be fetched, has no abstract or has a withdrawal notice is not scored. It
   is listed and counts as lost.
 
-The product rescored only the gate's score-2 band, inside its 15-paper display window. S1 rescores
-every item. The primary endpoint asks how the rescore orders papers, and that needs a score for
-every paper. Section 7 also describes the band alone.
+The product rescores only the gate's score-2 band, inside its 15-paper display window. S1 rescores
+every item. The primary endpoint asks how the rescore orders papers. That needs a score for every
+paper. Section 7 also describes the band alone.
 
 The decision d is the product's per-paper admission rule: shown if g = 3, or if g = 2 and p >= 2/3.
 The product also limits what it shows to the 15 highest after reranking. S1 applies neither the
@@ -304,8 +306,8 @@ rerank nor the display window. The display window cannot be applied to adoptions
 
 Retries, stops and the deadline:
 
-- A call that returned a parseable score is never repeated. A repository whose score file exists is
-  never prepared again, so losing its partial file cannot repeat its calls.
+- A call that returned a parseable score is never repeated.
+- Only one run of `score` is live at a time. A lock file enforces it.
 - Each run of `score` asks once for every missing score, then once more in a retry pass.
 - A call that failed in transport, hit a rate limit, timed out or returned no parseable score may
   be asked again by a later run.
@@ -317,11 +319,25 @@ Retries, stops and the deadline:
 - A run stops at 15,000 model calls. The cap is per run. At most about 4,900 calls are expected in
   all.
 - No call is made after 2027-01-13 23:59 UTC.
-- However a run ends, it writes the score files from every call it made. It also appends its start,
-  end, call count, unscored items and stop reason to the manifest.
-- Scoring ends after the first run that finishes with nothing left to retry, or after the second
-  run that finishes, whichever comes first. A run that stops early does not count. If a stop below
-  would still fire then, runs may continue until it would not, or until the deadline.
+- An interrupt stops a run too. A repository that is being scored stops at its next call, and no
+  other one starts. The run waits for the running repositories before it writes anything.
+- However a run ends, short of its process being killed, it writes the score files from every call
+  it made. A killed run can leave calls only in the partial files. The next run writes them, if it
+  starts before the deadline.
+- Each run appends an entry to the manifest's run log. The entry gives the run's start and end, the
+  repositories it covered, its call count, its unscored and retriable items, its missing adoptions,
+  and its stop reason. A stop reason names an error by its type only. A run finishes when it
+  records no stop reason.
+- If a repository's partial file is lost after a run has scored it, `score` refuses to prepare it
+  again, because that would repeat calls. Later runs leave it out with `--only`, naming every other
+  repository that is not excluded. Each such run is a deviation (section 13). The repository's
+  score file stands as last written. After registration, `--only` is used for nothing else.
+- Scoring ends after the first run that finishes with no retriable item left, or after the second
+  run that finishes, whichever comes first. A run counts only if it finishes and covers every
+  repository that is not excluded, apart from one left out under the rule above. If a stop below
+  would still fire then, runs continue until it would not, or until the deadline.
+- `status` shows whether each stop below would fire. It reads which scores exist, never their
+  values.
 - `analyze` runs once, after scoring ends. It makes no call, so it may run after the deadline. Any
   other run of `analyze` on real scores is a deviation (section 13).
 
@@ -335,13 +351,22 @@ Two stops guard the analysis.
   unmatched, the primary endpoint is refused. Such adoptions are called lost.
 
 The benchmark has its own 10 percent items stop, which touches only its description. A refused
-endpoint records its reason, and a refused primary also lists the adoptions it lost. It records no
-estimate, interval or test.
+endpoint records its reason. A primary refused by the primary-adoption stop also lists the
+adoptions it lost. A refused endpoint records no estimate, interval or test. When the primary is
+refused, so are the secondaries and the descriptions of walked adoptions. Reach and the benchmark
+description are still recorded.
+
+`analyze` refuses to run at all, and writes no result, in four cases. A repository that is not
+excluded has no score file. A score file does not match the manifest, or was made from another
+pool. A score file was written by no logged run. An excluded repository was scored. Each case is a
+fault in the files, not a result. Its repair is a deviation (section 13). A repository that cannot
+be scored is excluded under section 2. Its primary adoptions then count as lost.
 
 What is committed. Each score file holds identifiers, half-years, SHA-256 hashes of the title and
-abstract text, g, e, p, d, the type of any error, and attempt counts. It holds no paper text and no
-model reply. The prompt text stays in untracked partial files under `evals/.work`. The manifest
-records each score file's SHA-256 and the log of runs.
+abstract text, g, e, p, d, the types of any errors, and attempt counts. It holds no paper text and
+no model reply. The prompt text stays in untracked partial files under `evals/.work`. The manifest
+records the SHA-256 of each score file and the log of runs. Each run hashes only the score files it
+wrote. The manifest holds no paper text and no model reply.
 
 ## 7. Endpoints
 
@@ -352,12 +377,13 @@ control window.
 
 The registered test is a repository-level sign-flip test. Each repository contributes the sum,
 over its adoptions, of each adoption's value minus the null value. The null value is 0.5 for a
-matched AUC and 0 for secondary 4. Under the null hypothesis, a matched AUC's repository sums are
-symmetric about zero. So 10,000 random flips of their signs, seed 20261211, give the reference
+matched AUC and 0 for secondary 4. The null hypothesis is that, within each repository, the scores
+of the adoptions and of their controls are exchangeable. Under it, a matched AUC's repository sums
+are symmetric about zero. So 10,000 random flips of their signs, seed 20261211, give the reference
 distribution. The test is one-sided at 0.025 in each direction. It is exact for the matched AUC.
-For secondary 4 the sums are skewed when few items are shown, so its test is approximate. The
-draft used a percentile bootstrap instead. The review of the draft measured that bootstrap's
-false-pass rate at about 3 percent with this few repositories.
+For secondary 4 the sums are skewed when few items are shown, so its test is approximate. An
+earlier draft of this registration used a percentile bootstrap as the test. Its review measured
+that bootstrap's false-pass rate at about 3 percent with so few repositories.
 
 The reported interval is a 95 percent percentile interval from 10,000 bootstrap resamples of
 repositories, seed 20261210. A resampled repository brings all its adoptions and their controls.
@@ -388,15 +414,15 @@ named by its key in `evals/s1/result.json`.
 
 Descriptive, with no test:
 
-- the primary statistic with both arms restricted to g = 2, the only papers the product rescored.
-  It conditions on the gate's output, so the gate's recognition can reach it (section 11);
-- the primary statistic on all usable walked adoptions, own work included;
-- the primary statistic on all 31 benchmark adoptions. The rules mark 7 of them as own work, and no
-  check corrected those flags;
-- reach: the share of primary adoptions that are in their repository's top 50, and in its full
-  pool;
-- the primary statistic on adoptions whose control window radius is at most one half-year;
-- for each endpoint, the counts of adoptions by window radius and the controls' mean offsets.
+- The primary statistic with both arms restricted to g = 2, the only papers the product rescores.
+  It conditions on the gate's output, so the gate's recognition can reach it (section 11).
+- The primary statistic on all usable walked adoptions, own work included.
+- The primary statistic on all 31 benchmark adoptions. The rules mark 7 of them as own work. The
+  check of section 2 did not cover those flags.
+- Reach: the share of primary adoptions that are in their repository's top 50, and in its full
+  pool.
+- The primary statistic on adoptions whose control window radius is at most one half-year.
+- For each endpoint, the counts of adoptions by window radius and the controls' mean offsets.
 
 The paper reports the primary result, secondaries 1 and 3, and reach. Secondary 3 is reported with
 its power at the predicted 0.58, which is 0.20. Everything else is recorded in `evals/RESULTS.md`
@@ -428,18 +454,18 @@ not demonstrated is weak evidence of no effect.
 Recorded before any data. The primary statistic falls in [0.52, 0.66], with a point prediction of
 0.58. At 0.58 the primary passes about half the time.
 
-The basis is NR-57. On same-pool controls in 9 benchmark repositories, NR-57's judge accepted 0.657
-of adoptions and 0.514 of controls. As a binary score that is a matched AUC of about 0.57, with an
-interval of [0.48, 0.66]. NR-57 has two known defects. Its control prompts printed versioned
-identifiers, which marked the arm. Its controls were published before T0, unlike S1's. The rescorer
-is a weaker model than that judge. Its score is continuous, though, which breaks ties. The
-prediction plays no part in the test.
+The basis is NR-57. On same-pool controls in 9 benchmark repositories, NR-57's GPT-5.5 judge
+accepted 0.657 of adoptions and 0.514 of controls. As a binary score that is a matched AUC of about
+0.57, with an interval of [0.48, 0.66]. NR-57's Sonnet 5 judge gives about 0.62. NR-57 has two known
+defects. Its control prompts printed versioned identifiers, which marked the arm. Its controls were
+published before T0, unlike S1's. The rescorer is a weaker model than either judge. Its score is
+continuous, though, which breaks ties. The prediction plays no part in the test.
 
 ## 10. Consequences, fixed in advance
 
-- The analysis refuses the primary, through either stop in section 6, or because some repository
-  has no score file. S1 supports no claim. No secondary or descriptive is reported as a finding.
-  Any paper that mentions S1 says it was registered and not completed, and why.
+- The analysis refuses the primary through either stop in section 6. S1 then supports no claim. No
+  secondary or descriptive is reported as a finding. Any paper that mentions S1 says it was
+  registered and not completed, and why.
 - The primary passes. The paper may say this. On held-out repositories, the measured system's
   rescore stage scored the papers a repository later adopted, other than its contributors' own,
   above their matched controls more often than chance. The controls were the eligible papers among
@@ -460,8 +486,9 @@ prediction plays no part in the test.
   contributors' own, above their matched controls. The paper must add that this has three possible
   causes. The rescore stage may not tell adopted papers from controls. The controls may be good
   papers the repository never got to. There may be too few repositories.
-- The primary is below. The paper says that the rescore stage scored the matched controls above the
-  papers the repository adopted, other than its contributors' own. That is reported as found.
+- The primary is below. The paper says this. On held-out repositories, the measured system's
+  rescore stage scored the papers a repository adopted, other than its contributors' own, below
+  their matched controls more often than chance. That is reported as found.
 
 Any paper that reports S1 reports its primary result in these words. The result is recorded in
 `evals/RESULTS.md` whatever is submitted. Any further analysis that S1's result suggests needs its
@@ -501,8 +528,9 @@ own registration, bound before any of its calls. It cannot change how S1 is repo
 
 ## 12. Disclosures
 
-- The walked adoptions were judged by LLM judges in NR-61, NR-62 and NR-69. S1 uses none of those
-  verdicts. No S1 rule was chosen by looking at them.
+- The walked adoptions were judged by LLM judges in NR-61, NR-62 and NR-69. S1's label, rules and
+  test use none of those verdicts. Section 8's design effect was computed from NR-61's. No S1 rule
+  was chosen by looking at them.
 - The own-work check of section 2 was made by LLM agents, not by a person. Each of its 6
   corrections moves one adoption out of the primary population.
 - One pool (`aangelopoulos/ppi_py`) was built as a smoke test on 2026-12-10, under code not yet
@@ -511,11 +539,12 @@ own registration, bound before any of its calls. It cannot change how S1 is repo
   suffix, on 7 files, means tracked files had uncommitted changes at that moment. The process that
   built all 60 started at commit d823178. The branch moved on while it ran. Only S1's own files
   changed in that time. The process had read them at its start, or never reads them.
-- The pool code at the registration commit differs from d823178's in its error messages and in four
-  other ways. None of them fired, and none changes a byte of a pool. The hypothesis check now
-  refuses only an empty list, where d823178 refused fewer than four. Every pool has four. The
-  cohort reader also refuses rows that disagree about HEAD. A failed build is recorded for any
-  exception. Files are written through a temporary file.
+- The pool code at the registration commit differs from d823178's in its error messages and in five
+  other ways. None of them fired. None changes a byte of a pool. The hypothesis check now refuses
+  only an empty list, where d823178 refused fewer than four. Every pool has four. The cohort reader
+  also refuses rows that disagree about HEAD. A failed build is recorded for any exception. Files
+  are written through a temporary file. `code_commit` now decodes git's output as UTF-8 and stops if
+  git fails.
 - Both arms are scored on the latest arXiv version. A paper revised after its adoption is scored
   as revised.
 - T0 is the last commit on or before a date in HEAD's history. That commit can sit on a side

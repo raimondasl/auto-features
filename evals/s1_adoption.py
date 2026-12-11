@@ -36,7 +36,6 @@ import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -1097,15 +1096,18 @@ def score_pass(
             try:
                 got = call(item)
             except LLMUnavailable as exc:
-                budget.halt(f"{key}: {exc}")
+                print(f"  {key}: provider unavailable: {exc}", flush=True)
+                # The reason reaches the committed manifest, so it names the error's type only.
+                budget.halt(f"{key}: provider unavailable, {type(exc).__name__}")
                 raise
             except Exception as exc:  # noqa: BLE001 -- recorded on the item, never scored as 0
                 item[f"{stage}_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
                 streak += 1
                 save()
                 if abort_on_streak and streak >= CONSECUTIVE_FAILURE_ABORT:
+                    # The reason reaches the committed manifest, so it names the error's type only.
                     budget.halt(
-                        f"{key}: {streak} consecutive failures, last {item[stage + '_error']}"
+                        f"{key}: {streak} consecutive failures, last {stage}: {type(exc).__name__}"
                     )
                     raise SystemExit(f"stopped: {budget.reason}") from exc
                 continue
@@ -1152,10 +1154,12 @@ def error_type(item: dict[str, Any]) -> str | None:
     """
     if item.get("error"):
         return str(item["error"])
-    for stage in ("g", "e"):
-        if item.get(f"{stage}_error"):
-            return f"{stage}: " + str(item[f"{stage}_error"]).split(":", 1)[0].strip()
-    return None
+    types = [
+        f"{stage}: " + str(item[f"{stage}_error"]).split(":", 1)[0].strip()
+        for stage in ("g", "e")
+        if item.get(f"{stage}_error")
+    ]
+    return "; ".join(types) or None
 
 
 def committed_record(state: dict[str, Any], threshold: float) -> dict[str, Any]:
@@ -1240,85 +1244,185 @@ def run_score(only: list[str] | None, workers: int) -> int:
     states: dict[str, dict[str, Any]] = {}
     profiles: dict[str, Any] = {}
     locks = {r["key"]: threading.Lock() for r in recs}
+    logged = logged_repositories()
+    all_keys = {r["key"] for r in repositories(rows) if r["key"] not in excluded}
 
-    for rec in recs:  # one thread: the arXiv client, its cache and git checkouts
-        key = rec["key"]
-        pool_path = POOLS / f"{key}.json"
-        pool = read_json(pool_path)
-        path = checkout_t0(rec["repo"], key, rec["t0"])
-        profile = rje.case_profile(
-            path,
-            scan_source=args.rr_scan_source,
-            typed_anchors=args.rr_typed_anchors,
-            prose_chars=args.rr_prose_chars,
-            prose_anchor=args.rr_prose_anchor,
-        )
-        block_sha = hashlib.sha256(repo_context_block(profile).encode("utf-8")).hexdigest()
-        if block_sha != pool["repo_block_sha256"]:
-            raise SystemExit(f"{key}: the repository block changed since the pool was built")
-        partial = PARTIAL / f"{key}.json"
-        if partial.is_file():
-            state = read_json(partial)
-            if state["pool_sha256"] != file_sha256(pool_path):
-                raise SystemExit(f"{key}: the partial scores were made from a different pool")
-        elif (SCORES / f"{key}.json").is_file():
-            raise SystemExit(
-                f"{key}: a score file exists but its partial file is gone. Rebuilding it would "
-                "repeat calls that already returned a score (section 6), so this is refused."
-            )
-        else:
-            adoptions = [r for r in rows if r["key"] == key]
-            prepared = score_items(rec, adoptions, pool, heads[rec["case"]])
-            state = {
-                "key": key,
-                "repo": rec["repo"],
-                "cohort": rec["cohort"],
-                "t0": rec["t0"],
-                "head_date": rec["head_date"],
-                "gate_model": args.rr_gate_model or args.rr_triage_model,
-                "rescore_model": args.rr_finescale_model,
-                "pool_sha256": file_sha256(pool_path),
-                "repo_block_sha256": block_sha,
-                "code_commit": commit,
-                "started_at": now(),
-                **prepared,
-            }
-            write_json(partial, state)
-        states[key] = state
-        profiles[key] = profile
-
-    def job(rec: dict[str, Any], abort_on_streak: bool) -> None:
-        key = rec["key"]
-        state = states[key]
-
-        def save() -> None:
-            with locks[key]:
-                write_json(PARTIAL / f"{key}.json", state)
-
-        gate, rescore = _scorers(args, keys, profiles[key])
-        score_pass(
-            key, state, profiles[key], gate, rescore, budget, save, abort_on_streak=abort_on_streak
-        )
-        n_bad = sum(1 for it in state["items"] if it.get("g") is None or it.get("e") is None)
-        print(f"  {key}: {len(state['items'])} items, {n_bad} without both scores", flush=True)
-
-    started, stopped = now(), ""
+    PARTIAL.mkdir(parents=True, exist_ok=True)
+    run_lock = PARTIAL / "score.lock"
+    try:  # section 6: one live run at a time, or two would ask for the same scores
+        os.close(os.open(run_lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        raise SystemExit(
+            f"{run_lock} exists: another score run may be live. Remove it only after checking "
+            "that none is."
+        ) from None
     try:
-        for abort_on_streak in (True, False):  # the first pass, then the one retry pass
-            label = "first" if abort_on_streak else "retry"
-            print(f"S1 score: {label} pass over {len(recs)} repos")
-            with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-                futures = [ex.submit(job, rec, abort_on_streak) for rec in recs]
-                errors = [f.exception() for f in futures]
-            fatal = [e for e in errors if e is not None]
-            if fatal:
-                stopped = budget.reason or f"{type(fatal[0]).__name__}: {str(fatal[0])[:200]}"
-                raise SystemExit(f"score stopped after {budget.calls} calls: {fatal[0]}")
+        for rec in recs:  # one thread: the arXiv client, its cache and git checkouts
+            key = rec["key"]
+            pool_path = POOLS / f"{key}.json"
+            pool = read_json(pool_path)
+            path = checkout_t0(rec["repo"], key, rec["t0"])
+            profile = rje.case_profile(
+                path,
+                scan_source=args.rr_scan_source,
+                typed_anchors=args.rr_typed_anchors,
+                prose_chars=args.rr_prose_chars,
+                prose_anchor=args.rr_prose_anchor,
+            )
+            block_sha = hashlib.sha256(repo_context_block(profile).encode("utf-8")).hexdigest()
+            if block_sha != pool["repo_block_sha256"]:
+                raise SystemExit(f"{key}: the repository block changed since the pool was built")
+            partial = PARTIAL / f"{key}.json"
+            if partial.is_file():
+                state = read_json(partial)
+                if state["pool_sha256"] != file_sha256(pool_path):
+                    raise SystemExit(f"{key}: the partial scores were made from a different pool")
+            elif (SCORES / f"{key}.json").is_file() or key in logged:
+                raise SystemExit(
+                    f"{key}: an earlier run scored this repository but its partial file is gone. "
+                    "Rebuilding it would repeat calls that already returned a score (section 6), "
+                    "so this is refused. Leave it out with --only; its score file stands."
+                )
+            else:
+                adoptions = [r for r in rows if r["key"] == key]
+                prepared = score_items(rec, adoptions, pool, heads[rec["case"]])
+                state = {
+                    "key": key,
+                    "repo": rec["repo"],
+                    "cohort": rec["cohort"],
+                    "t0": rec["t0"],
+                    "head_date": rec["head_date"],
+                    "gate_model": args.rr_gate_model or args.rr_triage_model,
+                    "rescore_model": args.rr_finescale_model,
+                    "pool_sha256": file_sha256(pool_path),
+                    "repo_block_sha256": block_sha,
+                    "code_commit": commit,
+                    "started_at": now(),
+                    **prepared,
+                }
+                write_json(partial, state)
+            states[key] = state
+            profiles[key] = profile
+
+        def job(rec: dict[str, Any], abort_on_streak: bool) -> None:
+            key = rec["key"]
+            state = states[key]
+
+            def save() -> None:
+                with locks[key]:
+                    write_json(PARTIAL / f"{key}.json", state)
+
+            gate, rescore = _scorers(args, keys, profiles[key])
+            score_pass(
+                key,
+                state,
+                profiles[key],
+                gate,
+                rescore,
+                budget,
+                save,
+                abort_on_streak=abort_on_streak,
+            )
+            n_bad = sum(1 for it in state["items"] if not _scored(it))
+            print(f"  {key}: {len(state['items'])} items, {n_bad} without both scores", flush=True)
+
+        started, stopped = now(), ""
+        try:
+            run_passes(recs, job, budget, workers)
+        except BaseException as exc:
+            # Section 6: a run that ends early, for any reason, records why.
+            budget.halt(f"interrupted: {type(exc).__name__}")
+            stopped = budget.reason
+            raise
+        finally:
+            # Section 6: every call made reaches a score file, unless the process is killed.
+            write_scores(
+                states,
+                args.rr_finescale_threshold,
+                started,
+                budget.calls,
+                stopped,
+                covers_all=set(states) == all_keys,
+            )
     finally:
-        # Section 6: every call made reaches a score file, however the run ends.
-        write_scores(states, args.rr_finescale_threshold, started, budget.calls, stopped)
+        run_lock.unlink(missing_ok=True)
     print(f"S1 score: {budget.calls} model calls this run")
     return 0
+
+
+def run_passes(
+    recs: list[dict[str, Any]],
+    job: Callable[[dict[str, Any], bool], None],
+    budget: Budget,
+    workers: int,
+) -> None:
+    """Section 6: the first pass over every repository, then the one retry pass.
+
+    Raises if the run stops early.
+    """
+    for abort_on_streak in (True, False):
+        label = "first" if abort_on_streak else "retry"
+        print(f"S1 score: {label} pass over {len(recs)} repos")
+        errors = one_pass(recs, job, budget, workers, abort_on_streak)
+        if errors:
+            budget.halt(type(errors[0]).__name__)
+            raise SystemExit(f"score stopped after {budget.calls} calls: {errors[0]}")
+
+
+def one_pass(
+    recs: list[dict[str, Any]],
+    job: Callable[[dict[str, Any], bool], None],
+    budget: Budget,
+    workers: int,
+    abort_on_streak: bool,
+) -> list[BaseException]:
+    """One pass, with the exceptions its repositories raised.
+
+    Each worker takes repositories until none is left or the budget is halted. An interrupt
+    halts the budget, so a running repository stops at its next call and no other one starts.
+    Every worker that has started is waited for before this returns or raises, so the score files
+    are written from a state that no thread still changes.
+    """
+    queue = list(reversed(recs))
+    take = threading.Lock()
+    errors: list[BaseException] = []
+
+    def worker() -> None:
+        while not budget.stop.is_set():
+            with take:
+                if not queue:
+                    return
+                rec = queue.pop()
+            try:
+                job(rec, abort_on_streak)
+            except BaseException as exc:  # noqa: BLE001 -- reported after the pass
+                errors.append(exc)
+
+    threads: list[threading.Thread] = []
+    try:
+        for _ in range(max(1, workers)):
+            t = threading.Thread(target=worker, daemon=True)
+            threads.append(t)  # listed before it starts, so an interrupt in start() is seen
+            t.start()
+        while any(t.is_alive() for t in threads):
+            for t in threads:
+                t.join(timeout=0.2)  # timed, because an untimed join does not see Ctrl-C
+    except BaseException:
+        budget.halt("interrupted")
+        raise
+    finally:
+        # A thread not yet alive finds the budget halted and runs nothing.
+        for t in threads:
+            if t.is_alive():
+                t.join()
+    return errors
+
+
+def logged_repositories() -> set[str]:
+    """Every repository that a logged `score` run prepared."""
+    if not MANIFEST.is_file():
+        return set()
+    return {k for run in read_json(MANIFEST).get("runs", []) for k in run["repositories"]}
 
 
 def write_scores(
@@ -1327,36 +1431,36 @@ def write_scores(
     started: str,
     calls: int,
     stopped: str,
+    *,
+    covers_all: bool,
 ) -> None:
-    """Write each repository's score file from its saved state, and append this run to the log."""
+    """Write each repository's score file from its saved state, and append this run to the log.
+
+    Only the files this run wrote are hashed into the manifest; the others keep their recorded
+    hash, so a file that no run wrote can never be passed off as scored.
+    """
     for key, state in states.items():
         write_json(SCORES / f"{key}.json", committed_record(state, threshold))
-    runs = list(read_json(MANIFEST).get("runs", [])) if MANIFEST.is_file() else []
-    unscored = sum(
-        1
-        for st in states.values()
-        for it in st["items"]
-        if it.get("g") is None or it.get("e") is None
-    )
+    old = read_json(MANIFEST) if MANIFEST.is_file() else {}
+    sha = dict(old.get("sha256", {}))
+    sha.update({key: file_sha256(SCORES / f"{key}.json") for key in states})
+    items = [it for st in states.values() for it in st["items"]]
+    runs = list(old.get("runs", []))
     runs.append(
         {
             "started_at": started,
             "ended_at": now(),
             "repositories": sorted(states),
+            "covers_all": covers_all,
             "model_calls": calls,
-            "items_without_both_scores": unscored,
+            "items_without_both_scores": sum(1 for it in items if not _scored(it)),
+            "retriable": sum(1 for it in items if not it.get("error") and not _scored(it)),
+            "missing_adoptions": sum(len(st["missing"]) for st in states.values()),
             "stopped": stopped,
             "code_commit": code_commit(),
         }
     )
-    write_json(
-        MANIFEST,
-        {
-            "written_at": now(),
-            "runs": runs,
-            "sha256": {f.stem: file_sha256(f) for f in sorted(SCORES.glob("*.json"))},
-        },
-    )
+    write_json(MANIFEST, {"written_at": now(), "runs": runs, "sha256": sha})
 
 
 # ---------------------------------------------------------------------------------------
@@ -1517,7 +1621,8 @@ def adoption_loss(rows: list[dict[str, Any]], units_dropped: dict[str, list[str]
 def analyze() -> dict[str, Any]:
     rows = load_cohort()
     excluded = excluded_repositories()
-    scored_but_excluded = [k for k in excluded if (SCORES / f"{k}.json").is_file()]
+    logged = logged_repositories()
+    scored_but_excluded = [k for k in excluded if (SCORES / f"{k}.json").is_file() or k in logged]
     if scored_but_excluded:
         raise SystemExit(
             f"section 2: a repository with a score file is never excluded, e.g. "
@@ -1527,6 +1632,9 @@ def analyze() -> dict[str, Any]:
     absent = [k for k in keys if not (SCORES / f"{k}.json").is_file()]
     if absent:
         raise SystemExit(f"{len(absent)} repositories unscored, e.g. {absent[:3]}")
+    unlogged = sorted(f.stem for f in SCORES.glob("*.json") if f.stem not in logged)
+    if unlogged:
+        raise SystemExit(f"score files that no logged run wrote, e.g. {unlogged[:3]}")
     scores = verify_score_files(keys)
     pools = {k: read_json(POOLS / f"{k}.json") for k in keys}
     walked_ok = unscored_fraction(scores, "walked") <= UNSCORED_STOP
@@ -1551,7 +1659,7 @@ def analyze() -> dict[str, Any]:
     }
     p = result["primary"]
     if "dropped" in p and adoption_loss(primary, p["dropped"]) > ADOPTION_STOP:
-        # Section 6: a refused endpoint keeps its reason and the adoptions it lost, no numbers.
+        # Section 6: the primary-adoption stop keeps its reason and the adoptions lost, no numbers.
         p = result["primary"] = {
             "_refused": "more than 10 percent of the primary population is unscored or unmatched",
             "dropped": p["dropped"],
@@ -1588,15 +1696,15 @@ def analyze() -> dict[str, Any]:
     band = lambda i: i.get("g") == GATE_BAND  # noqa: E731
     result["descriptive"] = {
         "rescore_auc_band_only": guarded(
-            walked_ok,
-            walked_why,
+            secondary_ok,
+            secondary_why,
             lambda: endpoint(
                 primary, scores, rescore_auc, 0.5, test=False, adoption_ok=band, control_ok=band
             ),
         ),
         "rescore_auc_including_own_work": guarded(
-            walked_ok,
-            walked_why,
+            secondary_ok,
+            secondary_why,
             lambda: endpoint(
                 [r for r in rows if r["walked_usable"]], scores, rescore_auc, 0.5, test=False
             ),
@@ -1614,9 +1722,14 @@ def analyze() -> dict[str, Any]:
         ),
         "reach_primary": reach(primary, pools),
     }
-    units, _ = matched_units(primary, scores, rescore_auc) if walked_ok else ([], {})
-    near = [u for u in units if u["radius"] <= 1]
-    result["descriptive"]["rescore_auc_radius_at_most_1"] = bootstrap_units(near)
+
+    def near() -> dict[str, Any]:
+        units, _ = matched_units(primary, scores, rescore_auc)
+        return bootstrap_units([u for u in units if u["radius"] <= 1])
+
+    result["descriptive"]["rescore_auc_radius_at_most_1"] = guarded(
+        secondary_ok, secondary_why, near
+    )
     result["unscored_fraction"] = {
         c: round(unscored_fraction(scores, c), 4) for c in ("walked", "benchmark")
     }
@@ -1640,6 +1753,20 @@ def analyze() -> dict[str, Any]:
 # ---------------------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------------------
+def stop_shares() -> dict[str, float]:
+    """Section 6's two stops, from which scores exist in the score files. No value is read."""
+    rows = load_cohort()
+    excluded = excluded_repositories()
+    keys = sorted({r["key"] for r in rows if r["key"] not in excluded})
+    scores = {k: read_json(SCORES / f"{k}.json") for k in keys if (SCORES / f"{k}.json").is_file()}
+    primary = [r for r in rows if r["primary"]]
+    _, dropped = matched_units(primary, scores, lambda adopted, controls: 0.0)
+    return {
+        "walked items unscored": unscored_fraction(scores, "walked"),
+        "primary adoptions lost": adoption_loss(primary, dropped),
+    }
+
+
 def status() -> int:
     rows = load_cohort() if COHORT.is_file() else []
     keys = sorted({r["key"] for r in rows})
@@ -1652,6 +1779,9 @@ def status() -> int:
             items = read_json(partial)["items"]
             bad = sum(1 for i in items if i.get("g") is None or i.get("e") is None)
             print(f"  {k}: {len(items)} items, {bad} without both scores")
+    if rows and SCORES.is_dir():
+        for name, share in stop_shares().items():
+            print(f"{name}: {share:.3f} (its stop fires above {UNSCORED_STOP:.2f})")
     print(f"registration binding: {registration_is_binding()}")
     return 0
 
