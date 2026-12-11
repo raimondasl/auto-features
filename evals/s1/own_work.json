@@ -48,8 +48,8 @@
     },
     {
       "author_matches": [
-        "Hao Xiang = Hao Xiang (3 commits)",
-        "Runsheng Xu = Runsheng Xu (54 commits)"
+        "Hao Xiang = Hao Xiang (3 commits; name)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
       ],
       "authors": [
         "Runsheng Xu",
@@ -94,7 +94,7 @@
     },
     {
       "author_matches": [
-        "Yifan Lu = yifanlu (4 commits)"
+        "Yifan Lu = yifanlu (4 commits; handle)"
       ],
       "authors": [
         "Yifan Lu",
@@ -113,7 +113,7 @@
     },
     {
       "author_matches": [
-        "Runsheng Xu = Runsheng Xu (54 commits)"
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
       ],
       "authors": [
         "Xinyu Cai",
@@ -132,8 +132,8 @@
     },
     {
       "author_matches": [
-        "Jinlong Li = jinlong17 (4 commits)",
-        "Runsheng Xu = Runsheng Xu (54 commits)"
+        "Jinlong Li = jinlong17 (4 commits; e-mail local part)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
       ],
       "authors": [
         "Jinlong Li",
@@ -152,9 +152,9 @@
     },
     {
       "author_matches": [
-        "Hao Xiang = Hao Xiang (3 commits)",
-        "Jinlong Li = jinlong17 (4 commits)",
-        "Runsheng Xu = Runsheng Xu (54 commits)"
+        "Hao Xiang = Hao Xiang (3 commits; name)",
+        "Jinlong Li = jinlong17 (4 commits; e-mail local part)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
       ],
       "authors": [
         "Runsheng Xu",
@@ -295,7 +295,7 @@
     },
     {
       "author_matches": [
-        "Alexander Ororbia = Alexander Ororbia (482 commits)"
+        "Alexander Ororbia = Alexander Ororbia (482 commits; name)"
       ],
       "authors": [
         "Alexander Ororbia",
@@ -310,7 +310,7 @@
     },
     {
       "author_matches": [
-        "Julian Lenz = Julian Lenz (4 commits)"
+        "Julian Lenz = Julian Lenz (4 commits; name)"
       ],
       "authors": [
         "Julian Lenz",
@@ -441,13 +441,13 @@
     },
     {
       "author_matches": [
-        "Donglong He = hedonglong (7 commits)",
-        "Lihang Liu = Lihang Liu (40 commits)",
-        "Lihang Liu = liulihang (3 commits)",
-        "Lihang Liu = liulihang” (5 commits)",
-        "Shanzhuo Zhang = Shanzhuo Zhang (25 commits)",
-        "Shanzhuo Zhang = zhangshanzhuo (19 commits)",
-        "Xiaomin Fang = Xiaomin Fang (56 commits)"
+        "Donglong He = hedonglong (7 commits; handle)",
+        "Lihang Liu = Lihang Liu (40 commits; name)",
+        "Lihang Liu = liulihang (3 commits; handle)",
+        "Lihang Liu = liulihang” (5 commits; handle)",
+        "Shanzhuo Zhang = Shanzhuo Zhang (25 commits; name)",
+        "Shanzhuo Zhang = zhangshanzhuo (19 commits; handle)",
+        "Xiaomin Fang = Xiaomin Fang (56 commits; name)"
       ],
       "authors": [
         "Lihang Liu",
@@ -474,12 +474,12 @@
     },
     {
       "author_matches": [
-        "Jing Hu = hujing13 (13 commits)",
-        "Jing Hu = jing hu (5 commits)",
-        "Lihang Liu = Lihang Liu (40 commits)",
-        "Lihang Liu = liulihang (3 commits)",
-        "Lihang Liu = liulihang” (5 commits)",
-        "Xiaomin Fang = Xiaomin Fang (56 commits)"
+        "Jing Hu = hujing13 (13 commits; handle)",
+        "Jing Hu = jing hu (5 commits; name)",
+        "Lihang Liu = Lihang Liu (40 commits; name)",
+        "Lihang Liu = liulihang (3 commits; handle)",
+        "Lihang Liu = liulihang” (5 commits; handle)",
+        "Xiaomin Fang = Xiaomin Fang (56 commits; name)"
       ],
       "authors": [
         "Xiaomin Fang",
@@ -558,10 +558,10 @@
     },
     {
       "author_matches": [
-        "Amy Etherington = amyetherington (74 commits)",
-        "James W. Nightingale = James Nightingale (2293 commits)",
-        "Richard G. Hayes = Richard (1027 commits)",
-        "Richard G. Hayes = Richard Hayes (10924 commits)"
+        "Amy Etherington = amyetherington (74 commits; handle)",
+        "James W. Nightingale = James Nightingale (2293 commits; name)",
+        "Richard G. Hayes = Richard (1027 commits; e-mail local part)",
+        "Richard G. Hayes = Richard Hayes (10924 commits; name)"
       ],
       "authors": [
         "James W. Nightingale",
@@ -585,7 +585,7 @@
     },
     {
       "author_matches": [
-        "James W. Nightingale = James Nightingale (2293 commits)"
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
       ],
       "authors": [
         "Qiuhan He",
@@ -608,7 +608,7 @@
     },
     {
       "author_matches": [
-        "James W. Nightingale = James Nightingale (2293 commits)"
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
       ],
       "authors": [
         "Aristeidis Amvrosiadis",
@@ -629,7 +629,7 @@
     },
     {
       "author_matches": [
-        "James W. Nightingale = James Nightingale (2293 commits)"
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
       ],
       "authors": [
         "Samuel C. Lange",
@@ -666,7 +666,7 @@
     },
     {
       "author_matches": [
-        "Nan Li = Nan Li (7 commits)"
+        "Nan Li = Nan Li (7 commits; name)"
       ],
       "authors": [
         "Zizhao He",
@@ -733,10 +733,10 @@
     },
     {
       "author_matches": [
-        "Chris Rackauckas = Chris Rackauckas (455 commits)",
-        "Chris Rackauckas = ChrisRackauckas (16 commits)",
-        "Cody Tapscott = Cody Tapscott (6 commits)",
-        "Fredrik Bagge Carlson = Fredrik Bagge Carlson (174 commits)"
+        "Chris Rackauckas = Chris Rackauckas (455 commits; name)",
+        "Chris Rackauckas = ChrisRackauckas (16 commits; handle)",
+        "Cody Tapscott = Cody Tapscott (6 commits; name)",
+        "Fredrik Bagge Carlson = Fredrik Bagge Carlson (174 commits; name)"
       ],
       "authors": [
         "Fredrik Bagge Carlson",
@@ -858,12 +858,12 @@
     },
     {
       "author_matches": [
-        "Fabian Grob = Fabian Grob (17 commits)",
-        "Giuseppe Franco = Giuseppe (63 commits)",
-        "Giuseppe Franco = Giuseppe Franco (422 commits)",
-        "Giuseppe Franco = Giuseppe5 (38 commits)",
-        "Ian Colbert = Ian Colbert (71 commits)",
-        "Ian Colbert = i-colbert (6 commits)"
+        "Fabian Grob = Fabian Grob (17 commits; name)",
+        "Giuseppe Franco = Giuseppe (63 commits; e-mail local part)",
+        "Giuseppe Franco = Giuseppe Franco (422 commits; name)",
+        "Giuseppe Franco = Giuseppe5 (38 commits; e-mail local part)",
+        "Ian Colbert = Ian Colbert (71 commits; name)",
+        "Ian Colbert = i-colbert (6 commits; e-mail local part)"
       ],
       "authors": [
         "Ian Colbert",
@@ -895,8 +895,8 @@
     },
     {
       "author_matches": [
-        "Ian Colbert = Ian Colbert (71 commits)",
-        "Ian Colbert = i-colbert (6 commits)"
+        "Ian Colbert = Ian Colbert (71 commits; name)",
+        "Ian Colbert = i-colbert (6 commits; e-mail local part)"
       ],
       "authors": [
         "Shihao Zhang",
@@ -912,7 +912,7 @@
     },
     {
       "author_matches": [
-        "Zixuan Ke = ZixuanKe (27 commits)"
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
       ],
       "authors": [
         "Zixuan Ke",
@@ -930,7 +930,7 @@
     },
     {
       "author_matches": [
-        "Zixuan Ke = ZixuanKe (27 commits)"
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
       ],
       "authors": [
         "Zixuan Ke",
@@ -944,7 +944,7 @@
     },
     {
       "author_matches": [
-        "Zixuan Ke = ZixuanKe (27 commits)"
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
       ],
       "authors": [
         "Zixuan Ke",
@@ -962,7 +962,7 @@
     },
     {
       "author_matches": [
-        "Tijana Zrnic = Tijana Zrnic (27 commits)"
+        "Tijana Zrnic = Tijana Zrnic (27 commits; name)"
       ],
       "authors": [
         "Tijana Zrnic"
@@ -975,7 +975,7 @@
     },
     {
       "author_matches": [
-        "Tijana Zrnic = Tijana Zrnic (27 commits)"
+        "Tijana Zrnic = Tijana Zrnic (27 commits; name)"
       ],
       "authors": [
         "Dan M. Kluger",
@@ -1035,7 +1035,7 @@
     },
     {
       "author_matches": [
-        "Jason Lines = Jason Lines (81 commits)"
+        "Jason Lines = Jason Lines (81 commits; name)"
       ],
       "authors": [
         "Christopher Holder",
@@ -1190,7 +1190,7 @@
     },
     {
       "author_matches": [
-        "Bingyan Liu = Bingyan-Liu (14 commits)"
+        "Bingyan Liu = Bingyan-Liu (14 commits; name)"
       ],
       "authors": [
         "Bingyan Liu",
@@ -1222,10 +1222,10 @@
     },
     {
       "author_matches": [
-        "Bingqing Lyu = BingqingLyu (175 commits)",
-        "Longbin Lai = Longbin Lai (31 commits)",
-        "Wenyuan Yu = Wenyuan Yu (10 commits)",
-        "Xiaoli Zhou = Xiaoli Zhou (146 commits)"
+        "Bingqing Lyu = BingqingLyu (175 commits; handle)",
+        "Longbin Lai = Longbin Lai (31 commits; name)",
+        "Wenyuan Yu = Wenyuan Yu (10 commits; name)",
+        "Xiaoli Zhou = Xiaoli Zhou (146 commits; name)"
       ],
       "authors": [
         "Bingqing Lyu",
@@ -1244,12 +1244,12 @@
     },
     {
       "author_matches": [
-        "Benjamin D. Killeen = Benjamin D. Killeen (324 commits)",
-        "Benjamin D. Killeen = Benjamin Killeen (254 commits)",
-        "Liam J. Wang = Liam Wang (58 commits)",
-        "Mathias Unberath = Mathias (10 commits)",
-        "Mathias Unberath = Mathias Unberath (3 commits)",
-        "Mathias Unberath = mathiasunberath (3 commits)"
+        "Benjamin D. Killeen = Benjamin D. Killeen (324 commits; name)",
+        "Benjamin D. Killeen = Benjamin Killeen (254 commits; name)",
+        "Liam J. Wang = Liam Wang (58 commits; name)",
+        "Mathias Unberath = Mathias (10 commits; e-mail local part)",
+        "Mathias Unberath = Mathias Unberath (3 commits; name)",
+        "Mathias Unberath = mathiasunberath (3 commits; handle)"
       ],
       "authors": [
         "Benjamin D. Killeen",
@@ -1340,9 +1340,9 @@
     },
     {
       "author_matches": [
-        "Andrei Lupu = Andrei Lupu (35 commits)",
-        "Tin Dizdarevic = Tin Dizdarevic (9 commits)",
-        "Tobias Gessler = Tobias Gessler (4 commits)"
+        "Andrei Lupu = Andrei Lupu (35 commits; name)",
+        "Tin Dizdarevic = Tin Dizdarevic (9 commits; name)",
+        "Tobias Gessler = Tobias Gessler (4 commits; name)"
       ],
       "authors": [
         "Tobias Gessler",
@@ -1401,7 +1401,7 @@
     },
     {
       "author_matches": [
-        "Qilong Wu = Jerry Wu (3 commits)"
+        "Qilong Wu = Jerry Wu (3 commits; e-mail local part)"
       ],
       "authors": [
         "Zhong-Yu Li",
@@ -1422,7 +1422,7 @@
     },
     {
       "author_matches": [
-        "Muyang Li = Muyang Li (3 commits)"
+        "Muyang Li = Muyang Li (3 commits; name)"
       ],
       "authors": [
         "Lvmin Zhang",
@@ -1499,7 +1499,7 @@
     },
     {
       "author_matches": [
-        "Qilong Wu = Jerry Wu (3 commits)"
+        "Qilong Wu = Jerry Wu (3 commits; e-mail local part)"
       ],
       "authors": [
         "Z-Image Team",
@@ -1562,8 +1562,8 @@
     },
     {
       "author_matches": [
-        "Limei Wang = Limei Wang (7 commits)",
-        "Yi Liu = JacobLau0513 (87 commits)"
+        "Limei Wang = Limei Wang (7 commits; name)",
+        "Yi Liu = JacobLau0513 (87 commits; e-mail local part)"
       ],
       "authors": [
         "Limei Wang",
@@ -1592,8 +1592,8 @@
     },
     {
       "author_matches": [
-        "Alan A. Kaptanoglu = Alan Kaptanoglu (253 commits)",
-        "Zachary G. Nicolaou = Zachary Nicolaou (143 commits)"
+        "Alan A. Kaptanoglu = Alan Kaptanoglu (253 commits; name)",
+        "Zachary G. Nicolaou = Zachary Nicolaou (143 commits; name)"
       ],
       "authors": [
         "Alan A. Kaptanoglu",
@@ -1724,8 +1724,8 @@
     },
     {
       "author_matches": [
-        "Eric Alcaide = Eric Alcaide (3 commits)",
-        "Eric Alcaide = hypnopump (7 commits)"
+        "Eric Alcaide = Eric Alcaide (3 commits; name)",
+        "Eric Alcaide = hypnopump (7 commits; e-mail local part)"
       ],
       "authors": [
         "Bo Peng",
@@ -1755,9 +1755,9 @@
     },
     {
       "author_matches": [
-        "Han Guo = Han Guo (6 commits)",
-        "Songlin Yang = Songlin Yang (267 commits)",
-        "Tarushii Goel = Tarushii Goel (4 commits)"
+        "Han Guo = Han Guo (6 commits; name)",
+        "Songlin Yang = Songlin Yang (267 commits; name)",
+        "Tarushii Goel = Tarushii Goel (4 commits; name)"
       ],
       "authors": [
         "Han Guo",
@@ -1775,7 +1775,7 @@
     },
     {
       "author_matches": [
-        "Songlin Yang = Songlin Yang (267 commits)"
+        "Songlin Yang = Songlin Yang (267 commits; name)"
       ],
       "authors": [
         "Johannes von Oswald",
@@ -2091,13 +2091,13 @@
     },
     {
       "author_matches": [
-        "Alan Akbik = Alan Akbik (2229 commits)",
-        "Alan Akbik = aakbik (610 commits)",
-        "Alan Akbik = alanakbik (452 commits)",
-        "Benedikt Fuchs = Benedikt Fuchs (637 commits)",
-        "Mario Sänger = Mario Sänger (122 commits)",
-        "Samuele Garda = Samuele Garda (18 commits)",
-        "Xing David Wang = WangXII (5 commits)"
+        "Alan Akbik = Alan Akbik (2229 commits; name)",
+        "Alan Akbik = aakbik (610 commits; e-mail local part)",
+        "Alan Akbik = alanakbik (452 commits; handle)",
+        "Benedikt Fuchs = Benedikt Fuchs (637 commits; name)",
+        "Mario Sänger = Mario Sänger (122 commits; name)",
+        "Samuele Garda = Samuele Garda (18 commits; name)",
+        "Xing David Wang = WangXII (5 commits; e-mail local part)"
       ],
       "authors": [
         "Mario Sänger",
@@ -2117,7 +2117,7 @@
     },
     {
       "author_matches": [
-        "Wei-Ning Hsu = Wei-Ning Hsu (14 commits)"
+        "Wei-Ning Hsu = Wei-Ning Hsu (14 commits; name)"
       ],
       "authors": [
         "Tu Anh Nguyen",
@@ -2168,14 +2168,14 @@
     },
     {
       "author_matches": [
-        "Adele Myers = Adele Myers (47 commits)",
-        "Alice Le Brigant = Alice Le Brigant (307 commits)",
-        "Alice Le Brigant = Alice Le-Brigant (74 commits)",
-        "Alice Le Brigant = AliceLeBrigant (21 commits)",
-        "Luís F. Pereira = Luís F. Pereira (662 commits)",
-        "Malik Tuerkoen = Malik Tuerkoen (11 commits)",
-        "Nina Miolane = Nina Miolane (3352 commits)",
-        "Nina Miolane = ninamiolane (3 commits)"
+        "Adele Myers = Adele Myers (47 commits; name)",
+        "Alice Le Brigant = Alice Le Brigant (307 commits; name)",
+        "Alice Le Brigant = Alice Le-Brigant (74 commits; name)",
+        "Alice Le Brigant = AliceLeBrigant (21 commits; handle)",
+        "Luís F. Pereira = Luís F. Pereira (662 commits; name)",
+        "Malik Tuerkoen = Malik Tuerkoen (11 commits; name)",
+        "Nina Miolane = Nina Miolane (3352 commits; name)",
+        "Nina Miolane = ninamiolane (3 commits; handle)"
       ],
       "authors": [
         "Luís F. Pereira",
@@ -2298,11 +2298,11 @@
     },
     {
       "author_matches": [
-        "Jan Eric Lenssen = Jan Eric Lenssen (85 commits)",
-        "Jan Eric Lenssen = Janeric Lenssen (3 commits)",
-        "Jiaxuan You = Jiaxuan (12 commits)",
-        "Matthias Fey = Matthias Fey (1639 commits)",
-        "Matthias Fey = rusty1s (4023 commits)"
+        "Jan Eric Lenssen = Jan Eric Lenssen (85 commits; name)",
+        "Jan Eric Lenssen = Janeric Lenssen (3 commits; handle)",
+        "Jiaxuan You = Jiaxuan (12 commits; e-mail local part)",
+        "Matthias Fey = Matthias Fey (1639 commits; name)",
+        "Matthias Fey = rusty1s (4023 commits; e-mail local part)"
       ],
       "authors": [
         "Matthias Fey",
@@ -2336,8 +2336,8 @@
     },
     {
       "author_matches": [
-        "Erik Sverdrup = Erik Sverdrup (617 commits)",
-        "Stefan Wager = Stefan Wager (158 commits)"
+        "Erik Sverdrup = Erik Sverdrup (617 commits; name)",
+        "Stefan Wager = Stefan Wager (158 commits; name)"
       ],
       "authors": [
         "Erik Sverdrup",
@@ -2352,7 +2352,7 @@
     },
     {
       "author_matches": [
-        "Erik Sverdrup = Erik Sverdrup (617 commits)"
+        "Erik Sverdrup = Erik Sverdrup (617 commits; name)"
       ],
       "authors": [
         "Erik Sverdrup",
@@ -2649,8 +2649,8 @@
     },
     {
       "author_matches": [
-        "Janosh Riebesell = Janosh Riebesell (531 commits)",
-        "Rhys Goodall = Rhys Goodall (24 commits)"
+        "Janosh Riebesell = Janosh Riebesell (531 commits; name)",
+        "Rhys Goodall = Rhys Goodall (24 commits; name)"
       ],
       "authors": [
         "Janosh Riebesell",
@@ -2804,7 +2804,7 @@
     },
     {
       "author_matches": [
-        "Yu Shi = shiyu1994 (67 commits)"
+        "Yu Shi = shiyu1994 (67 commits; handle)"
       ],
       "authors": [
         "Yu Shi",
@@ -2862,7 +2862,7 @@
     },
     {
       "author_matches": [
-        "Atsushi Togo = Atsushi Togo (5170 commits)"
+        "Atsushi Togo = Atsushi Togo (5170 commits; name)"
       ],
       "authors": [
         "Atsushi Togo",
@@ -2876,8 +2876,8 @@
     },
     {
       "author_matches": [
-        "Baijiong Lin = Baijiong Lin (132 commits)",
-        "Baijiong Lin = Baijiong-Lin (40 commits)"
+        "Baijiong Lin = Baijiong Lin (132 commits; name)",
+        "Baijiong Lin = Baijiong-Lin (40 commits; name)"
       ],
       "authors": [
         "Baijiong Lin",
@@ -3016,8 +3016,8 @@
     },
     {
       "author_matches": [
-        "Joel Oskarsson = Joel Oskarsson (23 commits)",
-        "Joel Oskarsson = joeloskarsson (14 commits)"
+        "Joel Oskarsson = Joel Oskarsson (23 commits; name)",
+        "Joel Oskarsson = joeloskarsson (14 commits; handle)"
       ],
       "authors": [
         "Joel Oskarsson",
@@ -3045,16 +3045,16 @@
     },
     {
       "author_matches": [
-        "Changfeng Gao = gaochangfeng (5 commits)",
-        "Chongjia Ni = nichongjia-2007 (25 commits)",
-        "Shiliang Zhang = ShiLiang Zhang (15 commits)",
-        "Xian Shi = Shi Xian (28 commits)",
-        "Xian Shi = Xian Shi (18 commits)",
-        "Xian Shi = shixian (3 commits)",
-        "Yabin Li = Yabin Li (152 commits)",
-        "Zerui Li = Lizerui9926 (24 commits)",
-        "Zhifu Gao = zhifu gao (1070 commits)",
-        "Zhihao Du = Zhihao Du (11 commits)"
+        "Changfeng Gao = gaochangfeng (5 commits; handle)",
+        "Chongjia Ni = nichongjia-2007 (25 commits; handle)",
+        "Shiliang Zhang = ShiLiang Zhang (15 commits; name)",
+        "Xian Shi = Shi Xian (28 commits; name)",
+        "Xian Shi = Xian Shi (18 commits; name)",
+        "Xian Shi = shixian (3 commits; handle)",
+        "Yabin Li = Yabin Li (152 commits; name)",
+        "Zerui Li = Lizerui9926 (24 commits; handle)",
+        "Zhifu Gao = zhifu gao (1070 commits; name)",
+        "Zhihao Du = Zhihao Du (11 commits; name)"
       ],
       "authors": [
         "Keyu An",
@@ -3099,12 +3099,12 @@
     },
     {
       "author_matches": [
-        "Changfeng Gao = gaochangfeng (5 commits)",
-        "Chongjia Ni = nichongjia-2007 (25 commits)",
-        "Yabin Li = Yabin Li (152 commits)",
-        "Zhendong Peng = 彭震东 (13 commits)",
-        "Zhifu Gao = zhifu gao (1070 commits)",
-        "Zhihao Du = Zhihao Du (11 commits)"
+        "Changfeng Gao = gaochangfeng (5 commits; handle)",
+        "Chongjia Ni = nichongjia-2007 (25 commits; handle)",
+        "Yabin Li = Yabin Li (152 commits; name)",
+        "Zhendong Peng = 彭震东 (13 commits; e-mail local part)",
+        "Zhifu Gao = zhifu gao (1070 commits; name)",
+        "Zhihao Du = Zhihao Du (11 commits; name)"
       ],
       "authors": [
         "Keyu An",
@@ -3296,10 +3296,10 @@
     },
     {
       "author_matches": [
-        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits)",
-        "Jon Saad-Falcon = jonsaadfalcon (26 commits)",
-        "Keshav Santhanam = Keshav Santhanam (56 commits)",
-        "Omar Khattab = Omar Khattab (102 commits)"
+        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits; name)",
+        "Jon Saad-Falcon = jonsaadfalcon (26 commits; handle)",
+        "Keshav Santhanam = Keshav Santhanam (56 commits; name)",
+        "Omar Khattab = Omar Khattab (102 commits; name)"
       ],
       "authors": [
         "Keshav Santhanam",
@@ -3321,10 +3321,10 @@
     },
     {
       "author_matches": [
-        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits)",
-        "Jon Saad-Falcon = jonsaadfalcon (26 commits)",
-        "Keshav Santhanam = Keshav Santhanam (56 commits)",
-        "Omar Khattab = Omar Khattab (102 commits)"
+        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits; name)",
+        "Jon Saad-Falcon = jonsaadfalcon (26 commits; handle)",
+        "Keshav Santhanam = Keshav Santhanam (56 commits; name)",
+        "Omar Khattab = Omar Khattab (102 commits; name)"
       ],
       "authors": [
         "Jon Saad-Falcon",
@@ -3345,7 +3345,7 @@
     },
     {
       "author_matches": [
-        "Pedro J. Goncalves = pedro goncalves (9 commits)"
+        "Pedro J. Goncalves = pedro goncalves (9 commits; name)"
       ],
       "authors": [
         "Jan-Matthis Lueckmann",
@@ -3363,22 +3363,22 @@
     },
     {
       "author_matches": [
-        "Benjamin Kurt Miller = Benjamin Kurt Miller (4 commits)",
-        "Guy Moss = Guy Moss (22 commits)",
-        "Jan Boelts = Jan (145 commits)",
-        "Jan Boelts = Jan Boelts (72 commits)",
-        "Jan Boelts = janfb (303 commits)",
-        "Julia Linhart = Julia Linhart (5 commits)",
-        "Manuel Gloeckler = manuelgloeckler (37 commits)",
-        "Michael Deistler = Michael Deistler (201 commits)",
-        "Michael Deistler = michael (66 commits)",
-        "Michael Deistler = michael.deistler (56 commits)",
-        "Michael Deistler = michaeldeistler (78 commits)",
-        "Pedro J. Gonçalves = pedro goncalves (9 commits)",
-        "Pedro L. C. Rodrigues = Pedro L. C. Rodrigues (3 commits)",
-        "Peter Steinbach = Peter Steinbach (16 commits)",
-        "Thomas Moreau = Thomas Moreau (4 commits)",
-        "Thomas Moreau = tomMoral (7 commits)"
+        "Benjamin Kurt Miller = Benjamin Kurt Miller (4 commits; name)",
+        "Guy Moss = Guy Moss (22 commits; name)",
+        "Jan Boelts = Jan (145 commits; e-mail local part)",
+        "Jan Boelts = Jan Boelts (72 commits; name)",
+        "Jan Boelts = janfb (303 commits; e-mail local part)",
+        "Julia Linhart = Julia Linhart (5 commits; name)",
+        "Manuel Gloeckler = manuelgloeckler (37 commits; handle)",
+        "Michael Deistler = Michael Deistler (201 commits; name)",
+        "Michael Deistler = michael (66 commits; e-mail local part)",
+        "Michael Deistler = michael.deistler (56 commits; name)",
+        "Michael Deistler = michaeldeistler (78 commits; handle)",
+        "Pedro J. Gonçalves = pedro goncalves (9 commits; name)",
+        "Pedro L. C. Rodrigues = Pedro L. C. Rodrigues (3 commits; name)",
+        "Peter Steinbach = Peter Steinbach (16 commits; name)",
+        "Thomas Moreau = Thomas Moreau (4 commits; name)",
+        "Thomas Moreau = tomMoral (7 commits; e-mail local part)"
       ],
       "authors": [
         "Michael Deistler",
@@ -3569,7 +3569,7 @@
     },
     {
       "author_matches": [
-        "Aaron Klein = Aaron Klein (159 commits)"
+        "Aaron Klein = Aaron Klein (159 commits; name)"
       ],
       "authors": [
         "Aaron Klein",
@@ -3610,7 +3610,7 @@
     },
     {
       "author_matches": [
-        "David Salinas = David Salinas (126 commits)"
+        "David Salinas = David Salinas (126 commits; name)"
       ],
       "authors": [
         "David Salinas",
@@ -3652,8 +3652,8 @@
     },
     {
       "author_matches": [
-        "Haixu Wu = wuhaixu2016 (207 commits)",
-        "Yunzhong Qiu = DigitalLifeYZQiu (12 commits)"
+        "Haixu Wu = wuhaixu2016 (207 commits; handle)",
+        "Yunzhong Qiu = DigitalLifeYZQiu (12 commits; e-mail local part)"
       ],
       "authors": [
         "Yuxuan Wang",
@@ -3725,7 +3725,7 @@
     },
     {
       "author_matches": [
-        "Haixu Wu = wuhaixu2016 (207 commits)"
+        "Haixu Wu = wuhaixu2016 (207 commits; handle)"
       ],
       "authors": [
         "Yuxuan Wang",
@@ -3842,8 +3842,8 @@
     },
     {
       "author_matches": [
-        "Boris van Breugel = Boris van Breugel (3 commits)",
-        "Zhaozhi Qian = Zhaozhi Qian (4 commits)"
+        "Boris van Breugel = Boris van Breugel (3 commits; name)",
+        "Zhaozhi Qian = Zhaozhi Qian (4 commits; name)"
       ],
       "authors": [
         "Boris van Breugel",

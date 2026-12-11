@@ -399,20 +399,23 @@ class TestScoreItems:
 # ---------------------------------------------------------------------------------------
 class TestOwnWork:
     @pytest.mark.parametrize(
-        ("author", "name", "email", "match"),
+        ("author", "name", "email", "rule"),
         [
-            ("Songlin Yang", "Songlin Yang", "x@y.z", True),
-            ("Songlin Yang", "Yang Songlin", "x@y.z", True),
-            ("Songlin Yang", "sustcsonglin", "yangsonglin@example.com", True),
-            ("Songlin Yang", "songlinyang", "x@y.z", True),
-            ("José García", "Jose Garcia", "x@y.z", True),
-            ("J. Smith", "John Smith", "x@y.z", False),  # an initial is not a name
-            ("Yu Wang", "Yue Wang", "x@y.z", False),
-            ("Plato", "Plato", "x@y.z", False),  # one token is too weak to match on
+            ("Ada Lovelace", "Ada Lovelace", "x@y.z", "name"),
+            ("Ada Lovelace", "Lovelace Ada", "x@y.z", "name"),
+            ("Ada Lovelace", "lovelaceada", "x@y.z", "handle"),
+            ("Ada Lovelace", "AE-fan", "ada.lovelace@example.invalid", "e-mail local part"),
+            ("José García", "Jose Garcia", "x@y.z", "name"),
+            ("J. Smith", "John Smith", "x@y.z", None),  # an initial is not a name
+            ("J. Smith", "Smith", "x@y.z", None),  # one token left is too weak to match on
+            ("Yu Wang", "Yue Wang", "x@y.z", None),
+            ("Plato", "Plato", "x@y.z", None),
+            ("Ada King Lovelace Byron", "adakinglovelacebyron", "x@y.z", None),  # 4 tokens
         ],
     )
-    def test_author_matching(self, author: str, name: str, email: str, match: bool) -> None:
-        assert s1.author_matches(author, name, email) is match
+    def test_author_matching(self, author: str, name: str, email: str, rule: str | None) -> None:
+        assert s1.match_rule(author, name, email) == rule
+        assert s1.author_matches(author, name, email) is (rule is not None)
 
     def test_evidence_names_names_and_never_an_email(self) -> None:
         people = [{"name": "Ada Lovelace", "email": "ada@private.example", "commits": 12}]
@@ -423,7 +426,7 @@ class TestOwnWork:
         }
         ev = s1.own_work_evidence(paper, "analyticalengine", people)
         assert ev["own_work"] and ev["owner_link"]
-        assert ev["author_matches"] == ["Ada Lovelace = Ada Lovelace (12 commits)"]
+        assert ev["author_matches"] == ["Ada Lovelace = Ada Lovelace (12 commits; name)"]
         assert "private.example" not in json.dumps(ev)
 
     def test_no_evidence_is_external(self) -> None:
@@ -557,12 +560,62 @@ class TestScorePass:
                     "g_reason": "mentions github.com/o/r",
                     "e": 7.0,
                     "p": 0.7,
-                }
+                },
+                {
+                    "arm": "control",
+                    "arxiv_id": "2101.00002",
+                    "half_year": 4042,
+                    "title": "T",
+                    "abstract": "A",
+                    "g_error": "ValueError: no JSON object in the reply: see github.com/o/r",
+                    "e": 3.0,
+                    "p": 0.2,
+                },
             ],
         }
         record = s1.committed_record(state, 2 / 3)
         assert "github.com" not in json.dumps(record)
         assert record["items"][0]["shown"] is True
+        assert record["items"][0]["error"] is None
+        assert record["items"][1]["error"] == "g: ValueError"
+
+    def test_every_run_reaches_the_score_files_and_the_log(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(s1, "SCORES", tmp_path / "scores")
+        monkeypatch.setattr(s1, "MANIFEST", tmp_path / "manifest.json")
+        state = {
+            "key": "k",
+            "repo": "o/r",
+            "cohort": "walked",
+            "t0": "t",
+            "head_date": "2026-01-01",
+            "gate_model": "g",
+            "rescore_model": "r",
+            "pool_sha256": "p",
+            "repo_block_sha256": "b",
+            "excluded": {},
+            "missing": [],
+            "code_commit": "c",
+            "started_at": "s",
+            "items": [
+                {
+                    "arm": "adopted",
+                    "arxiv_id": "2101.00001",
+                    "half_year": 4042,
+                    "title": "T",
+                    "abstract": "A",
+                    "g": 2,
+                }
+            ],
+        }
+        s1.write_scores({"k": state}, 2 / 3, "t1", 7, "stopped: the deadline")
+        s1.write_scores({"k": state}, 2 / 3, "t2", 3, "")
+        manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+        assert [r["model_calls"] for r in manifest["runs"]] == [7, 3]
+        assert manifest["runs"][0]["stopped"] == "stopped: the deadline"
+        assert manifest["runs"][1]["items_without_both_scores"] == 1
+        assert manifest["sha256"]["k"] == s1.file_sha256(tmp_path / "scores" / "k.json")
 
 
 # ---------------------------------------------------------------------------------------
@@ -666,7 +719,7 @@ class TestShownDecision:
 
 
 # ---------------------------------------------------------------------------------------
-# Section 3 and section 0: the system and the registration gate
+# Section 3 and the header: the system and the registration gate
 # ---------------------------------------------------------------------------------------
 class TestTheMeasuredConfiguration:
     def test_parses_to_the_measured_run(self) -> None:
@@ -763,6 +816,41 @@ class TestTheRegistrationText:
         primary = {r["key"] for r in rows if r["primary"]}
         usable = {r["key"] for r in rows if r["walked_usable"]}
         assert f"In {len(usable - primary)} walked repositories every usable" in prose
+        before = [r for r in rows if r["primary"] and not r["after_rescorer_cutoff"]]
+        dated = [r for r in before if r.get("adoption_date")]
+        assert all(str(r["adoption_date"]) < s1.RESCORER_CUTOFF for r in dated)
+        assert f"Of those, {len(dated)} were committed before it." in prose
+        exposed = [
+            r
+            for r in rows
+            if r["primary"]
+            and r["after_rescorer_cutoff"]
+            and str(r.get("t0_commit_date") or "") < s1.RESCORER_CUTOFF
+        ]
+        assert f"For {len(exposed)} more, in {len({r['key'] for r in exposed})} repositories" in (
+            prose
+        )
+        bench_own = sum(1 for r in rows if r["cohort"] == "benchmark" and r["own_work"])
+        assert f"The rules mark {bench_own} of them as own work" in prose
+
+    def test_the_expected_volume(self, text: str, rows: list[dict]) -> None:
+        import judge_validity_pool as jvp
+
+        recs = s1.repositories(rows)
+        heads = jvp.head_ids_for([r["case"] for r in recs])
+        eligible = 0
+        for rec in recs:
+            pool = json.loads((s1.POOLS / f"{rec['key']}.json").read_text(encoding="utf-8"))
+            cited = set(pool["t0_ids"]) | heads[rec["case"]]
+            ids = dict.fromkeys(e["arxiv_id"] for e in pool["top"])
+            eligible += sum(
+                1 for p in ids if p not in cited and s1.available_by_head(p, rec["head_date"])
+            )
+        prose = " ".join(text.split())
+        assert f"the {len(rows)} adoption rows and the {eligible:,} top-50 candidates" in prose
+        total = len(rows) + eligible
+        assert f"at most about {round(total, -1):,} items" in prose
+        assert f"At most about {round(2 * total, -2):,} calls" in prose
 
     def test_the_power_table_follows_its_stated_approximation(self, text: str) -> None:
         from statistics import NormalDist
@@ -772,7 +860,7 @@ class TestTheRegistrationText:
         for line in re.findall(r"^\| (0\.\d\d) \| (.+) \|$", table, re.M):
             auc = float(line[0])
             for n, stated in zip((95, 61, 33), line[1].split("|"), strict=True):
-                se = 0.039 * (110 / n) ** 0.5
+                se = 0.042 * (95 / n) ** 0.5
                 power = 1 - norm.cdf(norm.inv_cdf(0.975) - (auc - 0.5) / se)
                 assert f"{power:.2f}" == stated.strip(), (auc, n)
 
@@ -884,6 +972,17 @@ class TestAnalyzeEndToEnd:
         assert desc["benchmark_rescore_auc"]["n_adoptions"] == 4
         assert desc["reach_primary"]["n"] == 23
 
+    def test_only_the_primary_and_the_secondaries_carry_a_test(self, synthetic: Path) -> None:
+        out = s1.analyze()
+        assert "test" in out["primary"]
+        assert all("test" in v for v in out["secondary"].values())
+        assert not any("test" in v for v in out["descriptive"].values() if isinstance(v, dict))
+
+    def test_a_scored_repository_cannot_be_excluded(self, synthetic: Path) -> None:
+        _write(synthetic / "excluded_repos", {"o__r3": "late exclusion"})
+        with pytest.raises(SystemExit, match="never excluded"):
+            s1.analyze()
+
     def test_the_benchmark_cohort_never_enters_the_primary(self, synthetic: Path) -> None:
         out = s1.analyze()
         assert "o__r12" not in json.dumps(out["primary"])
@@ -912,6 +1011,8 @@ class TestAnalyzeEndToEnd:
         out = s1.analyze()
         assert "more than 10 percent of the primary" in out["primary"]["_refused"]
         assert out["verdict"] == "refused"
+        assert set(out["primary"]) == {"_refused", "dropped"}  # no numbers to quote
+        assert all("_refused" in v for v in out["secondary"].values())
 
     def test_refuses_a_score_file_the_manifest_does_not_know(self, synthetic: Path) -> None:
         path = synthetic / "scores" / "o__r3.json"

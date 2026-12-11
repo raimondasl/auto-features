@@ -81,7 +81,7 @@ ALPHA_ONE_SIDED = 0.025
 UNSCORED_STOP = 0.10  # section 6, over a cohort's items
 ADOPTION_STOP = 0.10  # section 6, over the primary population's adoptions
 CONSECUTIVE_FAILURE_ABORT = 12
-MAX_MODEL_CALLS = 15_000  # section 6's cost cap, about $10 at measured prices
+MAX_MODEL_CALLS = 15_000  # section 6's per-run call cap
 DEADLINE = datetime(2027, 1, 13, 23, 59, 59, tzinfo=UTC)
 GATE_SHOW = 3
 GATE_BAND = 2
@@ -140,8 +140,8 @@ _OLD_ID = re.compile(r"^[a-z][a-z\-]*(?:\.[A-Za-z\-]+)?/(\d{2})(\d{2})\d{3}$")
 def adopted_on_or_after(row: dict[str, Any], date: str) -> bool:
     """Section 2: the adoption commit is dated on or after *date*.
 
-    With no recovered adoption commit, only a T0 that itself falls on or after the date will do,
-    since the whole window then lies after it. Unknown never counts as after.
+    With no recovered adoption commit, the T0 commit's date stands in for it. That is a
+    convention: an adoption commit on a side branch can predate T0. Unknown never counts as after.
     """
     adopted = row.get("adoption_date")
     if adopted:
@@ -374,22 +374,29 @@ def _joined(tokens: tuple[str, ...]) -> set[str]:
     return {"".join(p) for p in itertools.permutations(tokens)} if 2 <= len(tokens) <= 3 else set()
 
 
-def author_matches(arxiv_author: str, git_name: str, git_email: str) -> bool:
-    """Section 2: an arXiv author is a repository contributor.
+def match_rule(arxiv_author: str, git_name: str, git_email: str) -> str | None:
+    """Section 2: which rule, if any, makes an arXiv author this repository contributor.
 
-    Two rules. The display names have the same tokens in any order (`Songlin Yang` and
-    `Yang Songlin`). Or the contributor's handle or e-mail local part, letters only, is the
-    author's tokens joined in some order (`songlinyang`).
+    The display names have the same tokens in any order (`Ada Lovelace` and `Lovelace Ada`):
+    "name". Or, for an author of two or three tokens, the contributor's git name or e-mail local
+    part, letters only, is those tokens joined in some order (`adalovelace`): "handle" or
+    "e-mail local part". An author left with fewer than two tokens never matches.
     """
     a = name_tokens(arxiv_author)
     if len(a) < 2:
-        return False
+        return None
     if name_tokens(git_name) == a:
-        return True
+        return "name"
     joined = _joined(a)
-    handle = re.sub(r"[^a-z]", "", git_name.lower())
-    local = re.sub(r"[^a-z]", "", git_email.split("@")[0].lower())
-    return handle in joined or local in joined
+    if re.sub(r"[^a-z]", "", git_name.lower()) in joined:
+        return "handle"
+    if re.sub(r"[^a-z]", "", git_email.split("@")[0].lower()) in joined:
+        return "e-mail local part"
+    return None
+
+
+def author_matches(arxiv_author: str, git_name: str, git_email: str) -> bool:
+    return match_rule(arxiv_author, git_name, git_email) is not None
 
 
 def own_work_evidence(
@@ -400,10 +407,10 @@ def own_work_evidence(
     link = f"github.com/{owner.lower()}/" in text
     matched = sorted(
         {
-            f"{author} = {person['name']} ({person['commits']} commits)"
+            f"{author} = {person['name']} ({person['commits']} commits; {rule})"
             for author in paper.get("authors") or []
             for person in people
-            if author_matches(author, person["name"], person["email"])
+            if (rule := match_rule(author, person["name"], person["email"]))
         }
     )
     return {"owner_link": link, "author_matches": matched, "own_work": link or bool(matched)}
@@ -469,7 +476,7 @@ FROZEN_INPUTS = (COHORT, OWN_WORK, OWN_WORK_OVERRIDES, EXCLUDED_REPOS)
 
 
 def binding_problems() -> list[str]:
-    """Section 0: everything that must hold before a single scoring call is made."""
+    """The header's rule: everything that must hold before a single scoring call is made."""
     problems: list[str] = []
     if not registration_is_binding():
         problems.append("the registration still contains the word DRAFT")
@@ -517,7 +524,7 @@ def repo_from_live(url: str) -> str:
 
 
 def excluded_repositories() -> dict[str, str]:
-    """Section 4: repositories whose pool could not be built, with the reason. Committed."""
+    """Section 2: repositories excluded with all their adoptions, with the reason. Committed."""
     return dict(read_json(EXCLUDED_REPOS)) if EXCLUDED_REPOS.is_file() else {}
 
 
@@ -670,8 +677,11 @@ def run_ownwork() -> int:
 
     rows = load_cohort()
     ids = sorted({r["id"] for r in rows})
-    meta = {dedup_id(str(p["arxiv_id"])): p for p in collect_by_ids(ids)}
-    write_json(ADOPTION_META, meta)
+    if ADOPTION_META.is_file():  # the metadata the committed decisions were made on
+        meta = read_json(ADOPTION_META)
+    else:
+        meta = {dedup_id(str(p["arxiv_id"])): p for p in collect_by_ids(ids)}
+        write_json(ADOPTION_META, meta)
     missing = [i for i in ids if i not in meta]
     if missing:
         raise SystemExit(f"{len(missing)} adoption(s) have no arXiv metadata: {missing[:5]}")
@@ -1134,6 +1144,20 @@ def _scorers(
     return gate, rescore
 
 
+def error_type(item: dict[str, Any]) -> str | None:
+    """The committed form of an item's error: a fixed label, or an exception's class only.
+
+    An exception's message can quote the model's reply, and with it an abstract's URL, so the
+    message stays in the untracked partial file.
+    """
+    if item.get("error"):
+        return str(item["error"])
+    for stage in ("g", "e"):
+        if item.get(f"{stage}_error"):
+            return f"{stage}: " + str(item[f"{stage}_error"]).split(":", 1)[0].strip()
+    return None
+
+
 def committed_record(state: dict[str, Any], threshold: float) -> dict[str, Any]:
     """The score file's content: ids, dates, hashes of the prompt text, scores. No text.
 
@@ -1153,7 +1177,7 @@ def committed_record(state: dict[str, Any], threshold: float) -> dict[str, Any]:
                 "e": it.get("e"),
                 "p": it.get("p"),
                 "shown": shown(it.get("g"), it.get("p"), threshold),
-                "error": it.get("error") or it.get("g_error") or it.get("e_error"),
+                "error": error_type(it),
                 "g_attempts": it.get("g_attempts", 0),
                 "e_attempts": it.get("e_attempts", 0),
             }
@@ -1191,7 +1215,7 @@ def run_score(only: list[str] | None, workers: int) -> int:
     problems = binding_problems()
     if problems:
         raise SystemExit(
-            "Section 0: no gate or rescore call is made before the registration binds.\n  "
+            "No gate or rescore call is made before the registration binds (its header).\n  "
             + "\n  ".join(problems)
         )
     args = measured_args()
@@ -1237,6 +1261,11 @@ def run_score(only: list[str] | None, workers: int) -> int:
             state = read_json(partial)
             if state["pool_sha256"] != file_sha256(pool_path):
                 raise SystemExit(f"{key}: the partial scores were made from a different pool")
+        elif (SCORES / f"{key}.json").is_file():
+            raise SystemExit(
+                f"{key}: a score file exists but its partial file is gone. Rebuilding it would "
+                "repeat calls that already returned a score (section 6), so this is refused."
+            )
         else:
             adoptions = [r for r in rows if r["key"] == key]
             prepared = score_items(rec, adoptions, pool, heads[rec["case"]])
@@ -1273,24 +1302,61 @@ def run_score(only: list[str] | None, workers: int) -> int:
         n_bad = sum(1 for it in state["items"] if it.get("g") is None or it.get("e") is None)
         print(f"  {key}: {len(state['items'])} items, {n_bad} without both scores", flush=True)
 
-    for abort_on_streak in (True, False):  # the first pass, then the one retry pass
-        print(f"S1 score: {'first' if abort_on_streak else 'retry'} pass over {len(recs)} repos")
-        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            futures = [ex.submit(job, rec, abort_on_streak) for rec in recs]
-            errors = [f.exception() for f in futures]
-        fatal = [e for e in errors if e is not None]
-        if fatal:
-            raise SystemExit(f"score stopped after {budget.calls} calls: {fatal[0]}")
-
-    threshold = args.rr_finescale_threshold
-    for key, state in states.items():
-        write_json(SCORES / f"{key}.json", committed_record(state, threshold))
-    manifest = {f.stem: file_sha256(f) for f in sorted(SCORES.glob("*.json"))}
-    write_json(
-        MANIFEST, {"written_at": now(), "model_calls_this_run": budget.calls, "sha256": manifest}
-    )
+    started, stopped = now(), ""
+    try:
+        for abort_on_streak in (True, False):  # the first pass, then the one retry pass
+            label = "first" if abort_on_streak else "retry"
+            print(f"S1 score: {label} pass over {len(recs)} repos")
+            with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+                futures = [ex.submit(job, rec, abort_on_streak) for rec in recs]
+                errors = [f.exception() for f in futures]
+            fatal = [e for e in errors if e is not None]
+            if fatal:
+                stopped = budget.reason or f"{type(fatal[0]).__name__}: {str(fatal[0])[:200]}"
+                raise SystemExit(f"score stopped after {budget.calls} calls: {fatal[0]}")
+    finally:
+        # Section 6: every call made reaches a score file, however the run ends.
+        write_scores(states, args.rr_finescale_threshold, started, budget.calls, stopped)
     print(f"S1 score: {budget.calls} model calls this run")
     return 0
+
+
+def write_scores(
+    states: dict[str, dict[str, Any]],
+    threshold: float,
+    started: str,
+    calls: int,
+    stopped: str,
+) -> None:
+    """Write each repository's score file from its saved state, and append this run to the log."""
+    for key, state in states.items():
+        write_json(SCORES / f"{key}.json", committed_record(state, threshold))
+    runs = list(read_json(MANIFEST).get("runs", [])) if MANIFEST.is_file() else []
+    unscored = sum(
+        1
+        for st in states.values()
+        for it in st["items"]
+        if it.get("g") is None or it.get("e") is None
+    )
+    runs.append(
+        {
+            "started_at": started,
+            "ended_at": now(),
+            "repositories": sorted(states),
+            "model_calls": calls,
+            "items_without_both_scores": unscored,
+            "stopped": stopped,
+            "code_commit": code_commit(),
+        }
+    )
+    write_json(
+        MANIFEST,
+        {
+            "written_at": now(),
+            "runs": runs,
+            "sha256": {f.stem: file_sha256(f) for f in sorted(SCORES.glob("*.json"))},
+        },
+    )
 
 
 # ---------------------------------------------------------------------------------------
@@ -1389,11 +1455,15 @@ def endpoint(
     scores: dict[str, dict[str, Any]],
     value: Callable[..., float],
     null: float,
+    *,
+    test: bool = True,
     **filters: Any,
 ) -> dict[str, Any]:
+    """An estimate with its interval. Only the primary and the secondaries carry the test."""
     units, dropped = matched_units(rows, scores, value, **filters)
     out = bootstrap_units(units)
-    out["test"] = signflip_test(units, null=null) if units else {"_refused": "no adoptions"}
+    if test:
+        out["test"] = signflip_test(units, null=null) if units else {"_refused": "no adoptions"}
     out["null"] = null
     out["dropped"] = dropped
     out["controls_per_adoption"] = (
@@ -1447,6 +1517,12 @@ def adoption_loss(rows: list[dict[str, Any]], units_dropped: dict[str, list[str]
 def analyze() -> dict[str, Any]:
     rows = load_cohort()
     excluded = excluded_repositories()
+    scored_but_excluded = [k for k in excluded if (SCORES / f"{k}.json").is_file()]
+    if scored_but_excluded:
+        raise SystemExit(
+            f"section 2: a repository with a score file is never excluded, e.g. "
+            f"{scored_but_excluded[:3]}"
+        )
     keys = sorted({r["key"] for r in rows if r["key"] not in excluded})
     absent = [k for k in keys if not (SCORES / f"{k}.json").is_file()]
     if absent:
@@ -1475,20 +1551,28 @@ def analyze() -> dict[str, Any]:
     }
     p = result["primary"]
     if "dropped" in p and adoption_loss(primary, p["dropped"]) > ADOPTION_STOP:
-        p["_refused"] = "more than 10 percent of the primary population is unscored or unmatched"
+        # Section 6: a refused endpoint keeps its reason and the adoptions it lost, no numbers.
+        p = result["primary"] = {
+            "_refused": "more than 10 percent of the primary population is unscored or unmatched",
+            "dropped": p["dropped"],
+        }
+    # Section 10: with the primary refused, no secondary is reported as a finding.
+    primary_ok = "_refused" not in p
+    secondary_ok = walked_ok and primary_ok
+    secondary_why = walked_why if not walked_ok else "the primary endpoint is refused"
     adopted_after = [r for r in primary if r["after_rescorer_cutoff"]]
     after_gate = [r for r in primary if r["after_gate_cutoff"]]
     post_cutoff = [r for r in primary if r["paper_after_rescorer_cutoff"]]
     result["secondary"] = {
         "rescore_auc_adopted_after_rescorer_cutoff": guarded(
-            walked_ok, walked_why, lambda: endpoint(adopted_after, scores, rescore_auc, 0.5)
+            secondary_ok, secondary_why, lambda: endpoint(adopted_after, scores, rescore_auc, 0.5)
         ),
         "composite_auc_after_gate_cutoff": guarded(
-            walked_ok, walked_why, lambda: endpoint(after_gate, scores, composite_auc, 0.5)
+            secondary_ok, secondary_why, lambda: endpoint(after_gate, scores, composite_auc, 0.5)
         ),
         "rescore_auc_paper_after_cutoff": guarded(
-            walked_ok,
-            walked_why,
+            secondary_ok,
+            secondary_why,
             lambda: endpoint(
                 post_cutoff,
                 scores,
@@ -1498,7 +1582,7 @@ def analyze() -> dict[str, Any]:
             ),
         ),
         "shown_rate_difference_after_gate_cutoff": guarded(
-            walked_ok, walked_why, lambda: endpoint(after_gate, scores, shown_gap, 0.0)
+            secondary_ok, secondary_why, lambda: endpoint(after_gate, scores, shown_gap, 0.0)
         ),
     }
     band = lambda i: i.get("g") == GATE_BAND  # noqa: E731
@@ -1506,12 +1590,16 @@ def analyze() -> dict[str, Any]:
         "rescore_auc_band_only": guarded(
             walked_ok,
             walked_why,
-            lambda: endpoint(primary, scores, rescore_auc, 0.5, adoption_ok=band, control_ok=band),
+            lambda: endpoint(
+                primary, scores, rescore_auc, 0.5, test=False, adoption_ok=band, control_ok=band
+            ),
         ),
         "rescore_auc_including_own_work": guarded(
             walked_ok,
             walked_why,
-            lambda: endpoint([r for r in rows if r["walked_usable"]], scores, rescore_auc, 0.5),
+            lambda: endpoint(
+                [r for r in rows if r["walked_usable"]], scores, rescore_auc, 0.5, test=False
+            ),
         ),
         "benchmark_rescore_auc": guarded(
             bench_ok,
@@ -1521,6 +1609,7 @@ def analyze() -> dict[str, Any]:
                 scores,
                 rescore_auc,
                 0.5,
+                test=False,
             ),
         ),
         "reach_primary": reach(primary, pools),
