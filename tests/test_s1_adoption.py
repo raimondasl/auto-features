@@ -623,6 +623,41 @@ class TestScorePass:
         assert manifest["sha256"]["k"] == s1.file_sha256(tmp_path / "scores" / "k.json")
         assert "forged" not in manifest["sha256"]  # a run hashes only the files it wrote
 
+    def test_scores_are_written_under_each_repositorys_lock(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import threading
+        import time
+
+        for name in ("SCORES", "PARTIAL"):
+            monkeypatch.setattr(s1, name, tmp_path / name.lower())
+        monkeypatch.setattr(s1, "MANIFEST", tmp_path / "manifest.json")
+        state = {
+            "key": "k", "repo": "o/r", "cohort": "walked", "t0": "t", "head_date": "2026-01-01",
+            "gate_model": "g", "rescore_model": "r", "pool_sha256": "p",
+            "repo_block_sha256": "b", "excluded": {}, "missing": [], "code_commit": "c",
+            "started_at": "s",
+            "items": [{"arm": "adopted", "arxiv_id": "2101.00001", "half_year": 4042,
+                       "title": "T", "abstract": "A"}],
+        }  # fmt: skip
+        lock = threading.Lock()
+        held = threading.Event()
+
+        def worker() -> None:  # a worker that records a score while holding the lock
+            with lock:
+                held.set()
+                time.sleep(0.3)
+                state["items"][0].update(g=2, e=5.0, p=0.5)
+
+        t = threading.Thread(target=worker)
+        t.start()
+        assert held.wait(5)
+        s1.write_scores({"k": state}, 2 / 3, "t", 1, "", covers_all=True, locks={"k": lock})
+        t.join()
+        score = json.loads((tmp_path / "scores" / "k.json").read_text(encoding="utf-8"))
+        partial = json.loads((tmp_path / "partial" / "k.json").read_text(encoding="utf-8"))
+        assert score["items"][0]["e"] == 5.0 and partial["items"][0]["e"] == 5.0
+
     def test_a_stop_reason_carries_no_model_reply(self) -> None:
         def gate(item: dict) -> tuple[int, str]:
             raise ValueError("no JSON object in triage response: see github.com/o/r")
@@ -1175,11 +1210,17 @@ class TestAnalyzeEndToEnd:
     def test_a_failing_git_stops_the_analysis(
         self, synthetic: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        def broken(*args: str, check: bool = True) -> None:
-            raise RuntimeError("git status failed: not a git repository")
+        import subprocess
+
+        def git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+            # Untracked and ignored files must both be listed, whatever git's settings say.
+            assert "--untracked-files=all" in args and "--ignored" in args
+            if check:
+                raise RuntimeError("git status failed: not a git repository")
+            return subprocess.CompletedProcess(args, 128, "", "fatal: not a git repository")
 
         monkeypatch.setattr(s1, "ROOT", synthetic)
-        monkeypatch.setattr(s1, "_root_git", broken)
+        monkeypatch.setattr(s1, "_root_git", git)
         with pytest.raises(RuntimeError, match="git status failed"):
             s1.analyze()
 

@@ -1651,7 +1651,9 @@ def analyze() -> dict[str, Any]:
         raise SystemExit(f"{len(absent)} repositories unscored, e.g. {absent[:3]}")
     if SCORES.is_relative_to(ROOT):  # section 6: the analysis runs on committed scores only
         rels = [SCORES.relative_to(ROOT).as_posix(), MANIFEST.relative_to(ROOT).as_posix()]
-        if _root_git("status", "--porcelain", "--untracked-files=all", "--", *rels).stdout.strip():
+        if _root_git(
+            "status", "--porcelain", "--untracked-files=all", "--ignored", "--", *rels
+        ).stdout.strip():
             raise SystemExit("section 6: commit the score files and the manifest before analyze")
     unlogged = sorted(f.stem for f in SCORES.glob("*.json") if f.stem not in logged)
     if unlogged:

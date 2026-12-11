@@ -325,9 +325,10 @@ Retries, stops and the deadline:
   one starts. The run waits for the running repositories before it writes anything.
 - However a run ends, it writes the score files from every call it made. The exceptions are a killed
   process and a second interrupt while the run waits. Such a run can leave calls only in the partial
-  files. A call still running when it ends can be lost. A later run may then ask it again. The next
-  run writes those calls to the score files, if it starts before the deadline. A killed run also
-  leaves its lock file. That file is removed by hand once no run is live.
+  files. A call still running when it ends can be lost. A later run may then ask it again. A later
+  run that covers a repository writes its calls to its score file, if that run starts before the
+  deadline. A killed run also leaves its lock file. That file is removed by hand once no run is
+  live.
 - Each run appends an entry to the manifest's run log. The entry gives the run's start and end, the
   repositories it covered, its call count, its unscored and retriable items, its missing adoptions,
   and its stop reason. A stop reason names an error by its type only. A run finishes when it
