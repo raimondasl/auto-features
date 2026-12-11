@@ -1010,8 +1010,12 @@ class TestTheRegistrationGate:
         with pytest.raises(SystemExit, match="DRAFT"):
             s1.run_score(None, 1)
 
-    def test_the_branch_today_is_not_binding(self) -> None:
-        assert s1.binding_problems()  # this file is a draft and the pools are uncommitted
+    def test_the_committed_registration_binds(self) -> None:
+        assert s1.registration_is_binding()
+
+    def test_a_draft_is_a_binding_problem(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(s1, "registration_is_binding", lambda text=None: False)
+        assert "the registration still contains the word DRAFT" in s1.binding_problems()
 
     def test_score_refuses_after_the_deadline(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from datetime import UTC, datetime

@@ -1,6 +1,6 @@
 <!--
-DRAFT, 2026-12-10. Not binding until the draft markers here and in the status line are removed in
-a commit on main.
+REGISTERED 2026-12-11. Binding from the commit on main that removed the draft markers here and in
+the status line.
 
 Binding means: the population, the control rule, the scorers, the endpoints, the analysis code and
 the consequences below are fixed from that commit. S1 makes no gate or rescore call before it.
@@ -15,7 +15,7 @@ it (section 4).
 
 # Pre-registration: S1, same-pool adoption test of the measured system
 
-File: `evals/PREREG-s1-same-pool-adoption.md`. Status: DRAFT, 2026-12-10.
+File: `evals/PREREG-s1-same-pool-adoption.md`. Status: REGISTERED 2026-12-11.
 
 ## 0. Why this exists
 
