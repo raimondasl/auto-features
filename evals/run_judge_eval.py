@@ -1210,7 +1210,14 @@ def _print_system(label: str, m: dict[str, Any], extra: str = "") -> None:
     )
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """Every flag this harness takes, with its default, in one place.
+
+    Split out of :func:`main` so a driver that must run the measured configuration on
+    repositories outside `benchmark.yaml` (`evals/s1_adoption.py`) can parse the measured
+    command line with this parser instead of restating any default. A restated default is
+    a second copy that drifts silently, which this harness has paid for before.
+    """
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -1485,13 +1492,22 @@ def main() -> int:
         "ranking via RRF before the Top-N cut, so a paper buried on vocabulary mismatch can "
         "surface. Changes the candidate order (may shift which papers are judged/triaged).",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def finalize_args(args: argparse.Namespace) -> argparse.Namespace:
+    """The post-parse normalisation every caller of :func:`build_parser` needs."""
     args.rr_goals = _load_goals(args.rr_goals)
     args.sources = [s.strip() for s in args.sources.split(",") if s.strip()]
     if args.rr_rerank or args.rr_sweep or args.rr_finescale:
         # All three need llm_scores: rerank orders by them, the sweep re-gates on them,
         # and the fine-scale stage only rescores the band the gate itself defines.
         args.rr_triage = True
+    return args
+
+
+def main() -> int:
+    args = finalize_args(build_parser().parse_args())
 
     load_dotenv(EVALS_DIR / ".env")
     keys = {k: os.environ[k] for k in ENV_KEYS if os.environ.get(k)}

@@ -1,0 +1,3874 @@
+{
+  "_comment": "S1 own-work evidence (PREREG section 2), written by evals/s1_adoption.py ownwork from arXiv author lists and each repository's git history up to HEAD. A contributor is an author with at least 3 commits.",
+  "rows": [
+    {
+      "author_matches": [],
+      "authors": [
+        "Aryo Pradipta Gema",
+        "Alexander Hägele",
+        "Runjin Chen",
+        "Andy Arditi",
+        "Jacob Goldman-Wetzler",
+        "Kit Fraser-Taliente",
+        "Henry Sleight",
+        "Linda Petrini",
+        "Julian Michael",
+        "Beatrice Alex",
+        "Pasquale Minervini",
+        "Yanda Chen",
+        "Joe Benton",
+        "Ethan Perez"
+      ],
+      "id": "2507.14417",
+      "key": "BlinkDL__RWKV-LM",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Inverse Scaling in Test-Time Compute"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Haibao Yu",
+        "Yizhen Luo",
+        "Mao Shu",
+        "Yiyi Huo",
+        "Zebang Yang",
+        "Yifeng Shi",
+        "Zhenglong Guo",
+        "Hanyu Li",
+        "Xing Hu",
+        "Jirui Yuan",
+        "Zaiqing Nie"
+      ],
+      "id": "2204.05575",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DAIR-V2X: A Large-Scale Dataset for Vehicle-Infrastructure Cooperative 3D Object Detection"
+    },
+    {
+      "author_matches": [
+        "Hao Xiang = Hao Xiang (3 commits; name)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
+      ],
+      "authors": [
+        "Runsheng Xu",
+        "Zhengzhong Tu",
+        "Hao Xiang",
+        "Wei Shao",
+        "Bolei Zhou",
+        "Jiaqi Ma"
+      ],
+      "id": "2207.02202",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": true,
+      "owner_link": true,
+      "title": "CoBEVT: Cooperative Bird's Eye View Semantic Segmentation with Sparse Transformers"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Donghao Qiao",
+        "Farhana Zulkernine"
+      ],
+      "id": "2208.00116",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Adaptive Feature Fusion for Cooperative Perception using LiDAR Point Clouds"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yue Hu",
+        "Shaoheng Fang",
+        "Zixing Lei",
+        "Yiqi Zhong",
+        "Siheng Chen"
+      ],
+      "id": "2209.12836",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Where2comm: Communication-Efficient Collaborative Perception via Spatial Confidence Maps"
+    },
+    {
+      "author_matches": [
+        "Yifan Lu = yifanlu (4 commits; handle)"
+      ],
+      "authors": [
+        "Yifan Lu",
+        "Quanhao Li",
+        "Baoan Liu",
+        "Mehrdad Dianati",
+        "Chen Feng",
+        "Siheng Chen",
+        "Yanfeng Wang"
+      ],
+      "id": "2211.07214",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Robust Collaborative 3D Object Detection in Presence of Pose Errors"
+    },
+    {
+      "author_matches": [
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
+      ],
+      "authors": [
+        "Xinyu Cai",
+        "Wentao Jiang",
+        "Runsheng Xu",
+        "Wenquan Zhao",
+        "Jiaqi Ma",
+        "Si Liu",
+        "Yikang Li"
+      ],
+      "id": "2211.15975",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Analyzing Infrastructure LiDAR Placement with Realistic LiDAR Simulation Library"
+    },
+    {
+      "author_matches": [
+        "Jinlong Li = jinlong17 (4 commits; e-mail local part)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
+      ],
+      "authors": [
+        "Jinlong Li",
+        "Runsheng Xu",
+        "Xinyu Liu",
+        "Jin Ma",
+        "Zicheng Chi",
+        "Jiaqi Ma",
+        "Hongkai Yu"
+      ],
+      "id": "2212.08273",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Learning for Vehicle-to-Vehicle Cooperative Perception under Lossy Communication"
+    },
+    {
+      "author_matches": [
+        "Hao Xiang = Hao Xiang (3 commits; name)",
+        "Jinlong Li = jinlong17 (4 commits; e-mail local part)",
+        "Runsheng Xu = Runsheng Xu (54 commits; name)"
+      ],
+      "authors": [
+        "Runsheng Xu",
+        "Xin Xia",
+        "Jinlong Li",
+        "Hanzhao Li",
+        "Shuo Zhang",
+        "Zhengzhong Tu",
+        "Zonglin Meng",
+        "Hao Xiang",
+        "Xiaoyu Dong",
+        "Rui Song",
+        "Hongkai Yu",
+        "Bolei Zhou",
+        "Jiaqi Ma"
+      ],
+      "id": "2303.07601",
+      "key": "DerrickXuNu__OpenCOOD",
+      "own_work": true,
+      "owner_link": false,
+      "title": "V2V4Real: A Real-world Large-scale Dataset for Vehicle-to-Vehicle Cooperative Perception"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Thomas N. Kipf",
+        "Max Welling"
+      ],
+      "id": "1611.07308",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Variational Graph Auto-Encoders"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Kiran K. Thekumparampil",
+        "Chong Wang",
+        "Sewoong Oh",
+        "Li-Jia Li"
+      ],
+      "id": "1803.03735",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Attention-based Graph Neural Network for Semi-supervised Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Keyulu Xu",
+        "Chengtao Li",
+        "Yonglong Tian",
+        "Tomohiro Sonobe",
+        "Ken-ichi Kawarabayashi",
+        "Stefanie Jegelka"
+      ],
+      "id": "1806.03536",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Representation Learning on Graphs with Jumping Knowledge Networks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Sami Abu-El-Haija",
+        "Bryan Perozzi",
+        "Amol Kapoor",
+        "Nazanin Alipourfard",
+        "Kristina Lerman",
+        "Hrayr Harutyunyan",
+        "Greg Ver Steeg",
+        "Aram Galstyan"
+      ],
+      "id": "1905.00067",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "MixHop: Higher-Order Graph Convolutional Architectures via Sparsified Neighborhood Mixing"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yu Rong",
+        "Wenbing Huang",
+        "Tingyang Xu",
+        "Junzhou Huang"
+      ],
+      "id": "1907.10903",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DropEdge: Towards Deep Graph Convolutional Networks on Node Classification"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Dalong Yang",
+        "Chuan Chen",
+        "Youhao Zheng",
+        "Zibin Zheng",
+        "Shih-wei Liao"
+      ],
+      "id": "2003.09638",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "An Uncoupled Training Architecture for Large Graph Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Luca Pasa",
+        "Nicolò Navarin",
+        "Wolfgang Erb",
+        "Alessandro Sperduti"
+      ],
+      "id": "2106.05809",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Simple Graph Convolutional Networks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Renming Liu",
+        "Matthew Hirn",
+        "Arjun Krishnan"
+      ],
+      "id": "2109.08031",
+      "key": "EdisonLeeeee__GraphGallery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Accurately Modeling Biased Random Walks on Weighted Graphs Using $\\textit{Node2vec+}$"
+    },
+    {
+      "author_matches": [
+        "Alexander Ororbia = Alexander Ororbia (482 commits; name)"
+      ],
+      "authors": [
+        "Alexander Ororbia",
+        "Karl Friston",
+        "Rajesh P. N. Rao"
+      ],
+      "id": "2503.21796",
+      "key": "NACLab__ngc-learn",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Meta-Representational Predictive Coding: Neuroscience-Informed Self-Supervised Learning"
+    },
+    {
+      "author_matches": [
+        "Julian Lenz = Julian Lenz (4 commits; name)"
+      ],
+      "authors": [
+        "Julian Lenz",
+        "Anirudh Mani"
+      ],
+      "id": "2410.02060",
+      "key": "Natooz__MidiTok",
+      "own_work": true,
+      "owner_link": false,
+      "title": "PerTok: Expressive Encoding and Modeling of Symbolic Musical Ideas and Variations"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Tim Salimans",
+        "Ian Goodfellow",
+        "Wojciech Zaremba",
+        "Vicki Cheung",
+        "Alec Radford",
+        "Xi Chen"
+      ],
+      "id": "1606.03498",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Improved Techniques for Training GANs"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Tuomas Kynkäänniemi",
+        "Tero Karras",
+        "Samuli Laine",
+        "Jaakko Lehtinen",
+        "Timo Aila"
+      ],
+      "id": "1904.06991",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Improved Precision and Recall Metric for Assessing Generative Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Suman Ravuri",
+        "Oriol Vinyals"
+      ],
+      "id": "1905.10887",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Classification Accuracy Score for Conditional Generative Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Ilya Kavalerov",
+        "Wojciech Czaja",
+        "Rama Chellappa"
+      ],
+      "id": "1912.04216",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "cGANs with Multi-Hinge Loss"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Samarth Sinha",
+        "Zhengli Zhao",
+        "Anirudh Goyal",
+        "Colin Raffel",
+        "Augustus Odena"
+      ],
+      "id": "2002.06224",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Top-k Training of GANs: Improving GAN Performance by Throwing Away Bad Samples"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Muhammad Ferjad Naeem",
+        "Seong Joon Oh",
+        "Youngjung Uh",
+        "Yunjey Choi",
+        "Jaejun Yoo"
+      ],
+      "id": "2002.09797",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Reliable Fidelity and Diversity Metrics for Generative Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Tong Che",
+        "Ruixiang Zhang",
+        "Jascha Sohl-Dickstein",
+        "Hugo Larochelle",
+        "Liam Paull",
+        "Yuan Cao",
+        "Yoshua Bengio"
+      ],
+      "id": "2003.06060",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Your GAN is Secretly an Energy-based Model and You Should use Discriminator Driven Latent Sampling"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Liming Jiang",
+        "Bo Dai",
+        "Wayne Wu",
+        "Chen Change Loy"
+      ],
+      "id": "2111.06849",
+      "key": "POSTECH-CVLab__PyTorch-StudioGAN",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Deceive D: Adaptive Pseudo Augmentation for GAN Training with Limited Data"
+    },
+    {
+      "author_matches": [
+        "Donglong He = hedonglong (7 commits; handle)",
+        "Lihang Liu = Lihang Liu (40 commits; name)",
+        "Lihang Liu = liulihang (3 commits; handle)",
+        "Lihang Liu = liulihang” (5 commits; handle)",
+        "Shanzhuo Zhang = Shanzhuo Zhang (25 commits; name)",
+        "Shanzhuo Zhang = zhangshanzhuo (19 commits; handle)",
+        "Xiaomin Fang = Xiaomin Fang (56 commits; name)"
+      ],
+      "authors": [
+        "Lihang Liu",
+        "Shanzhuo Zhang",
+        "Donglong He",
+        "Xianbin Ye",
+        "Jingbo Zhou",
+        "Xiaonan Zhang",
+        "Yaoyao Jiang",
+        "Weiming Diao",
+        "Hang Yin",
+        "Hua Chai",
+        "Fan Wang",
+        "Jingzhou He",
+        "Liang Zheng",
+        "Yonghui Li",
+        "Xiaomin Fang"
+      ],
+      "id": "2310.13913",
+      "key": "PaddlePaddle__PaddleHelix",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Pre-Training on Large-Scale Generated Docking Conformations with HelixDock to Unlock the Potential of Protein-ligand Structure Prediction Models"
+    },
+    {
+      "author_matches": [
+        "Jing Hu = hujing13 (13 commits; handle)",
+        "Jing Hu = jing hu (5 commits; name)",
+        "Lihang Liu = Lihang Liu (40 commits; name)",
+        "Lihang Liu = liulihang (3 commits; handle)",
+        "Lihang Liu = liulihang” (5 commits; handle)",
+        "Xiaomin Fang = Xiaomin Fang (56 commits; name)"
+      ],
+      "authors": [
+        "Xiaomin Fang",
+        "Jie Gao",
+        "Jing Hu",
+        "Lihang Liu",
+        "Yang Xue",
+        "Xiaonan Zhang",
+        "Kunrui Zhu"
+      ],
+      "id": "2404.10260",
+      "key": "PaddlePaddle__PaddleHelix",
+      "own_work": true,
+      "owner_link": false,
+      "title": "HelixFold-Multimer: Elevating Protein Complex Structure Prediction to New Heights"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xingjian Li",
+        "Haoyi Xiong",
+        "Chengzhong Xu",
+        "Dejing Dou"
+      ],
+      "id": "2103.13941",
+      "key": "PaddlePaddle__Research",
+      "own_work": false,
+      "owner_link": false,
+      "title": "SMILE: Self-Distilled MIxup for Efficient Transfer LEarning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xinrong Zhang",
+        "Yingfa Chen",
+        "Shengding Hu",
+        "Zihang Xu",
+        "Junhao Chen",
+        "Moo Khai Hao",
+        "Xu Han",
+        "Zhen Leng Thai",
+        "Shuo Wang",
+        "Zhiyuan Liu",
+        "Maosong Sun"
+      ],
+      "id": "2402.13718",
+      "key": "PaddlePaddle__Research",
+      "own_work": false,
+      "owner_link": false,
+      "title": "$\\infty$Bench: Extending Long Context Evaluation Beyond 100K Tokens"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Mostafa Dehghani",
+        "Basil Mustafa",
+        "Josip Djolonga",
+        "Jonathan Heek",
+        "Matthias Minderer",
+        "Mathilde Caron",
+        "Andreas Steiner",
+        "Joan Puigcerver",
+        "Robert Geirhos",
+        "Ibrahim Alabdulmohsin",
+        "Avital Oliver",
+        "Piotr Padlewski",
+        "Alexey Gritsenko",
+        "Mario Lučić",
+        "Neil Houlsby"
+      ],
+      "id": "2307.06304",
+      "key": "Project-MONAI__MONAI",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution"
+    },
+    {
+      "author_matches": [
+        "Amy Etherington = amyetherington (74 commits; handle)",
+        "James W. Nightingale = James Nightingale (2293 commits; name)",
+        "Richard G. Hayes = Richard (1027 commits; e-mail local part)",
+        "Richard G. Hayes = Richard Hayes (10924 commits; name)"
+      ],
+      "authors": [
+        "James W. Nightingale",
+        "Qiuhan He",
+        "Xiaoyue Cao",
+        "Aristeidis Amvrosiadis",
+        "Amy Etherington",
+        "Carlos S. Frenk",
+        "Richard G. Hayes",
+        "Andrew Robertson",
+        "Shaun Cole",
+        "Samuel Lange",
+        "Ran Li",
+        "Richard Massey"
+      ],
+      "id": "2209.10566",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Scanning For Dark Matter Subhalos in Hubble Space Telescope Imaging of 54 Strong Lenses"
+    },
+    {
+      "author_matches": [
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
+      ],
+      "authors": [
+        "Qiuhan He",
+        "James W. Nightingale",
+        "Aris Amvrosiadis",
+        "Andrew Robertson",
+        "Shaun Cole",
+        "Carlos S. Frenk",
+        "Richard Massey",
+        "Ran Li",
+        "Xiaoyue Cao",
+        "Samuel C. Lange",
+        "João Paulo C. França"
+      ],
+      "id": "2403.16253",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Unveiling Lens Light Complexity with A Novel Multi-Gaussian Expansion Approach for Strong Gravitational Lensing"
+    },
+    {
+      "author_matches": [
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
+      ],
+      "authors": [
+        "Aristeidis Amvrosiadis",
+        "James W. Nightingale",
+        "Qiuhan He",
+        "Andrew Robertson",
+        "Samuel C. Lange",
+        "Carlos S. Frenk",
+        "Shaun Cole",
+        "Richard Massey",
+        "Adriano Poci"
+      ],
+      "id": "2407.12983",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Lopsidedness in Early-Type Galaxies: the role of the $m=1$ multipole in Isophote Fitting and Strong Lens Modelling"
+    },
+    {
+      "author_matches": [
+        "James W. Nightingale = James Nightingale (2293 commits; name)"
+      ],
+      "authors": [
+        "Samuel C. Lange",
+        "Aristeidis Amvrosiadis",
+        "James W. Nightingale",
+        "Qiuhan He",
+        "Carlos S. Frenk",
+        "Andrew Robertson",
+        "Shaun Cole",
+        "Richard Massey",
+        "Xiaoyue Cao",
+        "Ran Li",
+        "Kaihao Wang"
+      ],
+      "id": "2410.12987",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Galaxy Mass Modelling from Multi-Wavelength JWST Strong Lens Analysis: Dark Matter Substructure, Angular Mass Complexity, or Both?"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Martin Millon",
+        "Charles Dalang",
+        "Thomas Collett",
+        "Camille Bonvin"
+      ],
+      "id": "2603.11152",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Kinematic cosmic dipole from a large sample of strong lenses"
+    },
+    {
+      "author_matches": [
+        "Nan Li = Nan Li (7 commits; name)"
+      ],
+      "authors": [
+        "Zizhao He",
+        "Limeng Deng",
+        "Qihang Chen",
+        "Yiping Shu",
+        "Nan Li",
+        "Di Wu"
+      ],
+      "id": "2603.12790",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Discovery of a Strong-lens Galaxy Pair with the Smallest Projected Separation"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "C. Ducourant",
+        "R. Teixeira",
+        "P. H. Vale-Cunha",
+        "L. Delchambre",
+        "A. Krone-Martins",
+        "J. Braine",
+        "L. Galluccio",
+        "J-F. Le Campion",
+        "O. S. Krinski-Moreira",
+        "S. Scarano",
+        "C. Boehm",
+        "T. Connor",
+        "S. G. Djorgovski",
+        "M. J. Graham",
+        "P. Jalan",
+        "Q. Petit",
+        "S. A. Klioner",
+        "F. Mignard",
+        "V. Negi",
+        "J. Sebastian den Brok",
+        "I. Slezak",
+        "E. Slezak",
+        "C. Spindola-Duarte",
+        "D. Stern",
+        "J. Surdej",
+        "D. Sweeney",
+        "D. J. Walton",
+        "J. Wambsganss"
+      ],
+      "id": "2603.12810",
+      "key": "PyAutoLabs__PyAutoLens",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Gaia GraL X.: The GraL catalogue of gravitationally lensed quasars Matched with \\textit{Gaia} data, redshifts, and time delays"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Petros Christodoulou"
+      ],
+      "id": "1910.07207",
+      "key": "RLE-Foundation__rllte",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Soft Actor-Critic for Discrete Action Settings"
+    },
+    {
+      "author_matches": [
+        "Chris Rackauckas = Chris Rackauckas (455 commits; name)",
+        "Chris Rackauckas = ChrisRackauckas (16 commits; handle)",
+        "Cody Tapscott = Cody Tapscott (6 commits; name)",
+        "Fredrik Bagge Carlson = Fredrik Bagge Carlson (174 commits; name)"
+      ],
+      "authors": [
+        "Fredrik Bagge Carlson",
+        "Cody Tapscott",
+        "Gabriel Baraldi",
+        "Chris Rackauckas"
+      ],
+      "id": "2502.01128",
+      "key": "SciML__ModelingToolkit.jl",
+      "own_work": true,
+      "owner_link": false,
+      "title": "C codegen considered unnecessary: go directly to binary, do not pass C. Compilation of Julia code for deployment in model-based engineering"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jun Li",
+        "Li Fuxin",
+        "Sinisa Todorovic"
+      ],
+      "id": "2002.01113",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Efficient Riemannian Optimization on the Stiefel Manifold via the Cayley Transform"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Bita Darvish Rouhani",
+        "Ritchie Zhao",
+        "Ankit More",
+        "Mathew Hall",
+        "Alireza Khodamoradi",
+        "Summer Deng",
+        "Dhruv Choudhary",
+        "Marius Cornea",
+        "Eric Dellinger",
+        "Kristof Denolf",
+        "Stosic Dusan",
+        "Venmugil Elango",
+        "Maximilian Golub",
+        "Alexander Heinecke",
+        "Phil James-Roxby",
+        "Dharmesh Jani",
+        "Gaurav Kolhe",
+        "Martin Langhammer",
+        "Ada Li",
+        "Levi Melnick",
+        "Maral Mesmakhosroshahi",
+        "Andres Rodriguez",
+        "Michael Schulte",
+        "Rasoul Shafipour",
+        "Lei Shao",
+        "Michael Siu",
+        "Pradeep Dubey",
+        "Paulius Micikevicius",
+        "Maxim Naumov",
+        "Colin Verrilli",
+        "Ralph Wittig",
+        "Doug Burger",
+        "Eric Chung"
+      ],
+      "id": "2310.10537",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Microscaling Data Formats for Deep Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Saleh Ashkboos",
+        "Maximilian L. Croci",
+        "Marcelo Gennari do Nascimento",
+        "Torsten Hoefler",
+        "James Hensman"
+      ],
+      "id": "2401.15024",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "SliceGPT: Compress Large Language Models by Deleting Rows and Columns"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zechun Liu",
+        "Changsheng Zhao",
+        "Igor Fedorov",
+        "Bilge Soran",
+        "Dhruv Choudhary",
+        "Raghuraman Krishnamoorthi",
+        "Vikas Chandra",
+        "Yuandong Tian",
+        "Tijmen Blankevoort"
+      ],
+      "id": "2405.16406",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "SpinQuant: LLM quantization with learned rotations"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Aozhong Zhang",
+        "Naigang Wang",
+        "Yanxia Deng",
+        "Xin Li",
+        "Zi Yang",
+        "Penghang Yin"
+      ],
+      "id": "2406.00800",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "MagR: Weight Magnitude Reduction for Enhancing Post-Training Quantization"
+    },
+    {
+      "author_matches": [
+        "Fabian Grob = Fabian Grob (17 commits; name)",
+        "Giuseppe Franco = Giuseppe (63 commits; e-mail local part)",
+        "Giuseppe Franco = Giuseppe Franco (422 commits; name)",
+        "Giuseppe Franco = Giuseppe5 (38 commits; e-mail local part)",
+        "Ian Colbert = Ian Colbert (71 commits; name)",
+        "Ian Colbert = i-colbert (6 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Ian Colbert",
+        "Giuseppe Franco",
+        "Fabian Grob",
+        "Jinjie Zhang",
+        "Rayan Saab"
+      ],
+      "id": "2409.17092",
+      "key": "Xilinx__brevitas",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Accumulator-Aware Post-Training Quantization for Large Language Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Mengxia Yu",
+        "De Wang",
+        "Qi Shan",
+        "Colorado J Reed",
+        "Alvin Wan"
+      ],
+      "id": "2411.07191",
+      "key": "Xilinx__brevitas",
+      "own_work": false,
+      "owner_link": false,
+      "title": "The Super Weight in Large Language Models"
+    },
+    {
+      "author_matches": [
+        "Ian Colbert = Ian Colbert (71 commits; name)",
+        "Ian Colbert = i-colbert (6 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Shihao Zhang",
+        "Haoyu Zhang",
+        "Ian Colbert",
+        "Rayan Saab"
+      ],
+      "id": "2505.11695",
+      "key": "Xilinx__brevitas",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Qronos: Correcting the Past by Shaping the Future... in Post-Training Quantization"
+    },
+    {
+      "author_matches": [
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
+      ],
+      "authors": [
+        "Zixuan Ke",
+        "Haowei Lin",
+        "Yijia Shao",
+        "Hu Xu",
+        "Lei Shu",
+        "Bing Liu"
+      ],
+      "id": "2210.05549",
+      "key": "ZixuanKe__PyContinual",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Continual Training of Language Models for Few-Shot Learning"
+    },
+    {
+      "author_matches": [
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
+      ],
+      "authors": [
+        "Zixuan Ke",
+        "Bing Liu"
+      ],
+      "id": "2211.12701",
+      "key": "ZixuanKe__PyContinual",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Continual Learning of Natural Language Processing Tasks: A Survey"
+    },
+    {
+      "author_matches": [
+        "Zixuan Ke = ZixuanKe (27 commits; handle)"
+      ],
+      "authors": [
+        "Zixuan Ke",
+        "Yijia Shao",
+        "Haowei Lin",
+        "Tatsuya Konishi",
+        "Gyuhak Kim",
+        "Bing Liu"
+      ],
+      "id": "2302.03241",
+      "key": "ZixuanKe__PyContinual",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Continual Pre-training of Language Models"
+    },
+    {
+      "author_matches": [
+        "Tijana Zrnic = Tijana Zrnic (27 commits; name)"
+      ],
+      "authors": [
+        "Tijana Zrnic"
+      ],
+      "id": "2405.18379",
+      "key": "aangelopoulos__ppi_py",
+      "own_work": true,
+      "owner_link": false,
+      "title": "A Note on the Prediction-Powered Bootstrap"
+    },
+    {
+      "author_matches": [
+        "Tijana Zrnic = Tijana Zrnic (27 commits; name)"
+      ],
+      "authors": [
+        "Dan M. Kluger",
+        "Kerri Lu",
+        "Tijana Zrnic",
+        "Sherrie Wang",
+        "Stephen Bates"
+      ],
+      "id": "2501.18577",
+      "key": "aangelopoulos__ppi_py",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Prediction-Powered Inference with Imputed Covariates and Nonuniform Sampling"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Diederik P Kingma",
+        "Max Welling"
+      ],
+      "id": "1312.6114",
+      "key": "accel-brain__accel-brain-code",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Auto-Encoding Variational Bayes"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Kaitao Song",
+        "Xu Tan",
+        "Tao Qin",
+        "Jianfeng Lu",
+        "Tie-Yan Liu"
+      ],
+      "id": "1905.02450",
+      "key": "accel-brain__accel-brain-code",
+      "own_work": false,
+      "owner_link": false,
+      "title": "MASS: Masked Sequence to Sequence Pre-training for Language Generation"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zhenzhong Lan",
+        "Mingda Chen",
+        "Sebastian Goodman",
+        "Kevin Gimpel",
+        "Piyush Sharma",
+        "Radu Soricut"
+      ],
+      "id": "1909.11942",
+      "key": "accel-brain__accel-brain-code",
+      "own_work": false,
+      "owner_link": false,
+      "title": "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+    },
+    {
+      "author_matches": [
+        "Jason Lines = Jason Lines (81 commits; name)"
+      ],
+      "authors": [
+        "Christopher Holder",
+        "Anthony Bagnall",
+        "Jason Lines"
+      ],
+      "id": "2410.14269",
+      "key": "aeon-toolkit__aeon",
+      "own_work": true,
+      "owner_link": false,
+      "title": "On time series clustering with k-means"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Christopher Holder",
+        "Anthony Bagnall"
+      ],
+      "id": "2411.17838",
+      "key": "aeon-toolkit__aeon",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Rock the KASBA: Blazingly Fast and Accurate Time Series Clustering"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Joshua B. Moore",
+        "Hugo P. Stackhouse",
+        "Ben D. Fulcher",
+        "Sahand Mahmoodian"
+      ],
+      "id": "2412.15826",
+      "key": "aeon-toolkit__aeon",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Using matrix-product states for time-series machine learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Ferdinand Rewicki",
+        "Joachim Denzler",
+        "Julia Niebling"
+      ],
+      "id": "2501.07172",
+      "key": "aeon-toolkit__aeon",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Anomalous Agreement: How to find the Ideal Number of Anomaly Classes in Correlated, Multivariate Time Series Data"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Ali Ismail-Fawaz"
+      ],
+      "id": "2502.19364",
+      "key": "aeon-toolkit__aeon",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Deep Learning For Time Series Analysis With Application On Human Motion"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Nisan Stiennon",
+        "Long Ouyang",
+        "Jeff Wu",
+        "Daniel M. Ziegler",
+        "Ryan Lowe",
+        "Chelsea Voss",
+        "Alec Radford",
+        "Dario Amodei",
+        "Paul Christiano"
+      ],
+      "id": "2009.01325",
+      "key": "aleximmer__Laplace",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Learning to summarize from human feedback"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Negar Rostamzadeh",
+        "Seyedarian Hosseini",
+        "Thomas Boquet",
+        "Wojciech Stokowiec",
+        "Ying Zhang",
+        "Christian Jauvin",
+        "Chris Pal"
+      ],
+      "id": "1806.08317",
+      "key": "alibaba__EasyNLP",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Fashion-Gen: The Generative Fashion Dataset and Challenge"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Liunian Harold Li",
+        "Pengchuan Zhang",
+        "Haotian Zhang",
+        "Jianwei Yang",
+        "Chunyuan Li",
+        "Yiwu Zhong",
+        "Lijuan Wang",
+        "Lu Yuan",
+        "Lei Zhang",
+        "Jenq-Neng Hwang",
+        "Kai-Wei Chang",
+        "Jianfeng Gao"
+      ],
+      "id": "2112.03857",
+      "key": "alibaba__EasyNLP",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Grounded Language-Image Pre-training"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zhongjie Duan",
+        "Chengyu Wang",
+        "Cen Chen",
+        "Jun Huang",
+        "Weining Qian"
+      ],
+      "id": "2305.14677",
+      "key": "alibaba__EasyNLP",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Optimal Linear Subspace Search: Learning to Construct Fast and High-Quality Schedulers for Diffusion Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zhongjie Duan",
+        "Lizhou You",
+        "Chengyu Wang",
+        "Cen Chen",
+        "Ziheng Wu",
+        "Weining Qian",
+        "Jun Huang"
+      ],
+      "id": "2308.03463",
+      "key": "alibaba__EasyNLP",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DiffSynth: Latent In-Iteration Deflickering for Realistic Video Synthesis"
+    },
+    {
+      "author_matches": [
+        "Bingyan Liu = Bingyan-Liu (14 commits; name)"
+      ],
+      "authors": [
+        "Bingyan Liu",
+        "Chengyu Wang",
+        "Tingfeng Cao",
+        "Kui Jia",
+        "Jun Huang"
+      ],
+      "id": "2403.03431",
+      "key": "alibaba__EasyNLP",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Towards Understanding Cross and Self-Attention in Stable Diffusion for Text-Guided Image Editing"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jiapeng Wang",
+        "Chengyu Wang",
+        "Tingfeng Cao",
+        "Jun Huang",
+        "Lianwen Jin"
+      ],
+      "id": "2403.04997",
+      "key": "alibaba__EasyNLP",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DiffChat: Learning to Chat with Text-to-Image Synthesis Models for Interactive Image Creation"
+    },
+    {
+      "author_matches": [
+        "Bingqing Lyu = BingqingLyu (175 commits; handle)",
+        "Longbin Lai = Longbin Lai (31 commits; name)",
+        "Wenyuan Yu = Wenyuan Yu (10 commits; name)",
+        "Xiaoli Zhou = Xiaoli Zhou (146 commits; name)"
+      ],
+      "authors": [
+        "Bingqing Lyu",
+        "Xiaoli Zhou",
+        "Longbin Lai",
+        "Yufan Yang",
+        "Yunkai Lou",
+        "Wenyuan Yu",
+        "Jingren Zhou"
+      ],
+      "id": "2401.17786",
+      "key": "alibaba__GraphScope",
+      "own_work": true,
+      "owner_link": false,
+      "title": "A Modular Graph-Native Query Optimization Framework"
+    },
+    {
+      "author_matches": [
+        "Benjamin D. Killeen = Benjamin D. Killeen (324 commits; name)",
+        "Benjamin D. Killeen = Benjamin Killeen (254 commits; name)",
+        "Liam J. Wang = Liam Wang (58 commits; name)",
+        "Mathias Unberath = Mathias (10 commits; e-mail local part)",
+        "Mathias Unberath = Mathias Unberath (3 commits; name)",
+        "Mathias Unberath = mathiasunberath (3 commits; handle)"
+      ],
+      "authors": [
+        "Benjamin D. Killeen",
+        "Liam J. Wang",
+        "Blanca Inigo",
+        "Han Zhang",
+        "Mehran Armand",
+        "Russell H. Taylor",
+        "Greg Osgood",
+        "Mathias Unberath"
+      ],
+      "id": "2403.08059",
+      "key": "arcadelab__deepdrr",
+      "own_work": true,
+      "owner_link": true,
+      "title": "FluoroSAM: A Language-promptable Foundation Model for Flexible X-ray Image Segmentation"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jason Wei",
+        "Kai Zou"
+      ],
+      "id": "1901.11196",
+      "key": "asyml__forte",
+      "own_work": false,
+      "owner_link": false,
+      "title": "EDA: Easy Data Augmentation Techniques for Boosting Performance on Text Classification Tasks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Qizhe Xie",
+        "Zihang Dai",
+        "Eduard Hovy",
+        "Minh-Thang Luong",
+        "Quoc V. Le"
+      ],
+      "id": "1904.12848",
+      "key": "asyml__forte",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Unsupervised Data Augmentation for Consistency Training"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jean Feydy",
+        "Thibault Séjourné",
+        "François-Xavier Vialard",
+        "Shun-ichi Amari",
+        "Alain Trouvé",
+        "Gabriel Peyré"
+      ],
+      "id": "1810.08278",
+      "key": "bio-scvi",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Interpolating between Optimal Transport and MMD using Sinkhorn Divergences"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Thibault Séjourné",
+        "Jean Feydy",
+        "François-Xavier Vialard",
+        "Alain Trouvé",
+        "Gabriel Peyré"
+      ],
+      "id": "1910.12958",
+      "key": "bio-scvi",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Sinkhorn Divergences for Unbalanced Optimal Transport"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Nathan Halko",
+        "Per-Gunnar Martinsson",
+        "Joel A. Tropp"
+      ],
+      "id": "0909.4061",
+      "key": "bio-singlecell",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions"
+    },
+    {
+      "author_matches": [
+        "Andrei Lupu = Andrei Lupu (35 commits; name)",
+        "Tin Dizdarevic = Tin Dizdarevic (9 commits; name)",
+        "Tobias Gessler = Tobias Gessler (4 commits; name)"
+      ],
+      "authors": [
+        "Tobias Gessler",
+        "Tin Dizdarevic",
+        "Ani Calinescu",
+        "Benjamin Ellis",
+        "Andrei Lupu",
+        "Jakob Nicolaus Foerster"
+      ],
+      "id": "2503.17821",
+      "key": "bold-lab-ai__JaxMARL",
+      "own_work": true,
+      "owner_link": false,
+      "title": "OvercookedV2: Rethinking Overcooked for Zero-Shot Coordination"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Shalin Anand Jain",
+        "Jiazhen Liu",
+        "Siva Kailas",
+        "Harish Ravichandar"
+      ],
+      "id": "2505.06771",
+      "key": "bold-lab-ai__JaxMARL",
+      "own_work": false,
+      "owner_link": false,
+      "title": "JaxRobotarium: Training and Deploying Multi-Robot Policies in 10 Minutes"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "L. Magazzù",
+        "E. Paladino",
+        "M. Grifoni"
+      ],
+      "id": "2403.06923",
+      "key": "diffusion",
+      "own_work": false,
+      "owner_link": false,
+      "title": "A unified diagrammatic approach to quantum transport in few-level junctions for bosonic and fermionic reservoirs: Application to the quantum Rabi model"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xuanlei Zhao",
+        "Xiaolong Jin",
+        "Kai Wang",
+        "Yang You"
+      ],
+      "id": "2408.12588",
+      "key": "diffusion",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Real-Time Video Generation with Pyramid Attention Broadcast"
+    },
+    {
+      "author_matches": [
+        "Qilong Wu = Jerry Wu (3 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Zhong-Yu Li",
+        "Ruoyi Du",
+        "Juncheng Yan",
+        "Le Zhuo",
+        "Qilong Wu",
+        "Zhen Li",
+        "Peng Gao",
+        "Zhanyu Ma",
+        "Ming-Ming Cheng"
+      ],
+      "id": "2504.07960",
+      "key": "diffusion",
+      "own_work": true,
+      "owner_link": false,
+      "title": "VisualCloze: A Universal Image Generation Framework via Visual In-Context Learning"
+    },
+    {
+      "author_matches": [
+        "Muyang Li = Muyang Li (3 commits; name)"
+      ],
+      "authors": [
+        "Lvmin Zhang",
+        "Shengqu Cai",
+        "Muyang Li",
+        "Gordon Wetzstein",
+        "Maneesh Agrawala"
+      ],
+      "id": "2504.12626",
+      "key": "diffusion",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Frame Context Packing and Drift Prevention in Next-Frame-Prediction Video Diffusion Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Gang Cheng",
+        "Xin Gao",
+        "Li Hu",
+        "Siqi Hu",
+        "Mingyang Huang",
+        "Chaonan Ji",
+        "Ju Li",
+        "Dechao Meng",
+        "Jinwei Qi",
+        "Penchong Qiao",
+        "Zhen Shen",
+        "Yafei Song",
+        "Ke Sun",
+        "Linrui Tian",
+        "Feng Wang",
+        "Guangyuan Wang",
+        "Qi Wang",
+        "Zhongjian Wang",
+        "Jiayu Xiao",
+        "Sheng Xu",
+        "Bang Zhang",
+        "Peng Zhang",
+        "Xindi Zhang",
+        "Zhe Zhang",
+        "Jingren Zhou",
+        "Lian Zhuo"
+      ],
+      "id": "2509.14055",
+      "key": "diffusion",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Wan-Animate: Unified Character Animation and Replacement with Holistic Replication"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jay Zhangjie Wu",
+        "Xuanchi Ren",
+        "Tianchang Shen",
+        "Tianshi Cao",
+        "Kai He",
+        "Yifan Lu",
+        "Ruiyuan Gao",
+        "Enze Xie",
+        "Shiyi Lan",
+        "Jose M. Alvarez",
+        "Jun Gao",
+        "Sanja Fidler",
+        "Zian Wang",
+        "Huan Ling"
+      ],
+      "id": "2510.04290",
+      "key": "diffusion",
+      "own_work": false,
+      "owner_link": false,
+      "title": "ChronoEdit: Towards Temporal Reasoning for Image Editing and World Simulation"
+    },
+    {
+      "author_matches": [
+        "Qilong Wu = Jerry Wu (3 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Z-Image Team",
+        "Huanqia Cai",
+        "Sihan Cao",
+        "Ruoyi Du",
+        "Peng Gao",
+        "Aiming Hao",
+        "Steven Hoi",
+        "Zhaohui Hou",
+        "Shijie Huang",
+        "Dengyang Jiang",
+        "Yuming Jiang",
+        "Xin Jin",
+        "Liangchen Li",
+        "Zhen Li",
+        "Zhong-Yu Li",
+        "David Liu",
+        "Dongyang Liu",
+        "Qilong Wu",
+        "Feng Yu",
+        "Zechao Zhan",
+        "Chi Zhang",
+        "Shifeng Zhang",
+        "Ruikai Zhou",
+        "Shilin Zhou"
+      ],
+      "id": "2511.22699",
+      "key": "diffusion",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Z-Image: An Efficient Image Generation Foundation Model with Single-Stream Diffusion Transformer"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Lowik Chanussot",
+        "Abhishek Das",
+        "Siddharth Goyal",
+        "Thibaut Lavril",
+        "Muhammed Shuaibi",
+        "Morgane Riviere",
+        "Kevin Tran",
+        "Javier Heras-Domingo",
+        "Caleb Ho",
+        "Weihua Hu",
+        "Aini Palizhati",
+        "Anuroop Sriram",
+        "Brandon Wood",
+        "Junwoong Yoon",
+        "Devi Parikh",
+        "C. Lawrence Zitnick",
+        "Zachary Ulissi"
+      ],
+      "id": "2010.09990",
+      "key": "divelab__DIG",
+      "own_work": false,
+      "owner_link": false,
+      "title": "The Open Catalyst 2020 (OC20) Dataset and Community Challenges"
+    },
+    {
+      "author_matches": [
+        "Limei Wang = Limei Wang (7 commits; name)",
+        "Yi Liu = JacobLau0513 (87 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Limei Wang",
+        "Yi Liu",
+        "Yuchao Lin",
+        "Haoran Liu",
+        "Shuiwang Ji"
+      ],
+      "id": "2206.08515",
+      "key": "divelab__DIG",
+      "own_work": true,
+      "owner_link": true,
+      "title": "ComENet: Towards Complete and Efficient Message Passing for 3D Molecular Graphs"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Mingxing Tan",
+        "Quoc V. Le"
+      ],
+      "id": "2104.00298",
+      "key": "drivendataorg__zamba",
+      "own_work": false,
+      "owner_link": false,
+      "title": "EfficientNetV2: Smaller Models and Faster Training"
+    },
+    {
+      "author_matches": [
+        "Alan A. Kaptanoglu = Alan Kaptanoglu (253 commits; name)",
+        "Zachary G. Nicolaou = Zachary Nicolaou (143 commits; name)"
+      ],
+      "authors": [
+        "Alan A. Kaptanoglu",
+        "Lanyue Zhang",
+        "Zachary G. Nicolaou",
+        "Urban Fasel",
+        "Steven L. Brunton"
+      ],
+      "id": "2302.10787",
+      "key": "dynamicslab__pysindy",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Benchmarking sparse system identification with low-dimensional chaos"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Volodymyr Mnih",
+        "Adrià Puigdomènech Badia",
+        "Mehdi Mirza",
+        "Alex Graves",
+        "Timothy P. Lillicrap",
+        "Tim Harley",
+        "David Silver",
+        "Koray Kavukcuoglu"
+      ],
+      "id": "1602.01783",
+      "key": "enlite-ai__maze",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Asynchronous Methods for Deep Reinforcement Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Simran Arora",
+        "Sabri Eyuboglu",
+        "Michael Zhang",
+        "Aman Timalsina",
+        "Silas Alberti",
+        "Dylan Zinsley",
+        "James Zou",
+        "Atri Rudra",
+        "Christopher Ré"
+      ],
+      "id": "2402.18668",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Simple linear attention language models balance the recall-throughput tradeoff"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zhen Qin",
+        "Yuxin Mao",
+        "Xuyang Shen",
+        "Dong Li",
+        "Jing Zhang",
+        "Yuchao Dai",
+        "Yiran Zhong"
+      ],
+      "id": "2405.21022",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": false,
+      "owner_link": false,
+      "title": "You Only Scan Once: Efficient Multi-dimension Sequential Modeling with LightNet"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jingyang Yuan",
+        "Huazuo Gao",
+        "Damai Dai",
+        "Junyu Luo",
+        "Liang Zhao",
+        "Zhengyan Zhang",
+        "Zhenda Xie",
+        "Y. X. Wei",
+        "Lean Wang",
+        "Zhiping Xiao",
+        "Yuqing Wang",
+        "Chong Ruan",
+        "Ming Zhang",
+        "Wenfeng Liang",
+        "Wangding Zeng"
+      ],
+      "id": "2502.11089",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Enzhe Lu",
+        "Zhejun Jiang",
+        "Jingyuan Liu",
+        "Yulun Du",
+        "Tao Jiang",
+        "Chao Hong",
+        "Shaowei Liu",
+        "Weiran He",
+        "Enming Yuan",
+        "Yuzhi Wang",
+        "Zhiqi Huang",
+        "Huan Yuan",
+        "Suting Xu",
+        "Xinran Xu",
+        "Guokun Lai",
+        "Yanru Chen",
+        "Huabin Zheng",
+        "Junjie Yan",
+        "Jianlin Su",
+        "Yuxin Wu",
+        "Neo Y. Zhang",
+        "Zhilin Yang",
+        "Xinyu Zhou",
+        "Mingxing Zhang",
+        "Jiezhong Qiu"
+      ],
+      "id": "2502.13189",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": false,
+      "owner_link": false,
+      "title": "MoBA: Mixture of Block Attention for Long-Context LLMs"
+    },
+    {
+      "author_matches": [
+        "Eric Alcaide = Eric Alcaide (3 commits; name)",
+        "Eric Alcaide = hypnopump (7 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Bo Peng",
+        "Ruichong Zhang",
+        "Daniel Goldstein",
+        "Eric Alcaide",
+        "Xingjian Du",
+        "Haowen Hou",
+        "Jiaju Lin",
+        "Jiaxing Liu",
+        "Janna Lu",
+        "William Merrill",
+        "Guangyu Song",
+        "Kaifeng Tan",
+        "Saiteja Utpala",
+        "Nathan Wilce",
+        "Johan S. Wind",
+        "Tianyi Wu",
+        "Daniel Wuttke",
+        "Christian Zhou-Zheng"
+      ],
+      "id": "2503.14456",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": true,
+      "owner_link": false,
+      "title": "RWKV-7 \"Goose\" with Expressive Dynamic State Evolution"
+    },
+    {
+      "author_matches": [
+        "Han Guo = Han Guo (6 commits; name)",
+        "Songlin Yang = Songlin Yang (267 commits; name)",
+        "Tarushii Goel = Tarushii Goel (4 commits; name)"
+      ],
+      "authors": [
+        "Han Guo",
+        "Songlin Yang",
+        "Tarushii Goel",
+        "Eric P. Xing",
+        "Tri Dao",
+        "Yoon Kim"
+      ],
+      "id": "2506.04761",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Log-Linear Attention"
+    },
+    {
+      "author_matches": [
+        "Songlin Yang = Songlin Yang (267 commits; name)"
+      ],
+      "authors": [
+        "Johannes von Oswald",
+        "Nino Scherrer",
+        "Seijin Kobayashi",
+        "Luca Versari",
+        "Songlin Yang",
+        "Sarthak Mittal",
+        "Maximilian Schlegel",
+        "Kaitlin Maile",
+        "Yanick Schimpf",
+        "Oliver Sieberling",
+        "Alexander Meulemans",
+        "Rif A. Saurous",
+        "Guillaume Lajoie",
+        "Charlotte Frenkel",
+        "Razvan Pascanu",
+        "Blaise Agüera y Arcas",
+        "João Sacramento"
+      ],
+      "id": "2506.05233",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": true,
+      "owner_link": false,
+      "title": "MesaNet: Sequence Modeling by Locally Optimal Test-Time Training"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "DeepSeek-AI",
+        "Aixin Liu",
+        "Aoxue Mei",
+        "Bangcai Lin",
+        "Bing Xue",
+        "Bingxuan Wang",
+        "Bingzheng Xu",
+        "Bochao Wu",
+        "Bowei Zhang",
+        "Chaofan Lin",
+        "Chen Dong",
+        "Chengda Lu",
+        "Chenggang Zhao",
+        "Chengqi Deng",
+        "Chenhao Xu",
+        "Chong Ruan",
+        "Damai Dai",
+        "Daya Guo",
+        "Dejian Yang",
+        "Deli Chen",
+        "Erhang Li",
+        "Fangqi Zhou",
+        "Fangyun Lin",
+        "Fucong Dai",
+        "Guangbo Hao",
+        "Guanting Chen",
+        "Guowei Li",
+        "H. Zhang",
+        "Hanwei Xu",
+        "Hao Li",
+        "Haofen Liang",
+        "Haoran Wei",
+        "Haowei Zhang",
+        "Haowen Luo",
+        "Haozhe Ji",
+        "Honghui Ding",
+        "Hongxuan Tang",
+        "Huanqi Cao",
+        "Huazuo Gao",
+        "Hui Qu",
+        "Hui Zeng",
+        "Jialiang Huang",
+        "Jiashi Li",
+        "Jiaxin Xu",
+        "Jiewen Hu",
+        "Jingchang Chen",
+        "Jingting Xiang",
+        "Jingyang Yuan",
+        "Jingyuan Cheng",
+        "Jinhua Zhu",
+        "Jun Ran",
+        "Junguang Jiang",
+        "Junjie Qiu",
+        "Junlong Li",
+        "Junxiao Song",
+        "Kai Dong",
+        "Kaige Gao",
+        "Kang Guan",
+        "Kexin Huang",
+        "Kexing Zhou",
+        "Kezhao Huang",
+        "Kuai Yu",
+        "Lean Wang",
+        "Lecong Zhang",
+        "Lei Wang",
+        "Liang Zhao",
+        "Liangsheng Yin",
+        "Lihua Guo",
+        "Lingxiao Luo",
+        "Linwang Ma",
+        "Litong Wang",
+        "Liyue Zhang",
+        "M. S. Di",
+        "M. Y Xu",
+        "Mingchuan Zhang",
+        "Minghua Zhang",
+        "Minghui Tang",
+        "Mingxu Zhou",
+        "Panpan Huang",
+        "Peixin Cong",
+        "Peiyi Wang",
+        "Qiancheng Wang",
+        "Qihao Zhu",
+        "Qingyang Li",
+        "Qinyu Chen",
+        "Qiushi Du",
+        "Ruiling Xu",
+        "Ruiqi Ge",
+        "Ruisong Zhang",
+        "Ruizhe Pan",
+        "Runji Wang",
+        "Runqiu Yin",
+        "Runxin Xu",
+        "Ruomeng Shen",
+        "Ruoyu Zhang",
+        "S. H. Liu",
+        "Shanghao Lu",
+        "Shangyan Zhou",
+        "Shanhuang Chen",
+        "Shaofei Cai",
+        "Shaoyuan Chen",
+        "Shengding Hu",
+        "Shengyu Liu",
+        "Shiqiang Hu",
+        "Shirong Ma",
+        "Shiyu Wang",
+        "Shuiping Yu",
+        "Shunfeng Zhou",
+        "Shuting Pan",
+        "Songyang Zhou",
+        "Tao Ni",
+        "Tao Yun",
+        "Tian Pei",
+        "Tian Ye",
+        "Tianyuan Yue",
+        "Wangding Zeng",
+        "Wen Liu",
+        "Wenfeng Liang",
+        "Wenjie Pang",
+        "Wenjing Luo",
+        "Wenjun Gao",
+        "Wentao Zhang",
+        "Xi Gao",
+        "Xiangwen Wang",
+        "Xiao Bi",
+        "Xiaodong Liu",
+        "Xiaohan Wang",
+        "Xiaokang Chen",
+        "Xiaokang Zhang",
+        "Xiaotao Nie",
+        "Xin Cheng",
+        "Xin Liu",
+        "Xin Xie",
+        "Xingchao Liu",
+        "Xingkai Yu",
+        "Xingyou Li",
+        "Xinyu Yang",
+        "Xinyuan Li",
+        "Xu Chen",
+        "Xuecheng Su",
+        "Xuehai Pan",
+        "Xuheng Lin",
+        "Xuwei Fu",
+        "Y. Q. Wang",
+        "Yang Zhang",
+        "Yanhong Xu",
+        "Yanru Ma",
+        "Yao Li",
+        "Yao Li",
+        "Yao Zhao",
+        "Yaofeng Sun",
+        "Yaohui Wang",
+        "Yi Qian",
+        "Yi Yu",
+        "Yichao Zhang",
+        "Yifan Ding",
+        "Yifan Shi",
+        "Yiliang Xiong",
+        "Ying He",
+        "Ying Zhou",
+        "Yinmin Zhong",
+        "Yishi Piao",
+        "Yisong Wang",
+        "Yixiao Chen",
+        "Yixuan Tan",
+        "Yixuan Wei",
+        "Yiyang Ma",
+        "Yiyuan Liu",
+        "Yonglun Yang",
+        "Yongqiang Guo",
+        "Yongtong Wu",
+        "Yu Wu",
+        "Yuan Cheng",
+        "Yuan Ou",
+        "Yuanfan Xu",
+        "Yuduan Wang",
+        "Yue Gong",
+        "Yuhan Wu",
+        "Yuheng Zou",
+        "Yukun Li",
+        "Yunfan Xiong",
+        "Yuxiang Luo",
+        "Yuxiang You",
+        "Yuxuan Liu",
+        "Yuyang Zhou",
+        "Z. F. Wu",
+        "Z. Z. Ren",
+        "Zehua Zhao",
+        "Zehui Ren",
+        "Zhangli Sha",
+        "Zhe Fu",
+        "Zhean Xu",
+        "Zhenda Xie",
+        "Zhengyan Zhang",
+        "Zhewen Hao",
+        "Zhibin Gou",
+        "Zhicheng Ma",
+        "Zhigang Yan",
+        "Zhihong Shao",
+        "Zhixian Huang",
+        "Zhiyu Wu",
+        "Zhuoshu Li",
+        "Zhuping Zhang",
+        "Zian Xu",
+        "Zihao Wang",
+        "Zihui Gu",
+        "Zijia Zhu",
+        "Zilin Li",
+        "Zipeng Zhang",
+        "Ziwei Xie",
+        "Ziyi Gao",
+        "Zizheng Pan",
+        "Zongqing Yao",
+        "Bei Feng",
+        "Hui Li",
+        "J. L. Cai",
+        "Jiaqi Ni",
+        "Lei Xu",
+        "Meng Li",
+        "Ning Tian",
+        "R. J. Chen",
+        "R. L. Jin",
+        "S. S. Li",
+        "Shuang Zhou",
+        "Tianyu Sun",
+        "X. Q. Li",
+        "Xiangyue Jin",
+        "Xiaojin Shen",
+        "Xiaosha Chen",
+        "Xinnan Song",
+        "Xinyi Zhou",
+        "Y. X. Zhu",
+        "Yanping Huang",
+        "Yaohui Li",
+        "Yi Zheng",
+        "Yuchen Zhu",
+        "Yunxian Ma",
+        "Zhen Huang",
+        "Zhipeng Xu",
+        "Zhongyu Zhang",
+        "Dongjie Ji",
+        "Jian Liang",
+        "Jianzhong Guo",
+        "Jin Chen",
+        "Leyi Xia",
+        "Miaojun Wang",
+        "Mingming Li",
+        "Peng Zhang",
+        "Ruyi Chen",
+        "Shangmian Sun",
+        "Shaoqing Wu",
+        "Shengfeng Ye",
+        "T. Wang",
+        "W. L. Xiao",
+        "Wei An",
+        "Xianzu Wang",
+        "Xiaowen Sun",
+        "Xiaoxiang Wang",
+        "Ying Tang",
+        "Yukun Zha",
+        "Zekai Zhang",
+        "Zhe Ju",
+        "Zhen Zhang",
+        "Zihua Qu"
+      ],
+      "id": "2512.02556",
+      "key": "fla-org__flash-linear-attention",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jake Snell",
+        "Kevin Swersky",
+        "Richard S. Zemel"
+      ],
+      "id": "1703.05175",
+      "key": "flairNLP__flair",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Prototypical Networks for Few-shot Learning"
+    },
+    {
+      "author_matches": [
+        "Alan Akbik = Alan Akbik (2229 commits; name)",
+        "Alan Akbik = aakbik (610 commits; e-mail local part)",
+        "Alan Akbik = alanakbik (452 commits; handle)",
+        "Benedikt Fuchs = Benedikt Fuchs (637 commits; name)",
+        "Mario Sänger = Mario Sänger (122 commits; name)",
+        "Samuele Garda = Samuele Garda (18 commits; name)",
+        "Xing David Wang = WangXII (5 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Mario Sänger",
+        "Samuele Garda",
+        "Xing David Wang",
+        "Leon Weber-Genzel",
+        "Pia Droop",
+        "Benedikt Fuchs",
+        "Alan Akbik",
+        "Ulf Leser"
+      ],
+      "id": "2402.12372",
+      "key": "flairNLP__flair",
+      "own_work": true,
+      "owner_link": false,
+      "title": "HunFlair2 in a cross-corpus evaluation of biomedical named entity recognition and normalization tools"
+    },
+    {
+      "author_matches": [
+        "Wei-Ning Hsu = Wei-Ning Hsu (14 commits; name)"
+      ],
+      "authors": [
+        "Tu Anh Nguyen",
+        "Eugene Kharitonov",
+        "Jade Copet",
+        "Yossi Adi",
+        "Wei-Ning Hsu",
+        "Ali Elkahky",
+        "Paden Tomasello",
+        "Robin Algayres",
+        "Benoit Sagot",
+        "Abdelrahman Mohamed",
+        "Emmanuel Dupoux"
+      ],
+      "id": "2203.16502",
+      "key": "freewym__espresso",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Generative Spoken Dialogue Language Modeling"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Ao Wang",
+        "Hui Chen",
+        "Zijia Lin",
+        "Jungong Han",
+        "Guiguang Ding"
+      ],
+      "id": "2307.09283",
+      "key": "frgfm__holocron",
+      "own_work": false,
+      "owner_link": false,
+      "title": "RepViT: Revisiting Mobile CNN From ViT Perspective"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Matteo Pagliardini",
+        "Pierre Ablin",
+        "David Grangier"
+      ],
+      "id": "2409.03137",
+      "key": "frgfm__holocron",
+      "own_work": false,
+      "owner_link": false,
+      "title": "The AdEMAMix Optimizer: Better, Faster, Older"
+    },
+    {
+      "author_matches": [
+        "Adele Myers = Adele Myers (47 commits; name)",
+        "Alice Le Brigant = Alice Le Brigant (307 commits; name)",
+        "Alice Le Brigant = Alice Le-Brigant (74 commits; name)",
+        "Alice Le Brigant = AliceLeBrigant (21 commits; handle)",
+        "Luís F. Pereira = Luís F. Pereira (662 commits; name)",
+        "Malik Tuerkoen = Malik Tuerkoen (11 commits; name)",
+        "Nina Miolane = Nina Miolane (3352 commits; name)",
+        "Nina Miolane = ninamiolane (3 commits; handle)"
+      ],
+      "authors": [
+        "Luís F. Pereira",
+        "Alice Le Brigant",
+        "Adele Myers",
+        "Emmanuel Hartman",
+        "Amil Khan",
+        "Malik Tuerkoen",
+        "Trey Dold",
+        "Mengyang Gu",
+        "Pablo Suárez-Serrato",
+        "Nina Miolane"
+      ],
+      "id": "2406.10437",
+      "key": "geomstats__geomstats",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Learning from landmarks, curves, surfaces, and shapes in Geomstats"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Ashish Vaswani",
+        "Noam Shazeer",
+        "Niki Parmar",
+        "Jakob Uszkoreit",
+        "Llion Jones",
+        "Aidan N. Gomez",
+        "Lukasz Kaiser",
+        "Illia Polosukhin"
+      ],
+      "id": "1706.03762",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Attention Is All You Need"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jacob Devlin",
+        "Ming-Wei Chang",
+        "Kenton Lee",
+        "Kristina Toutanova"
+      ],
+      "id": "1810.04805",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Alexey Dosovitskiy",
+        "Lucas Beyer",
+        "Alexander Kolesnikov",
+        "Dirk Weissenborn",
+        "Xiaohua Zhai",
+        "Thomas Unterthiner",
+        "Mostafa Dehghani",
+        "Matthias Minderer",
+        "Georg Heigold",
+        "Sylvain Gelly",
+        "Jakob Uszkoreit",
+        "Neil Houlsby"
+      ],
+      "id": "2010.11929",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Alexander Peysakhovich",
+        "Anna Klimovskaia Susmel",
+        "Leon Bottou"
+      ],
+      "id": "2106.09671",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Pseudo-Euclidean Attract-Repel Embeddings for Undirected Graphs"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Zhanghao Wu",
+        "Paras Jain",
+        "Matthew A. Wright",
+        "Azalia Mirhoseini",
+        "Joseph E. Gonzalez",
+        "Ion Stoica"
+      ],
+      "id": "2201.08821",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Representing Long-Range Context for Graph Neural Networks with Global Attention"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jianan Zhao",
+        "Meng Qu",
+        "Chaozhuo Li",
+        "Hao Yan",
+        "Qian Liu",
+        "Rui Li",
+        "Xing Xie",
+        "Jian Tang"
+      ],
+      "id": "2210.14709",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Learning on Large-scale Text-attributed Graphs via Variational Inference"
+    },
+    {
+      "author_matches": [
+        "Jan Eric Lenssen = Jan Eric Lenssen (85 commits; name)",
+        "Jan Eric Lenssen = Janeric Lenssen (3 commits; handle)",
+        "Jiaxuan You = Jiaxuan (12 commits; e-mail local part)",
+        "Matthias Fey = Matthias Fey (1639 commits; name)",
+        "Matthias Fey = rusty1s (4023 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Matthias Fey",
+        "Weihua Hu",
+        "Kexin Huang",
+        "Jan Eric Lenssen",
+        "Rishabh Ranjan",
+        "Joshua Robinson",
+        "Rex Ying",
+        "Jiaxuan You",
+        "Jure Leskovec"
+      ],
+      "id": "2312.04615",
+      "key": "graph",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Relational Deep Learning: Graph Representation Learning on Relational Databases"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Gleb Bazhenov",
+        "Oleg Platonov",
+        "Liudmila Prokhorenkova"
+      ],
+      "id": "2409.14500",
+      "key": "graph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "GraphLand: Evaluating Graph Machine Learning Models on Diverse Industrial Data"
+    },
+    {
+      "author_matches": [
+        "Erik Sverdrup = Erik Sverdrup (617 commits; name)",
+        "Stefan Wager = Stefan Wager (158 commits; name)"
+      ],
+      "authors": [
+        "Erik Sverdrup",
+        "Maria Petukhova",
+        "Stefan Wager"
+      ],
+      "id": "2409.01578",
+      "key": "grf-labs__grf",
+      "own_work": true,
+      "owner_link": true,
+      "title": "Estimating Treatment Effect Heterogeneity in Psychiatry: A Review and Tutorial with Causal Forests"
+    },
+    {
+      "author_matches": [
+        "Erik Sverdrup = Erik Sverdrup (617 commits; name)"
+      ],
+      "authors": [
+        "Erik Sverdrup",
+        "James Yang",
+        "Michael LeBlanc"
+      ],
+      "id": "2510.03665",
+      "key": "grf-labs__grf",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Efficient Log-Rank Updates for Random Survival Forests"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Paul K. Rubenstein",
+        "Chulayuth Asawaroengchai",
+        "Duc Dung Nguyen",
+        "Ankur Bapna",
+        "Zalán Borsos",
+        "Félix de Chaumont Quitry",
+        "Peter Chen",
+        "Dalia El Badawy",
+        "Wei Han",
+        "Eugene Kharitonov",
+        "Hannah Muckenhirn",
+        "Dirk Padfield",
+        "James Qin",
+        "Danny Rozenberg",
+        "Tara Sainath",
+        "Johan Schalkwyk",
+        "Matt Sharifi",
+        "Michelle Tadmor Ramanovich",
+        "Marco Tagliasacchi",
+        "Alexandru Tudor",
+        "Mihajlo Velimirović",
+        "Damien Vincent",
+        "Jiahui Yu",
+        "Yongqiang Wang",
+        "Vicky Zayats",
+        "Neil Zeghidour",
+        "Yu Zhang",
+        "Zhishuai Zhang",
+        "Lukas Zilka",
+        "Christian Frank"
+      ],
+      "id": "2306.12925",
+      "key": "huggingface__huggingface.js",
+      "own_work": false,
+      "owner_link": false,
+      "title": "AudioPaLM: A Large Language Model That Can Speak and Listen"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yunfei Chu",
+        "Jin Xu",
+        "Qian Yang",
+        "Haojie Wei",
+        "Xipin Wei",
+        "Zhifang Guo",
+        "Yichong Leng",
+        "Yuanjun Lv",
+        "Jinzheng He",
+        "Junyang Lin",
+        "Chang Zhou",
+        "Jingren Zhou"
+      ],
+      "id": "2407.10759",
+      "key": "huggingface__huggingface.js",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Qwen2-Audio Technical Report"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Alexander H. Liu",
+        "Andy Ehrenberg",
+        "Andy Lo",
+        "Clément Denoix",
+        "Corentin Barreau",
+        "Guillaume Lample",
+        "Jean-Malo Delignon",
+        "Khyathi Raghavi Chandu",
+        "Patrick von Platen",
+        "Pavankumar Reddy Muddireddy",
+        "Sanchit Gandhi",
+        "Soham Ghosh",
+        "Srijan Mishra",
+        "Thomas Foubert",
+        "Abhinav Rastogi",
+        "Adam Yang",
+        "Albert Q. Jiang",
+        "Alexandre Sablayrolles",
+        "Amélie Héliou",
+        "Amélie Martin",
+        "Anmol Agarwal",
+        "Antoine Roux",
+        "Arthur Darcet",
+        "Arthur Mensch",
+        "Baptiste Bout",
+        "Baptiste Rozière",
+        "Baudouin De Monicault",
+        "Chris Bamford",
+        "Christian Wallenwein",
+        "Christophe Renaudin",
+        "Clémence Lanfranchi",
+        "Darius Dabert",
+        "Devendra Singh Chaplot",
+        "Devon Mizelle",
+        "Diego de las Casas",
+        "Elliot Chane-Sane",
+        "Emilien Fugier",
+        "Emma Bou Hanna",
+        "Gabrielle Berrada",
+        "Gauthier Delerce",
+        "Gauthier Guinet",
+        "Georgii Novikov",
+        "Guillaume Martin",
+        "Himanshu Jaju",
+        "Jan Ludziejewski",
+        "Jason Rute",
+        "Jean-Hadrien Chabran",
+        "Jessica Chudnovsky",
+        "Joachim Studnia",
+        "Joep Barmentlo",
+        "Jonas Amar",
+        "Josselin Somerville Roberts",
+        "Julien Denize",
+        "Karan Saxena",
+        "Karmesh Yadav",
+        "Kartik Khandelwal",
+        "Kush Jain",
+        "Lélio Renard Lavaud",
+        "Léonard Blier",
+        "Lingxiao Zhao",
+        "Louis Martin",
+        "Lucile Saulnier",
+        "Luyu Gao",
+        "Marie Pellat",
+        "Mathilde Guillaumin",
+        "Mathis Felardos",
+        "Matthieu Dinot",
+        "Maxime Darrin",
+        "Maximilian Augustin",
+        "Mickaël Seznec",
+        "Neha Gupta",
+        "Nikhil Raghuraman",
+        "Olivier Duchenne",
+        "Patricia Wang",
+        "Patryk Saffer",
+        "Paul Jacob",
+        "Paul Wambergue",
+        "Paula Kurylowicz",
+        "Philomène Chagniot",
+        "Pierre Stock",
+        "Pravesh Agrawal",
+        "Rémi Delacourt",
+        "Romain Sauvestre",
+        "Roman Soletskyi",
+        "Sagar Vaze",
+        "Sandeep Subramanian",
+        "Saurabh Garg",
+        "Shashwat Dalal",
+        "Siddharth Gandhi",
+        "Sumukh Aithal",
+        "Szymon Antoniak",
+        "Teven Le Scao",
+        "Thibault Schueller",
+        "Thibaut Lavril",
+        "Thomas Robert",
+        "Thomas Wang",
+        "Timothée Lacroix",
+        "Tom Bewley",
+        "Valeriia Nemychnikova",
+        "Victor Paltz",
+        "Virgile Richard",
+        "Wen-Ding Li",
+        "William Marshall",
+        "Xuanyu Zhang",
+        "Yihan Wan",
+        "Yunhao Tang"
+      ],
+      "id": "2507.13264",
+      "key": "huggingface__huggingface.js",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Voxtral"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Stefan Depeweg",
+        "José Miguel Hernández-Lobato",
+        "Finale Doshi-Velez",
+        "Steffen Udluft"
+      ],
+      "id": "1710.07283",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Decomposition of Uncertainty in Bayesian Deep Learning for Efficient and Risk-sensitive Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Richard Tran",
+        "Janice Lan",
+        "Muhammed Shuaibi",
+        "Brandon M. Wood",
+        "Siddharth Goyal",
+        "Abhishek Das",
+        "Javier Heras-Domingo",
+        "Adeesh Kolluru",
+        "Ammar Rizvi",
+        "Nima Shoghi",
+        "Anuroop Sriram",
+        "Felix Therrien",
+        "Jehad Abed",
+        "Oleksandr Voznyy",
+        "Edward H. Sargent",
+        "Zachary Ulissi",
+        "C. Lawrence Zitnick"
+      ],
+      "id": "2206.08917",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "The Open Catalyst 2022 (OC22) Dataset and Challenges for Oxide Electrocatalysts"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yi-Lun Liao",
+        "Tess Smidt"
+      ],
+      "id": "2206.11990",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Equiformer: Equivariant Graph Attention Transformer for 3D Atomistic Graphs"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jonathan Schmidt",
+        "Noah Hoffmann",
+        "Hai-Chen Wang",
+        "Pedro Borlido",
+        "Pedro J. M. A. Carriço",
+        "Tiago F. T. Cerqueira",
+        "Silvana Botti",
+        "Miguel A. L. Marques"
+      ],
+      "id": "2210.00579",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Large-scale machine-learning-assisted exploration of the whole materials space"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Christopher K. H. Borg",
+        "Eric S. Muckley",
+        "Clara Nyby",
+        "James E. Saal",
+        "Logan Ward",
+        "Apurva Mehta",
+        "Bryce Meredig"
+      ],
+      "id": "2210.13587",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Quantifying the performance of machine learning models in materials discovery"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Kin Long Kelvin Lee",
+        "Carmelo Gonzales",
+        "Matthew Spellings",
+        "Mikhail Galkin",
+        "Santiago Miret",
+        "Nalini Kumar"
+      ],
+      "id": "2310.07864",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Towards Foundation Models for Materials Science: The Open MatSci ML Toolkit"
+    },
+    {
+      "author_matches": [
+        "Janosh Riebesell = Janosh Riebesell (531 commits; name)",
+        "Rhys Goodall = Rhys Goodall (24 commits; name)"
+      ],
+      "authors": [
+        "Janosh Riebesell",
+        "T. Wesley Surta",
+        "Rhys Goodall",
+        "Michael Gaultois",
+        "Alpha A Lee"
+      ],
+      "id": "2401.05848",
+      "key": "janosh__matbench-discovery",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Pushing the Pareto front of band gap and permittivity: ML-guided search for dielectric materials"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xiang Fu",
+        "Brandon M. Wood",
+        "Luis Barroso-Luque",
+        "Daniel S. Levine",
+        "Meng Gao",
+        "Misko Dzamba",
+        "C. Lawrence Zitnick"
+      ],
+      "id": "2502.12147",
+      "key": "janosh__matbench-discovery",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Learning Smooth and Expressive Interatomic Potentials for Physical Property Prediction"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yong Liu",
+        "Siqi Mai",
+        "Xiangning Chen",
+        "Cho-Jui Hsieh",
+        "Yang You"
+      ],
+      "id": "2203.02714",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Towards Efficient and Scalable Sharpness-Aware Minimization"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jui-Nan Yen",
+        "Si Si",
+        "Zhao Meng",
+        "Felix Yu",
+        "Sai Surya Duvvuri",
+        "Inderjit S. Dhillon",
+        "Cho-Jui Hsieh",
+        "Sanjiv Kumar"
+      ],
+      "id": "2410.20625",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "LoRA Done RITE: Robust Invariant Transformation Equilibration for LoRA Optimization"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Hanqing Zhu",
+        "Zhenyu Zhang",
+        "Wenyan Cong",
+        "Xi Liu",
+        "Sem Park",
+        "Vikas Chandra",
+        "Bo Long",
+        "David Z. Pan",
+        "Zhangyang Wang",
+        "Jinwon Lee"
+      ],
+      "id": "2412.05270",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "APOLLO: SGD-like Memory, AdamW-level Performance"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Minghao Xu",
+        "Lichuan Xiang",
+        "Xu Cai",
+        "Hongkai Wen"
+      ],
+      "id": "2412.11768",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "No More Adam: Learning Rate Scaling at Initialization is All You Need"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Mohamed Hassan",
+        "Aleksandar Vakanski",
+        "Boyu Zhang",
+        "Min Xian"
+      ],
+      "id": "2501.11584",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "GCSAM: Gradient Centralized Sharpness Aware Minimization"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Wenbo Gong",
+        "Meyer Scetbon",
+        "Chao Ma",
+        "Edward Meeds"
+      ],
+      "id": "2502.07752",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Towards Efficient Optimizer Design for LLM via Structured Fisher Approximation with a Low-Rank Extension"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Kevin Frans",
+        "Sergey Levine",
+        "Pieter Abbeel"
+      ],
+      "id": "2506.07254",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "A Stable Whitening Optimizer for Efficient Neural Network Training"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Tao Jiang",
+        "Lin Xiao"
+      ],
+      "id": "2507.08963",
+      "key": "kozistr__pytorch_optimizer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Stochastic Approximation with Block Coordinate Optimal Stepsizes"
+    },
+    {
+      "author_matches": [
+        "Yu Shi = shiyu1994 (67 commits; handle)"
+      ],
+      "authors": [
+        "Yu Shi",
+        "Jian Li",
+        "Zhize Li"
+      ],
+      "id": "1802.05640",
+      "key": "lightgbm-org__LightGBM",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Gradient Boosting With Piece-Wise Linear Regression Trees"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Karamjit Singh",
+        "Vishal Sunder"
+      ],
+      "id": "1804.01000",
+      "key": "lightgbm-org__LightGBM",
+      "own_work": false,
+      "owner_link": false,
+      "title": "CIKM AnalytiCup 2017 Lazada Product Title Quality Challenge An Ensemble of Deep and Shallow Learning to predict the Quality of Product Titles"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jacob Austin",
+        "Daniel D. Johnson",
+        "Jonathan Ho",
+        "Daniel Tarlow",
+        "Rianne van den Berg"
+      ],
+      "id": "2107.03006",
+      "key": "llminfer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Structured Denoising Diffusion Models in Discrete State-Spaces"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Razvan-Gabriel Dumitru",
+        "Vikas Yadav",
+        "Rishabh Maheshwary",
+        "Paul-Ioan Clotan",
+        "Sathwik Tejaswi Madhusudhan",
+        "Mihai Surdeanu"
+      ],
+      "id": "2406.17415",
+      "key": "llminfer",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Layer-Wise Quantization: A Pragmatic and Effective Method for Quantizing LLMs Beyond Integer Bit-Levels"
+    },
+    {
+      "author_matches": [
+        "Atsushi Togo = Atsushi Togo (5170 commits; name)"
+      ],
+      "authors": [
+        "Atsushi Togo",
+        "Atsuto Seko"
+      ],
+      "id": "2401.17531",
+      "key": "mat-phonon",
+      "own_work": true,
+      "owner_link": false,
+      "title": "On-the-fly training of polynomial machine learning potentials in computing lattice thermal conductivity"
+    },
+    {
+      "author_matches": [
+        "Baijiong Lin = Baijiong Lin (132 commits; name)",
+        "Baijiong Lin = Baijiong-Lin (40 commits; name)"
+      ],
+      "authors": [
+        "Baijiong Lin",
+        "Weisen Jiang",
+        "Feiyang Ye",
+        "Yu Zhang",
+        "Pengguang Chen",
+        "Ying-Cong Chen",
+        "Shu Liu",
+        "Ivor W. Tsang",
+        "James T. Kwok"
+      ],
+      "id": "2308.12029",
+      "key": "median-research-group__LibMTL",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Dual-Balancing for Multi-Task Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Jaewoo Lee",
+        "Daniel Kifer"
+      ],
+      "id": "2009.03106",
+      "key": "meta-pytorch__opacus",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Scaling up Differentially Private Deep Learning with Fast Per-Example Gradient Clipping"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Edward J. Hu",
+        "Yelong Shen",
+        "Phillip Wallis",
+        "Zeyuan Allen-Zhu",
+        "Yuanzhi Li",
+        "Shean Wang",
+        "Lu Wang",
+        "Weizhu Chen"
+      ],
+      "id": "2106.09685",
+      "key": "meta-pytorch__opacus",
+      "own_work": false,
+      "owner_link": false,
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xuechen Li",
+        "Florian Tramèr",
+        "Percy Liang",
+        "Tatsunori Hashimoto"
+      ],
+      "id": "2110.05679",
+      "key": "meta-pytorch__opacus",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Large Language Models Can Be Strong Differentially Private Learners"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Weicheng Kuo",
+        "AJ Piergiovanni",
+        "Dahun Kim",
+        "Xiyang Luo",
+        "Ben Caine",
+        "Wei Li",
+        "Abhijit Ogale",
+        "Luowei Zhou",
+        "Andrew Dai",
+        "Zhifeng Chen",
+        "Claire Cui",
+        "Anelia Angelova"
+      ],
+      "id": "2303.16839",
+      "key": "mlfoundations__open_clip",
+      "own_work": false,
+      "owner_link": false,
+      "title": "MaMMUT: A Simple Architecture for Joint Learning for MultiModal Tasks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Michael Tschannen",
+        "Alexey Gritsenko",
+        "Xiao Wang",
+        "Muhammad Ferjad Naeem",
+        "Ibrahim Alabdulmohsin",
+        "Nikhil Parthasarathy",
+        "Talfan Evans",
+        "Lucas Beyer",
+        "Ye Xia",
+        "Basil Mustafa",
+        "Olivier Hénaff",
+        "Jeremiah Harmsen",
+        "Andreas Steiner",
+        "Xiaohua Zhai"
+      ],
+      "id": "2502.14786",
+      "key": "mlfoundations__open_clip",
+      "own_work": false,
+      "owner_link": false,
+      "title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Daniel Bolya",
+        "Po-Yao Huang",
+        "Peize Sun",
+        "Jang Hyun Cho",
+        "Andrea Madotto",
+        "Chen Wei",
+        "Tengyu Ma",
+        "Jiale Zhi",
+        "Jathushan Rajasegaran",
+        "Hanoona Rasheed",
+        "Junke Wang",
+        "Marco Monteiro",
+        "Hu Xu",
+        "Shiyu Dong",
+        "Nikhila Ravi",
+        "Daniel Li",
+        "Piotr Dollár",
+        "Christoph Feichtenhofer"
+      ],
+      "id": "2504.13181",
+      "key": "mlfoundations__open_clip",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Perception Encoder: The best visual embeddings are not at the output of the network"
+    },
+    {
+      "author_matches": [
+        "Joel Oskarsson = Joel Oskarsson (23 commits; name)",
+        "Joel Oskarsson = joeloskarsson (14 commits; handle)"
+      ],
+      "authors": [
+        "Joel Oskarsson",
+        "Tomas Landelius",
+        "Marc Peter Deisenroth",
+        "Fredrik Lindsten"
+      ],
+      "id": "2406.04759",
+      "key": "mllam__neural-lam",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Probabilistic Weather Forecasting with Hierarchical Graph Neural Networks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Joseph Redmon",
+        "Ali Farhadi"
+      ],
+      "id": "1804.02767",
+      "key": "mlpack__mlpack",
+      "own_work": false,
+      "owner_link": false,
+      "title": "YOLOv3: An Incremental Improvement"
+    },
+    {
+      "author_matches": [
+        "Changfeng Gao = gaochangfeng (5 commits; handle)",
+        "Chongjia Ni = nichongjia-2007 (25 commits; handle)",
+        "Shiliang Zhang = ShiLiang Zhang (15 commits; name)",
+        "Xian Shi = Shi Xian (28 commits; name)",
+        "Xian Shi = Xian Shi (18 commits; name)",
+        "Xian Shi = shixian (3 commits; handle)",
+        "Yabin Li = Yabin Li (152 commits; name)",
+        "Zerui Li = Lizerui9926 (24 commits; handle)",
+        "Zhifu Gao = zhifu gao (1070 commits; name)",
+        "Zhihao Du = Zhihao Du (11 commits; name)"
+      ],
+      "authors": [
+        "Keyu An",
+        "Qian Chen",
+        "Chong Deng",
+        "Zhihao Du",
+        "Changfeng Gao",
+        "Zhifu Gao",
+        "Yue Gu",
+        "Ting He",
+        "Hangrui Hu",
+        "Kai Hu",
+        "Shengpeng Ji",
+        "Yabin Li",
+        "Zerui Li",
+        "Heng Lu",
+        "Haoneng Luo",
+        "Xiang Lv",
+        "Bin Ma",
+        "Ziyang Ma",
+        "Chongjia Ni",
+        "Changhe Song",
+        "Jiaqi Shi",
+        "Xian Shi",
+        "Hao Wang",
+        "Wen Wang",
+        "Yuxuan Wang",
+        "Zhangyu Xiao",
+        "Zhijie Yan",
+        "Yexin Yang",
+        "Bin Zhang",
+        "Qinglin Zhang",
+        "Shiliang Zhang",
+        "Nan Zhao",
+        "Siqi Zheng"
+      ],
+      "id": "2407.04051",
+      "key": "modelscope__FunASR",
+      "own_work": true,
+      "owner_link": false,
+      "title": "FunAudioLLM: Voice Understanding and Generation Foundation Models for Natural Interaction Between Humans and LLMs"
+    },
+    {
+      "author_matches": [
+        "Changfeng Gao = gaochangfeng (5 commits; handle)",
+        "Chongjia Ni = nichongjia-2007 (25 commits; handle)",
+        "Yabin Li = Yabin Li (152 commits; name)",
+        "Zhendong Peng = 彭震东 (13 commits; e-mail local part)",
+        "Zhifu Gao = zhifu gao (1070 commits; name)",
+        "Zhihao Du = Zhihao Du (11 commits; name)"
+      ],
+      "authors": [
+        "Keyu An",
+        "Yanni Chen",
+        "Zhigao Chen",
+        "Chong Deng",
+        "Zhihao Du",
+        "Changfeng Gao",
+        "Zhifu Gao",
+        "Bo Gong",
+        "Xiangang Li",
+        "Yabin Li",
+        "Ying Liu",
+        "Xiang Lv",
+        "Yunjie Ji",
+        "Yiheng Jiang",
+        "Bin Ma",
+        "Haoneng Luo",
+        "Chongjia Ni",
+        "Zexu Pan",
+        "Yiping Peng",
+        "Zhendong Peng",
+        "Peiyao Wang",
+        "Hao Wang",
+        "Haoxu Wang",
+        "Wen Wang",
+        "Wupeng Wang",
+        "Yuzhong Wu",
+        "Biao Tian",
+        "Zhentao Tan",
+        "Nan Yang",
+        "Bin Yuan",
+        "Jieping Ye",
+        "Jixing Yu",
+        "Qinglin Zhang",
+        "Kun Zou",
+        "Han Zhao",
+        "Shengkui Zhao",
+        "Jingren Zhou",
+        "Yanqiao Zhu"
+      ],
+      "id": "2509.12508",
+      "key": "modelscope__FunASR",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Fun-ASR Technical Report"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Xizhou Zhu",
+        "Weijie Su",
+        "Lewei Lu",
+        "Bin Li",
+        "Xiaogang Wang",
+        "Jifeng Dai"
+      ],
+      "id": "2010.04159",
+      "key": "open-mmlab__mmdeploy",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Deformable DETR: Deformable Transformers for End-to-End Object Detection"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Mohammad Shoeybi",
+        "Mostofa Patwary",
+        "Raul Puri",
+        "Patrick LeGresley",
+        "Jared Casper",
+        "Bryan Catanzaro"
+      ],
+      "id": "1909.08053",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Gabriel Ilharco",
+        "Marco Tulio Ribeiro",
+        "Mitchell Wortsman",
+        "Suchin Gururangan",
+        "Ludwig Schmidt",
+        "Hannaneh Hajishirzi",
+        "Ali Farhadi"
+      ],
+      "id": "2212.04089",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Editing Models with Task Arithmetic"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Oleksiy Ostapenko",
+        "Zhan Su",
+        "Edoardo Maria Ponti",
+        "Laurent Charlin",
+        "Nicolas Le Roux",
+        "Matheus Pereira",
+        "Lucas Caccia",
+        "Alessandro Sordoni"
+      ],
+      "id": "2405.11157",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Towards Modular LLMs by Building and Reusing a Library of LoRAs"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Roy Miles",
+        "Pradyumna Reddy",
+        "Ismail Elezi",
+        "Jiankang Deng"
+      ],
+      "id": "2405.17991",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "VeLoRA: Memory Efficient Training using Rank-1 Sub-Token Projections"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yibo Yang",
+        "Xiaojie Li",
+        "Zhongzhu Zhou",
+        "Shuaiwen Leon Song",
+        "Jianlong Wu",
+        "Liqiang Nie",
+        "Bernard Ghanem"
+      ],
+      "id": "2406.05223",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-tuning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Kaiyang Li",
+        "Shaobo Han",
+        "Qing Su",
+        "Wei Li",
+        "Zhipeng Cai",
+        "Shihao Ji"
+      ],
+      "id": "2506.00799",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Uni-LoRA: One Vector is All You Need"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Baichuan Huang",
+        "Ananth Balashankar",
+        "Amir Aminifar"
+      ],
+      "id": "2509.15974",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "BEFT: Bias-Efficient Fine-Tuning of Language Models in Low-Data Regimes"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Leo Fillioux",
+        "Enzo Ferrante",
+        "Paul-Henry Cournède",
+        "Maria Vakalopoulou",
+        "Stergios Christodoulidis"
+      ],
+      "id": "2512.07703",
+      "key": "peft",
+      "own_work": false,
+      "owner_link": false,
+      "title": "PVeRA: Probabilistic Vector-Based Random Matrix Adaptation"
+    },
+    {
+      "author_matches": [
+        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits; name)",
+        "Jon Saad-Falcon = jonsaadfalcon (26 commits; handle)",
+        "Keshav Santhanam = Keshav Santhanam (56 commits; name)",
+        "Omar Khattab = Omar Khattab (102 commits; name)"
+      ],
+      "authors": [
+        "Keshav Santhanam",
+        "Jon Saad-Falcon",
+        "Martin Franz",
+        "Omar Khattab",
+        "Avirup Sil",
+        "Radu Florian",
+        "Md Arafat Sultan",
+        "Salim Roukos",
+        "Matei Zaharia",
+        "Christopher Potts"
+      ],
+      "id": "2212.01340",
+      "key": "rag",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Moving Beyond Downstream Task Accuracy for Information Retrieval Benchmarking"
+    },
+    {
+      "author_matches": [
+        "Jon Saad-Falcon = Jon Saad-Falcon (4 commits; name)",
+        "Jon Saad-Falcon = jonsaadfalcon (26 commits; handle)",
+        "Keshav Santhanam = Keshav Santhanam (56 commits; name)",
+        "Omar Khattab = Omar Khattab (102 commits; name)"
+      ],
+      "authors": [
+        "Jon Saad-Falcon",
+        "Omar Khattab",
+        "Keshav Santhanam",
+        "Radu Florian",
+        "Martin Franz",
+        "Salim Roukos",
+        "Avirup Sil",
+        "Md Arafat Sultan",
+        "Christopher Potts"
+      ],
+      "id": "2303.00807",
+      "key": "rag",
+      "own_work": true,
+      "owner_link": false,
+      "title": "UDAPDR: Unsupervised Domain Adaptation via LLM Prompting and Distillation of Rerankers"
+    },
+    {
+      "author_matches": [
+        "Pedro J. Goncalves = pedro goncalves (9 commits; name)"
+      ],
+      "authors": [
+        "Jan-Matthis Lueckmann",
+        "Pedro J. Goncalves",
+        "Giacomo Bassetto",
+        "Kaan Öcal",
+        "Marcel Nonnenmacher",
+        "Jakob H. Macke"
+      ],
+      "id": "1711.01861",
+      "key": "sbi-dev__sbi",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Flexible statistical inference for mechanistic models of neural dynamics"
+    },
+    {
+      "author_matches": [
+        "Benjamin Kurt Miller = Benjamin Kurt Miller (4 commits; name)",
+        "Guy Moss = Guy Moss (22 commits; name)",
+        "Jan Boelts = Jan (145 commits; e-mail local part)",
+        "Jan Boelts = Jan Boelts (72 commits; name)",
+        "Jan Boelts = janfb (303 commits; e-mail local part)",
+        "Julia Linhart = Julia Linhart (5 commits; name)",
+        "Manuel Gloeckler = manuelgloeckler (37 commits; handle)",
+        "Michael Deistler = Michael Deistler (201 commits; name)",
+        "Michael Deistler = michael (66 commits; e-mail local part)",
+        "Michael Deistler = michael.deistler (56 commits; name)",
+        "Michael Deistler = michaeldeistler (78 commits; handle)",
+        "Pedro J. Gonçalves = pedro goncalves (9 commits; name)",
+        "Pedro L. C. Rodrigues = Pedro L. C. Rodrigues (3 commits; name)",
+        "Peter Steinbach = Peter Steinbach (16 commits; name)",
+        "Thomas Moreau = Thomas Moreau (4 commits; name)",
+        "Thomas Moreau = tomMoral (7 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Michael Deistler",
+        "Jan Boelts",
+        "Peter Steinbach",
+        "Guy Moss",
+        "Thomas Moreau",
+        "Manuel Gloeckler",
+        "Pedro L. C. Rodrigues",
+        "Julia Linhart",
+        "Janne K. Lappalainen",
+        "Benjamin Kurt Miller",
+        "Pedro J. Gonçalves",
+        "Jan-Matthis Lueckmann",
+        "Cornelius Schröder",
+        "Jakob H. Macke"
+      ],
+      "id": "2508.12939",
+      "key": "sbi-dev__sbi",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Simulation-Based Inference: A Practical Guide"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Olaf Ronneberger",
+        "Philipp Fischer",
+        "Thomas Brox"
+      ],
+      "id": "1505.04597",
+      "key": "slideflow__slideflow",
+      "own_work": false,
+      "owner_link": false,
+      "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Maxime Oquab",
+        "Timothée Darcet",
+        "Théo Moutakanni",
+        "Huy Vo",
+        "Marc Szafraniec",
+        "Vasil Khalidov",
+        "Pierre Fernandez",
+        "Daniel Haziza",
+        "Francisco Massa",
+        "Alaaeldin El-Nouby",
+        "Mahmoud Assran",
+        "Nicolas Ballas",
+        "Wojciech Galuba",
+        "Russell Howes",
+        "Po-Yao Huang",
+        "Shang-Wen Li",
+        "Ishan Misra",
+        "Michael Rabbat",
+        "Vasu Sharma",
+        "Gabriel Synnaeve",
+        "Hu Xu",
+        "Hervé Jegou",
+        "Julien Mairal",
+        "Patrick Labatut",
+        "Armand Joulin",
+        "Piotr Bojanowski"
+      ],
+      "id": "2304.07193",
+      "key": "slideflow__slideflow",
+      "own_work": false,
+      "owner_link": false,
+      "title": "DINOv2: Learning Robust Visual Features without Supervision"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Eugene Vorontsov",
+        "Alican Bozkurt",
+        "Adam Casson",
+        "George Shaikovski",
+        "Michal Zelechowski",
+        "Siqi Liu",
+        "Kristen Severson",
+        "Eric Zimmermann",
+        "James Hall",
+        "Neil Tenenholtz",
+        "Nicolo Fusi",
+        "Philippe Mathieu",
+        "Alexander van Eck",
+        "Donghun Lee",
+        "Julian Viret",
+        "Eric Robert",
+        "Yi Kan Wang",
+        "Jeremy D. Kunz",
+        "Matthew C. H. Lee",
+        "Jan Bernhard",
+        "Ran A. Godrich",
+        "Gerard Oakley",
+        "Ewan Millar",
+        "Matthew Hanna",
+        "Juan Retamero",
+        "William A. Moye",
+        "Razik Yousfi",
+        "Christopher Kanan",
+        "David Klimstra",
+        "Brandon Rothrock",
+        "Thomas J. Fuchs"
+      ],
+      "id": "2309.07778",
+      "key": "slideflow__slideflow",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Virchow: A Million-Slide Digital Pathology Foundation Model"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Bishan Yang",
+        "Wen-tau Yih",
+        "Xiaodong He",
+        "Jianfeng Gao",
+        "Li Deng"
+      ],
+      "id": "1412.6575",
+      "key": "stellargraph__stellargraph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Embedding Entities and Relations for Learning and Inference in Knowledge Bases"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Sami Abu-El-Haija",
+        "Bryan Perozzi",
+        "Rami Al-Rfou",
+        "Alex Alemi"
+      ],
+      "id": "1710.09599",
+      "key": "stellargraph__stellargraph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Watch Your Step: Learning Node Embeddings via Graph Attention"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Claire Donnat",
+        "Marinka Zitnik",
+        "David Hallac",
+        "Jure Leskovec"
+      ],
+      "id": "1710.10321",
+      "key": "stellargraph__stellargraph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Learning Structural Node Embeddings Via Diffusion Wavelets"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Petar Veličković",
+        "William Fedus",
+        "William L. Hamilton",
+        "Pietro Liò",
+        "Yoshua Bengio",
+        "R Devon Hjelm"
+      ],
+      "id": "1809.10341",
+      "key": "stellargraph__stellargraph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Deep Graph Infomax"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Wei-Lin Chiang",
+        "Xuanqing Liu",
+        "Si Si",
+        "Yang Li",
+        "Samy Bengio",
+        "Cho-Jui Hsieh"
+      ],
+      "id": "1905.07953",
+      "key": "stellargraph__stellargraph",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Cluster-GCN: An Efficient Algorithm for Training Deep and Large Graph Convolutional Networks"
+    },
+    {
+      "author_matches": [
+        "Aaron Klein = Aaron Klein (159 commits; name)"
+      ],
+      "authors": [
+        "Aaron Klein",
+        "Frank Hutter"
+      ],
+      "id": "1905.04970",
+      "key": "syne-tune__syne-tune",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Tabular Benchmarks for Joint Architecture and Hyperparameter Optimization"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Lucas Zimmer",
+        "Marius Lindauer",
+        "Frank Hutter"
+      ],
+      "id": "2006.13799",
+      "key": "syne-tune__syne-tune",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Auto-PyTorch Tabular: Multi-Fidelity MetaLearning for Efficient and Robust AutoDL"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Sebastian Pineda Arango",
+        "Hadi S. Jomaa",
+        "Martin Wistuba",
+        "Josif Grabocka"
+      ],
+      "id": "2106.06257",
+      "key": "syne-tune__syne-tune",
+      "own_work": false,
+      "owner_link": false,
+      "title": "HPO-B: A Large-Scale Reproducible Benchmark for Black-Box HPO based on OpenML"
+    },
+    {
+      "author_matches": [
+        "David Salinas = David Salinas (126 commits; name)"
+      ],
+      "authors": [
+        "David Salinas",
+        "Nick Erickson"
+      ],
+      "id": "2311.02971",
+      "key": "syne-tune__syne-tune",
+      "own_work": true,
+      "owner_link": false,
+      "title": "TabRepo: A Large Scale Repository of Tabular Model Evaluations and its AutoML Applications"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Bryan Lim",
+        "Sercan O. Arik",
+        "Nicolas Loeff",
+        "Tomas Pfister"
+      ],
+      "id": "1912.09363",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Temporal Fusion Transformers for Interpretable Multi-horizon Time Series Forecasting"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Abhimanyu Das",
+        "Weihao Kong",
+        "Rajat Sen",
+        "Yichen Zhou"
+      ],
+      "id": "2310.10688",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "A decoder-only foundation model for time-series forecasting"
+    },
+    {
+      "author_matches": [
+        "Haixu Wu = wuhaixu2016 (207 commits; handle)",
+        "Yunzhong Qiu = DigitalLifeYZQiu (12 commits; e-mail local part)"
+      ],
+      "authors": [
+        "Yuxuan Wang",
+        "Haixu Wu",
+        "Jiaxiang Dong",
+        "Guo Qin",
+        "Haoran Zhang",
+        "Yong Liu",
+        "Yunzhong Qiu",
+        "Jianmin Wang",
+        "Mingsheng Long"
+      ],
+      "id": "2402.19072",
+      "key": "thuml__Time-Series-Library",
+      "own_work": true,
+      "owner_link": true,
+      "title": "TimeXer: Empowering Transformers for Time Series Forecasting with Exogenous Variables"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Quan Zhou",
+        "Changhua Pei",
+        "Fei Sun",
+        "Jing Han",
+        "Zhengwei Gao",
+        "Dan Pei",
+        "Haiming Zhang",
+        "Gaogang Xie",
+        "Jianhui Li"
+      ],
+      "id": "2411.00278",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "KAN-AD: Time Series Anomaly Detection with Kolmogorov-Arnold Networks"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Md Mahmuddun Nabi Murad",
+        "Mehmet Aktukmak",
+        "Yasin Yilmaz"
+      ],
+      "id": "2412.17176",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "WPMixer: Efficient Multi-Resolution Mixing for Long-Term Time Series Forecasting"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yifan Hu",
+        "Guibin Zhang",
+        "Peiyuan Liu",
+        "Disen Lan",
+        "Naiqi Li",
+        "Dawei Cheng",
+        "Tao Dai",
+        "Shu-Tao Xia",
+        "Shirui Pan"
+      ],
+      "id": "2501.13041",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "TimeFilter: Patch-Specific Spatial-Temporal Graph Filtration for Time Series Forecasting"
+    },
+    {
+      "author_matches": [
+        "Haixu Wu = wuhaixu2016 (207 commits; handle)"
+      ],
+      "authors": [
+        "Yuxuan Wang",
+        "Haixu Wu",
+        "Yuezhou Ma",
+        "Yuchen Fang",
+        "Ziyi Zhang",
+        "Yong Liu",
+        "Shiyu Wang",
+        "Zhou Ye",
+        "Yang Xiang",
+        "Jianmin Wang",
+        "Mingsheng Long"
+      ],
+      "id": "2510.02729",
+      "key": "thuml__Time-Series-Library",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Exploring Accuracy Law for Deep Time Series Forecasters: An Empirical Study"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Abdul Fatir Ansari",
+        "Oleksandr Shchur",
+        "Jaris Küken",
+        "Andreas Auer",
+        "Boran Han",
+        "Pedro Mercado",
+        "Syama Sundar Rangapuram",
+        "Huibin Shen",
+        "Lorenzo Stella",
+        "Xiyuan Zhang",
+        "Mononito Goswami",
+        "Shubham Kapoor",
+        "Danielle C. Maddix",
+        "Pablo Guerron",
+        "Tony Hu",
+        "Junming Yin",
+        "Nick Erickson",
+        "Prateek Mutalik Desai",
+        "Hao Wang",
+        "Huzefa Rangwala",
+        "George Karypis",
+        "Yuyang Wang",
+        "Michael Bohlke-Schneider"
+      ],
+      "id": "2510.15821",
+      "key": "thuml__Time-Series-Library",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Chronos-2: From Univariate to Universal Forecasting"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Andreas Auer",
+        "Patrick Podest",
+        "Daniel Klotz",
+        "Sebastian Böck",
+        "Günter Klambauer",
+        "Sepp Hochreiter"
+      ],
+      "id": "2505.23719",
+      "key": "unit8co__darts",
+      "own_work": false,
+      "owner_link": false,
+      "title": "TiRex: Zero-Shot Forecasting Across Long and Short Horizons with Enhanced In-Context Learning"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Yunshi Wen",
+        "Wesley M. Gifford",
+        "Chandra Reddy",
+        "Lam M. Nguyen",
+        "Jayant Kalagnanam",
+        "Anak Agung Julius"
+      ],
+      "id": "2602.06909",
+      "key": "unit8co__darts",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Revisiting the Generic Transformer: Deconstructing a Strong Baseline for Time Series Foundation Models"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Shital Shah",
+        "Debadeepta Dey",
+        "Chris Lovett",
+        "Ashish Kapoor"
+      ],
+      "id": "1705.05065",
+      "key": "unrealcv__unrealcv",
+      "own_work": false,
+      "owner_link": false,
+      "title": "AirSim: High-Fidelity Visual and Physical Simulation for Autonomous Vehicles"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Alexey Dosovitskiy",
+        "German Ros",
+        "Felipe Codevilla",
+        "Antonio Lopez",
+        "Vladlen Koltun"
+      ],
+      "id": "1711.03938",
+      "key": "unrealcv__unrealcv",
+      "own_work": false,
+      "owner_link": false,
+      "title": "CARLA: An Open Urban Driving Simulator"
+    },
+    {
+      "author_matches": [
+        "Boris van Breugel = Boris van Breugel (3 commits; name)",
+        "Zhaozhi Qian = Zhaozhi Qian (4 commits; name)"
+      ],
+      "authors": [
+        "Boris van Breugel",
+        "Zhaozhi Qian",
+        "Mihaela van der Schaar"
+      ],
+      "id": "2305.09235",
+      "key": "vanderschaarlab__synthcity",
+      "own_work": true,
+      "owner_link": false,
+      "title": "Synthetic data, real errors: how (not) to publish and use synthetic data"
+    },
+    {
+      "author_matches": [],
+      "authors": [
+        "Lasse Hansen",
+        "Nabeel Seedat",
+        "Mihaela van der Schaar",
+        "Andrija Petrovic"
+      ],
+      "id": "2310.16981",
+      "key": "vanderschaarlab__synthcity",
+      "own_work": false,
+      "owner_link": false,
+      "title": "Reimagining Synthetic Tabular Data Generation through Data-Centric AI: A Comprehensive Benchmark"
+    }
+  ]
+}

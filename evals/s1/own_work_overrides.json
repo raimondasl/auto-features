@@ -1,0 +1,29 @@
+{
+  "_comment": "Corrections to the automatic own-work flags (PREREG section 2), made on 2026-12-10 before any S1 score existed. Claude Opus 5.5 agents compared the arXiv authors of all 148 usable walked adoptions with git contributors of 3 or more commits up to HEAD. A second, independent agent upheld each correction. No person took part. In five corrections the contributor's git name is a handle or a surname alone, which the matcher cannot read. In the sixth the arXiv name has a middle name that the git name lacks. No automatic match was found to be a different person.",
+  "overrides": {
+    "alibaba__EasyNLP/2305.14677": {
+      "own_work": true,
+      "reason": "Two authors were missed because their git names are handles. Chengyu Wang is 'chywang' (279 commits): the handle is CH-Y-WANG, the contributor's e-mail local part is a form of the author's name, and he merges every PR including the olss branch. Zhongjie Duan is 'zjduan' (11 commits): initials plus surname, and he authored the diffusion and DiffSynth code."
+    },
+    "alibaba__EasyNLP/2308.03463": {
+      "own_work": true,
+      "reason": "Zhongjie Duan is handle 'zjduan' (11 commits), who authored the 'add DiffSynth' commits for this paper's code. Chengyu Wang is handle 'chywang' (279 commits), whose e-mail local part is a form of his name and who merged the DiffSynth PRs. The token matcher missed both."
+    },
+    "alibaba__EasyNLP/2403.04997": {
+      "own_work": true,
+      "reason": "Chengyu Wang is the maintainer handle 'chywang' (279 commits; CH-Y-WANG, and the e-mail local part is a form of his name), who merged the instructpe PR for this paper. The matcher missed him. Jiapeng Wang's own commits ('jpWang' 2, 'Jiapeng Wang' 1) fall under 3 per name, so he was not needed."
+    },
+    "bold-lab-ai__JaxMARL/2505.06771": {
+      "own_work": true,
+      "reason": "The author 'Shalin Anand Jain' is contributor 'Shalin Jain' (3 commits). The matcher missed him only because of the middle name. His 3 commits integrate JaxRobotarium as a submodule and add it to the README. His commit e-mail domain matches the paper's affiliation, as supporting evidence."
+    },
+    "syne-tune__syne-tune/2106.06257": {
+      "own_work": true,
+      "reason": "Contributor 'wistuba' (25 commits) is Martin Wistuba. Git history ties the handle to that full name: a Co-authored-by trailer names Martin Wistuba with the same address as the handle, and the address local part is a form of his name. The matcher missed him because the handle is the surname alone."
+    },
+    "thuml__Time-Series-Library/2412.17176": {
+      "own_work": true,
+      "reason": "Contributor 'Murad' (3 commits, all adding WPMixer) is first author Md Mahmuddun Nabi Murad. The contributor's e-mail local part contains the author's middle name. The matcher missed him because the display name is the surname alone."
+    }
+  }
+}
