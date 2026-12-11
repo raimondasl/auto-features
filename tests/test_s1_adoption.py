@@ -22,20 +22,45 @@ ROOT = Path(__file__).resolve().parent.parent
 # ---------------------------------------------------------------------------------------
 # Section 2: the population
 # ---------------------------------------------------------------------------------------
+_after = s1.adopted_after_rescorer_cutoff
+
+
 class TestPrimaryPopulation:
+    @staticmethod
+    def _row(**kw: object) -> dict:
+        row = {"cohort": "walked", "reverse_page": False, "excluded_repo": False}
+        row.update({"own_work": False, "adoption_date": "2022-01-01"} | kw)
+        return row
+
+    def test_the_primary_is_every_usable_external_walked_adoption(self) -> None:
+        flags = s1.population_flags(self._row())
+        assert flags == {"walked_usable": True, "after_rescorer_cutoff": False, "primary": True}
+
+    def test_own_work_and_unknown_own_work_are_out(self) -> None:
+        assert not s1.population_flags(self._row(own_work=True))["primary"]
+        assert not s1.population_flags(self._row(own_work=None))["primary"]
+
+    def test_reverse_pages_excluded_repositories_and_the_benchmark_are_out(self) -> None:
+        for kw in ({"reverse_page": True}, {"excluded_repo": True}, {"cohort": "benchmark"}):
+            assert s1.population_flags(self._row(**kw)) == {
+                "walked_usable": False,
+                "after_rescorer_cutoff": False,
+                "primary": False,
+            }
+
     def test_an_adoption_commit_after_the_cutoff_is_in(self) -> None:
-        assert s1.in_primary({"adoption_date": "2023-10-01", "t0_commit_date": "2019-01-01"})
+        assert _after({"adoption_date": "2023-10-01", "t0_commit_date": "2019-01-01"})
 
     def test_an_adoption_commit_before_the_cutoff_is_out_whatever_t0_says(self) -> None:
-        assert not s1.in_primary({"adoption_date": "2023-09-30", "t0_commit_date": "2024-01-01"})
+        assert not _after({"adoption_date": "2023-09-30", "t0_commit_date": "2024-01-01"})
 
     def test_no_adoption_date_falls_back_to_t0(self) -> None:
-        assert s1.in_primary({"adoption_date": None, "t0_commit_date": "2024-09-14"})
-        assert not s1.in_primary({"adoption_date": None, "t0_commit_date": "2022-10-11"})
+        assert _after({"adoption_date": None, "t0_commit_date": "2024-09-14"})
+        assert not _after({"adoption_date": None, "t0_commit_date": "2022-10-11"})
 
     def test_unknown_never_counts_as_after(self) -> None:
-        assert not s1.in_primary({"adoption_date": None, "t0_commit_date": None})
-        assert not s1.in_primary({})
+        assert not _after({"adoption_date": None, "t0_commit_date": None})
+        assert not _after({})
 
     def test_paper_date_reads_the_identifier(self) -> None:
         assert s1.paper_after_rescorer_cutoff("2310.00001")
@@ -57,8 +82,11 @@ class TestTheCommittedCohort:
         assert c["benchmark"] == (31, 8)
         assert c["reverse_page"] == (9, 3)
         assert c["walked_usable"] == (148, 50)
-        assert c["after_rescorer_cutoff"] == (101, 39)
-        assert c["after_rescorer_cutoff_own_work"] == (40, 23)
+        assert c["walked_usable_own_work"] == (53, 28)
+        assert c["primary"] == (95, 33)
+        assert c["primary_after_rescorer_cutoff"] == (61, 24)
+        assert c["primary_paper_after_cutoff"] == (33, 12)
+        assert c["primary_after_gate_cutoff"] == (26, 12)
 
     def test_own_work_is_known_for_every_adoption(self, cohort: dict) -> None:
         assert cohort["own_work_known"]
@@ -71,7 +99,6 @@ class TestTheCommittedCohort:
             assert all(row[k] == v for k, v in flags.items())
             assert row["half_year"] == s1.half_year(row["id"])
             assert row["paper_after_rescorer_cutoff"] == s1.paper_after_rescorer_cutoff(row["id"])
-        assert cohort["primary_external_only"] == s1.PRIMARY_EXTERNAL_ONLY
 
     def test_the_overrides_only_correct_matches_and_say_why(self) -> None:
         data = json.loads((ROOT / "evals" / "s1" / "own_work_overrides.json").read_text("utf-8"))
@@ -717,10 +744,8 @@ def synthetic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 "after_gate_cutoff": i == 1,
             }
             row["walked_usable"] = cohort == "walked"
-            row["after_rescorer_cutoff"] = (
-                cohort == "walked" and i == 0 or (cohort == "walked" and i == 1)
-            )
-            row["primary"] = row["after_rescorer_cutoff"] and row["own_work"] is False
+            row["after_rescorer_cutoff"] = cohort == "walked" and not (r == 1 and i == 0)
+            row["primary"] = row["walked_usable"] and row["own_work"] is False
             rows.append(row)
             items.append(_item("adopted", pid, 2, 6.0 + i, True))
         for j, pid in enumerate(controls):
@@ -749,12 +774,13 @@ class TestAnalyzeEndToEnd:
         assert p["estimate"] == 1.0 and p["test"]["passes"] is True
         assert out["verdict"] == "pass"
         sec = out["secondary"]
-        assert set(sec) == {
+        assert list(sec) == [
+            "rescore_auc_adopted_after_rescorer_cutoff",
             "composite_auc_after_gate_cutoff",
-            "rescore_auc_walked",
             "rescore_auc_paper_after_cutoff",
             "shown_rate_difference_after_gate_cutoff",
-        }
+        ]
+        assert sec["rescore_auc_adopted_after_rescorer_cutoff"]["n_adoptions"] == 22
         assert sec["composite_auc_after_gate_cutoff"]["n_adoptions"] == 11
         gap = sec["shown_rate_difference_after_gate_cutoff"]["estimate"]
         assert gap == pytest.approx(1 - 1 / 6, abs=1e-4)

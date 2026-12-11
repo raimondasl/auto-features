@@ -1,25 +1,21 @@
 {
   "_comment": "S1 cohort (evals/PREREG-s1-same-pool-adoption.md section 2). Built by evals/s1_adoption.py cohort from judge_validity_pool.analysis_set, the committed own-work evidence and overrides, and the committed repository exclusions.",
   "counts": {
-    "after_rescorer_cutoff": {
-      "adoptions": 101,
-      "repositories": 39
-    },
-    "after_rescorer_cutoff_own_work": {
-      "adoptions": 40,
-      "repositories": 23
-    },
     "benchmark": {
       "adoptions": 31,
       "repositories": 8
     },
     "primary": {
-      "adoptions": 61,
-      "repositories": 24
+      "adoptions": 95,
+      "repositories": 33
     },
     "primary_after_gate_cutoff": {
       "adoptions": 26,
       "repositories": 12
+    },
+    "primary_after_rescorer_cutoff": {
+      "adoptions": 61,
+      "repositories": 24
     },
     "primary_paper_after_cutoff": {
       "adoptions": 33,
@@ -36,10 +32,13 @@
     "walked_usable": {
       "adoptions": 148,
       "repositories": 50
+    },
+    "walked_usable_own_work": {
+      "adoptions": 53,
+      "repositories": 28
     }
   },
   "own_work_known": true,
-  "primary_external_only": true,
   "rows": [
     {
       "adoption_date": null,
@@ -829,7 +828,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "DerrickXuNu/OpenCOOD",
       "reverse_page": false,
       "t0": "7d693142279ff629c2353e1df9d7ff2f93cbd725",
@@ -878,7 +877,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "DerrickXuNu/OpenCOOD",
       "reverse_page": false,
       "t0": "7d693142279ff629c2353e1df9d7ff2f93cbd725",
@@ -902,7 +901,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "DerrickXuNu/OpenCOOD",
       "reverse_page": false,
       "t0": "7d693142279ff629c2353e1df9d7ff2f93cbd725",
@@ -1022,7 +1021,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1046,7 +1045,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1070,7 +1069,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1094,7 +1093,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1118,7 +1117,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1142,7 +1141,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1166,7 +1165,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1190,7 +1189,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "EdisonLeeeee/GraphGallery",
       "reverse_page": false,
       "t0": "abb601276c87158085ee67b40b7744311bfc4e41",
@@ -1262,7 +1261,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1286,7 +1285,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1310,7 +1309,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1334,7 +1333,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1358,7 +1357,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1382,7 +1381,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1406,7 +1405,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1430,7 +1429,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "POSTECH-CVLab/PyTorch-StudioGAN",
       "reverse_page": false,
       "t0": "41b4080ff95206e5b57bcb3b8fc77a4ab16039fc",
@@ -1508,7 +1507,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "PaddlePaddle/Research",
       "reverse_page": false,
       "t0": "44bd19a5d796b70366c2e7f1ab2223d3fe976fb4",
@@ -2137,7 +2136,7 @@
         "Accel-Brain-Base/README.md",
         "Accel-Brain-Base/docs/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "accel-brain/accel-brain-code",
       "reverse_page": false,
       "t0": "86f489dc9be001a3bae6d053f48d6b57c0bedb95",
@@ -2162,7 +2161,7 @@
         "Accel-Brain-Base/README.md",
         "Accel-Brain-Base/docs/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "accel-brain/accel-brain-code",
       "reverse_page": false,
       "t0": "86f489dc9be001a3bae6d053f48d6b57c0bedb95",
@@ -2187,7 +2186,7 @@
         "Accel-Brain-Base/README.md",
         "Accel-Brain-Base/docs/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "accel-brain/accel-brain-code",
       "reverse_page": false,
       "t0": "86f489dc9be001a3bae6d053f48d6b57c0bedb95",
@@ -2356,7 +2355,7 @@
         "examples/agree/README.md",
         "examples/fashionklip/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "alibaba/EasyNLP",
       "reverse_page": false,
       "t0": "dbcabb37c77ec8a775085fd3868b5f336789fd29",
@@ -2380,7 +2379,7 @@
       "paths": [
         "examples/agree/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "alibaba/EasyNLP",
       "reverse_page": false,
       "t0": "dbcabb37c77ec8a775085fd3868b5f336789fd29",
@@ -2549,7 +2548,7 @@
       "paths": [
         "forte/processors/data_augment/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "asyml/forte",
       "reverse_page": false,
       "t0": "c4b0ff039268493a3016965c64af1441fc4e0105",
@@ -2573,7 +2572,7 @@
       "paths": [
         "forte/processors/data_augment/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "asyml/forte",
       "reverse_page": false,
       "t0": "c4b0ff039268493a3016965c64af1441fc4e0105",
@@ -2646,7 +2645,7 @@
       "paths": [
         "dig/threedgraph/method/comenet/ocp/README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "divelab/DIG",
       "reverse_page": false,
       "t0": "58dec2cd673f92c9f998e5fb85ff6fb1ec2a55cd",
@@ -3949,7 +3948,7 @@
       "paths": [
         "docs/en/06-custom-ops/tensorrt.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "open-mmlab/mmdeploy",
       "reverse_page": false,
       "t0": "645eefae50abe14b6c22da2f5fa986f0846f4747",
@@ -4096,7 +4095,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "stellargraph/stellargraph",
       "reverse_page": false,
       "t0": "1223e5e71017540306d0be018e150f4ea2e74afe",
@@ -4120,7 +4119,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "stellargraph/stellargraph",
       "reverse_page": false,
       "t0": "1223e5e71017540306d0be018e150f4ea2e74afe",
@@ -4144,7 +4143,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "stellargraph/stellargraph",
       "reverse_page": false,
       "t0": "1223e5e71017540306d0be018e150f4ea2e74afe",
@@ -4168,7 +4167,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "stellargraph/stellargraph",
       "reverse_page": false,
       "t0": "1223e5e71017540306d0be018e150f4ea2e74afe",
@@ -4192,7 +4191,7 @@
       "paths": [
         "README.md"
       ],
-      "primary": false,
+      "primary": true,
       "repo": "stellargraph/stellargraph",
       "reverse_page": false,
       "t0": "1223e5e71017540306d0be018e150f4ea2e74afe",

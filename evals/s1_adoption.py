@@ -86,9 +86,6 @@ DEADLINE = datetime(2027, 1, 13, 23, 59, 59, tzinfo=UTC)
 GATE_SHOW = 3
 GATE_BAND = 2
 
-# The primary population is the external adoptions (section 2). Set by the author.
-PRIMARY_EXTERNAL_ONLY = True
-
 # Section 1: pages that list papers USING the repository. The inherited reverse-citation filter
 # (mine_adoptions.REVERSE_CITED_PATH) misses these three file names in this cohort.
 REVERSE_PAGE = re.compile(r"papers?[_\- ]?using|(^|/)[^/]*papers\.md$", re.IGNORECASE)
@@ -140,7 +137,7 @@ _OLD_ID = re.compile(r"^[a-z][a-z\-]*(?:\.[A-Za-z\-]+)?/(\d{2})(\d{2})\d{3}$")
 # ---------------------------------------------------------------------------------------
 # Pure rules: population, dates, categories, eligibility, control windows, statistics
 # ---------------------------------------------------------------------------------------
-def in_primary(row: dict[str, Any]) -> bool:
+def adopted_after_rescorer_cutoff(row: dict[str, Any]) -> bool:
     """Section 2: the adoption commit follows the rescorer's cutoff.
 
     With no recovered adoption commit, only a T0 that itself follows the cutoff will do, since
@@ -537,15 +534,16 @@ def own_work_flags() -> dict[str, bool]:
 
 
 def population_flags(row: dict[str, Any]) -> dict[str, bool]:
-    """Section 2's populations for one adoption row."""
+    """Section 2's populations for one adoption row.
+
+    The primary population is every usable walked adoption that is not the contributors' own
+    work. An adoption whose own-work status is unknown is never counted as external.
+    """
     walked = row["cohort"] == "walked" and not row["reverse_page"] and not row["excluded_repo"]
-    after_cutoff = walked and in_primary(row)
-    external = row["own_work"] is False
-    primary = after_cutoff and (external or not PRIMARY_EXTERNAL_ONLY)
     return {
         "walked_usable": walked,
-        "after_rescorer_cutoff": after_cutoff,
-        "primary": primary,
+        "after_rescorer_cutoff": walked and adopted_after_rescorer_cutoff(row),
+        "primary": walked and row["own_work"] is False,
     }
 
 
@@ -598,18 +596,17 @@ def build_cohort() -> dict[str, Any]:
             "evals/s1_adoption.py cohort from judge_validity_pool.analysis_set, the committed "
             "own-work evidence and overrides, and the committed repository exclusions."
         ),
-        "primary_external_only": PRIMARY_EXTERNAL_ONLY,
         "own_work_known": bool(own),
         "counts": {
             "walked": count(lambda r: r["cohort"] == "walked"),
             "benchmark": count(lambda r: r["cohort"] == "benchmark"),
             "reverse_page": count(lambda r: r["reverse_page"]),
             "walked_usable": count(lambda r: r["walked_usable"]),
-            "after_rescorer_cutoff": count(lambda r: r["after_rescorer_cutoff"]),
-            "after_rescorer_cutoff_own_work": count(
-                lambda r: r["after_rescorer_cutoff"] and r["own_work"] is True
-            ),
+            "walked_usable_own_work": count(lambda r: r["walked_usable"] and r["own_work"]),
             "primary": count(lambda r: r["primary"]),
+            "primary_after_rescorer_cutoff": count(
+                lambda r: r["primary"] and r["after_rescorer_cutoff"]
+            ),
             "primary_paper_after_cutoff": count(
                 lambda r: r["primary"] and r["paper_after_rescorer_cutoff"]
             ),
@@ -1473,25 +1470,15 @@ def analyze() -> dict[str, Any]:
     p = result["primary"]
     if "dropped" in p and adoption_loss(primary, p["dropped"]) > ADOPTION_STOP:
         p["_refused"] = "more than 10 percent of the primary population is unscored or unmatched"
+    adopted_after = [r for r in primary if r["after_rescorer_cutoff"]]
     after_gate = [r for r in primary if r["after_gate_cutoff"]]
     post_cutoff = [r for r in primary if r["paper_after_rescorer_cutoff"]]
     result["secondary"] = {
+        "rescore_auc_adopted_after_rescorer_cutoff": guarded(
+            walked_ok, walked_why, lambda: endpoint(adopted_after, scores, rescore_auc, 0.5)
+        ),
         "composite_auc_after_gate_cutoff": guarded(
             walked_ok, walked_why, lambda: endpoint(after_gate, scores, composite_auc, 0.5)
-        ),
-        "rescore_auc_walked": guarded(
-            walked_ok,
-            walked_why,
-            lambda: endpoint(
-                [
-                    r
-                    for r in rows
-                    if r["walked_usable"] and (r["own_work"] is False or not PRIMARY_EXTERNAL_ONLY)
-                ],
-                scores,
-                rescore_auc,
-                0.5,
-            ),
         ),
         "rescore_auc_paper_after_cutoff": guarded(
             walked_ok,
@@ -1518,9 +1505,7 @@ def analyze() -> dict[str, Any]:
         "rescore_auc_including_own_work": guarded(
             walked_ok,
             walked_why,
-            lambda: endpoint(
-                [r for r in rows if r["after_rescorer_cutoff"]], scores, rescore_auc, 0.5
-            ),
+            lambda: endpoint([r for r in rows if r["walked_usable"]], scores, rescore_auc, 0.5),
         ),
         "benchmark_rescore_auc": guarded(
             bench_ok,
