@@ -323,11 +323,11 @@ Retries, stops and the deadline:
 - No call is made after 2027-01-13 23:59 UTC.
 - An interrupt stops a run too. A repository that is being scored stops at its next call. No other
   one starts. The run waits for the running repositories before it writes anything.
-- However a run ends, it writes the score files from every call it made. The exceptions are a
-  killed process and a second interrupt while the run waits. Such a run can leave calls only in the
-  partial files. A call still running when it ends can be lost. A later run may then ask it again.
-  The next run writes the partial files, if it starts before the deadline. A killed run also leaves
-  its lock file. That file is removed by hand once no run is live.
+- However a run ends, it writes the score files from every call it made. The exceptions are a killed
+  process and a second interrupt while the run waits. Such a run can leave calls only in the partial
+  files. A call still running when it ends can be lost. A later run may then ask it again. The next
+  run writes those calls to the score files, if it starts before the deadline. A killed run also
+  leaves its lock file. That file is removed by hand once no run is live.
 - Each run appends an entry to the manifest's run log. The entry gives the run's start and end, the
   repositories it covered, its call count, its unscored and retriable items, its missing adoptions,
   and its stop reason. A stop reason names an error by its type only. A run finishes when it
@@ -361,12 +361,12 @@ adoptions it lost. A refused endpoint records no estimate, interval or test. Whe
 refused, so are the secondaries and the descriptions of walked adoptions. Reach and the benchmark
 description are still recorded.
 
-`analyze` refuses to run at all, and writes no result, in four cases. A repository that is not
-excluded has no score file. A score file does not match the manifest, or was made from another
-pool. A score file was written by no logged run. An excluded repository was scored. Each case is a
-fault in the files, not a result. Its repair is a deviation (section 13). A repository that has no
-score file and cannot be scored is excluded under section 2. Its primary adoptions then count as
-lost.
+Apart from uncommitted files (below), `analyze` refuses to run at all, and writes no result, in four
+cases. A repository that is not excluded has no score file. A score file does not match the
+manifest, or was made from another pool. A score file was written by no logged run. An excluded
+repository was scored. Each case is a fault in the files, not a result. Its repair is a deviation
+(section 13). A repository that has no score file and cannot be scored is excluded under section 2.
+Its primary adoptions then count as lost.
 
 What is committed. Each score file holds identifiers, half-years, SHA-256 hashes of the title and
 abstract text, g, e, p, d, the types of any errors, and attempt counts. It holds no paper text and
@@ -374,7 +374,7 @@ no model reply. The prompt text stays in untracked partial files under `evals/.w
 records the SHA-256 of each score file and the log of runs. Each run hashes only the score files it
 wrote. The manifest holds no paper text and no model reply. The score files and the manifest are
 committed after scoring ends and before `analyze` runs. `analyze` refuses to run on uncommitted
-ones.
+ones. Committing them is not a deviation.
 
 ## 7. Endpoints
 
@@ -389,10 +389,11 @@ AUC and 0 for secondary 4. The null hypothesis is that, within each repository, 
 adoptions and of their controls are exchangeable. Under it, a matched AUC's repository sums are
 symmetric about zero. So 10,000 random flips of their signs, seed 20261211, give the reference
 distribution. The test is one-sided at 0.025 in each direction. It is exact for the matched AUC if
-the repositories are independent. A few papers are controls in more than one repository, so they are
-not quite independent. For secondary 4 the sums are skewed when few items are shown, so its test is
-approximate. An earlier draft of this registration used a percentile bootstrap as the test. Its
-review measured that bootstrap's false-pass rate at about 3 percent with so few repositories.
+the repositories are independent. A few papers are controls in more than one repository. So the
+repositories are not quite independent. For secondary 4 the sums are skewed when few items are
+shown, so its test is approximate. An earlier draft of this registration used a percentile bootstrap
+as the test. Its review measured that bootstrap's false-pass rate at about 3 percent with so few
+repositories.
 
 The reported interval is a 95 percent percentile interval from 10,000 bootstrap resamples of
 repositories, seed 20261210. A resampled repository brings all its adoptions and their controls.

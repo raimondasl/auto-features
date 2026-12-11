@@ -22,6 +22,7 @@ numbers, and every stage is called through the function that harness calls.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import hashlib
 import itertools
@@ -1344,6 +1345,7 @@ def run_score(only: list[str] | None, workers: int) -> int:
                 budget.calls,
                 stopped,
                 covers_all=set(states) == all_keys,
+                locks=locks,
             )
     finally:
         run_lock.unlink(missing_ok=True)
@@ -1438,18 +1440,24 @@ def write_scores(
     stopped: str,
     *,
     covers_all: bool,
+    locks: dict[str, threading.Lock] | None = None,
 ) -> None:
     """Write each repository's score file from its saved state, and append this run to the log.
 
     Only the files this run wrote are hashed into the manifest; the others keep their recorded
     hash, so a file that no run wrote can never be passed off as scored.
     """
+    snaps: dict[str, dict[str, Any]] = {}
     for key, state in states.items():
-        # Section 6: a partial file is never behind its score file. Otherwise the next run would
-        # ask again for a score that the score file already holds.
-        write_json(PARTIAL / f"{key}.json", state)
-    for key, state in states.items():
-        write_json(SCORES / f"{key}.json", committed_record(state, threshold))
+        # Section 6: a partial file is never behind its score file, or the next run would ask
+        # again for a score the score file holds. Both are written from one snapshot, taken
+        # under the repository's lock; a worker still running after a second interrupt can then
+        # only move its partial file ahead.
+        with locks[key] if locks else contextlib.nullcontext():
+            snaps[key] = json.loads(json.dumps(state))
+            write_json(PARTIAL / f"{key}.json", snaps[key])
+        write_json(SCORES / f"{key}.json", committed_record(snaps[key], threshold))
+    states = snaps
     old = read_json(MANIFEST) if MANIFEST.is_file() else {}
     sha = dict(old.get("sha256", {}))
     sha.update({key: file_sha256(SCORES / f"{key}.json") for key in states})
@@ -1643,7 +1651,7 @@ def analyze() -> dict[str, Any]:
         raise SystemExit(f"{len(absent)} repositories unscored, e.g. {absent[:3]}")
     if SCORES.is_relative_to(ROOT):  # section 6: the analysis runs on committed scores only
         rels = [SCORES.relative_to(ROOT).as_posix(), MANIFEST.relative_to(ROOT).as_posix()]
-        if _root_git("status", "--porcelain", "--", *rels, check=False).stdout.strip():
+        if _root_git("status", "--porcelain", "--untracked-files=all", "--", *rels).stdout.strip():
             raise SystemExit("section 6: commit the score files and the manifest before analyze")
     unlogged = sorted(f.stem for f in SCORES.glob("*.json") if f.stem not in logged)
     if unlogged:

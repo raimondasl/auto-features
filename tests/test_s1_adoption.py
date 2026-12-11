@@ -1172,6 +1172,17 @@ class TestAnalyzeEndToEnd:
         with pytest.raises(SystemExit, match="commit the score files"):
             s1.analyze()
 
+    def test_a_failing_git_stops_the_analysis(
+        self, synthetic: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def broken(*args: str, check: bool = True) -> None:
+            raise RuntimeError("git status failed: not a git repository")
+
+        monkeypatch.setattr(s1, "ROOT", synthetic)
+        monkeypatch.setattr(s1, "_root_git", broken)
+        with pytest.raises(RuntimeError, match="git status failed"):
+            s1.analyze()
+
     def test_status_reads_the_stops_without_the_scores(self, synthetic: Path) -> None:
         out = s1.analyze()
         shares = s1.stop_shares()
