@@ -21,7 +21,7 @@ RepoRadar automatically profiles your repository (README, dependencies, docs), q
 - **SPECTER2 similarity** — citation-trained scientific embeddings (served free by Semantic Scholar, no local model) score how close each paper is to the work you starred/rated (`ranking.w_specter`)
 - **Community attention** — optionally rank on Hugging Face Papers upvotes, log-scaled against the run's own maximum (`ranking.w_community`)
 - **HyDE dense discovery** — queries built from a repository describe what it *has*; the paper that would improve it describes what it should *adopt*. Across nine benchmark repos, keyword search fetched 2,030 papers and reached **0** of 24 known-good ones. HyDE sidesteps that: an LLM writes the *abstract of the paper it wishes existed*, which is in the literature's register by construction, and that is matched against a local 3.1M-vector index of all arXiv. Measured end to end on the 22-repo benchmark it is worth **+1.36 mean net@2**, and it takes the system to **+4.55 vs the Opus 4.8 baseline's +1.82** — 15 wins to 3, p = 0.0075, the first result here that clears p < 0.05 against the baseline. Once synced, matching is fully offline (`hyde.enabled` + `rr sync-index`, opt-in, ~1.1 GB local)
-- **Fine-scale rescore** — the 0-3 actionability gate is near-binary, and its score-2 band ran anywhere from 0% to 100% useful depending on the repo. A second pass rescores that band on a 0-9 scale, reads the *distribution* over the answer token rather than the sampled digit, and admits a paper only above a calibrated P ≥ 2/3. Worth **+1.86 → +3.18 mean net@2** on a live 22-repo development testbed, with every net-negative repo eliminated. Over all 37 benchmark repositories the gain depends on the judge. Under GPT-5.5 the stage does no better than showing the whole band. Under Claude Sonnet 5 it beats showing the band, but withholding the band scores higher still [NR-66]. The stage runs on gpt-4o-mini, which OpenAI shuts down on 2027-01-14; after that it is skipped with a warning (`triage.finescale`, opt-in, needs `OPENAI_API_KEY`)
+- **Fine-scale rescore** — the 0-3 actionability gate is near-binary, and its score-2 band ran anywhere from 0% to 100% useful depending on the repo. A second pass rescores that band on a 0-9 scale, reads the *distribution* over the answer token rather than the sampled digit, and admits a paper only above a calibrated P ≥ 2/3. Worth **+1.86 → +3.18 mean net@2** on a live 22-repo development testbed, with every net-negative repo eliminated. Over all 37 benchmark repositories the gain depends on the judge. Under GPT-5.5 the stage does no better than showing the whole band. Under Claude Sonnet 5 it beats showing the band, but withholding the band scores higher still [NR-66]. A registered test on held-out repositories, with no LLM judge in the label, was a null: the stage did not demonstrably score the papers a repository adopted, other than its contributors' own, above their matched controls [NR-72]. The stage runs on gpt-4o-mini, which OpenAI shuts down on 2027-01-14; after that it is skipped with a warning (`triage.finescale`, opt-in, needs `OPENAI_API_KEY`)
 - **Withdrawal detection** — flags papers their own authors withdrew and demotes them out of Top Picks, so you never act on retracted work (on by default)
 - **Hacker News attention** — badges papers that were discussed, with points and a link to the thread (`signals.hackernews`)
 - **Ranking eval** — `rr eval` scores the ranker against your own ratings, and `--compare a.yml b.yml` A/Bs two configs with a bootstrap interval, so "did that change help?" has an answer
@@ -907,6 +907,16 @@ only drop 101 → 88 — precision 0.77 → **0.91**. Against the Opus 4.8 basel
 test at p = 0.45, so ahead on the mean but not established per repo). Details, plus the
 four approaches that lost to it, are in [evals/RESULTS.md](evals/RESULTS.md) under
 "Ranking the score-2 band".
+
+Those figures rest on an LLM judge. A later test did not (S1, [NR-72]). It was registered before
+scoring and used repositories that had played no part in building the system. Its label was which
+papers a repository went on to cite. On held-out repositories, the measured system's rescore stage
+did not demonstrably score the papers a repository adopted, other than its contributors' own,
+above their matched controls: AUC 0.467, 95% CI [0.371, 0.559], 95 adoptions in 33 repositories.
+This has three possible causes. The stage may not tell adopted papers from controls. The controls
+may be good papers the repository never got to. There may be too few repositories. The
+registration is
+[evals/PREREG-s1-same-pool-adoption.md](evals/PREREG-s1-same-pool-adoption.md).
 
 Two things to know before enabling it:
 
