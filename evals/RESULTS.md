@@ -1171,6 +1171,54 @@ coverage number for that table on non-Python repositories first.
 > a term class extracted as empty everywhere, rather than a comment saying to be careful —
 > and `tests/test_eval_relation_probe.py` fires it in both directions.
 
+### Held out and judged by no LLM, the rescore does not rank later adoptions above the system's own candidates. **[NR-72]**
+
+Pre-registered (S1, `evals/PREREG-s1-same-pool-adoption.md`, bound at the merge commit 2c17298),
+2026-12-11, about $3 in API calls (estimated from prompt sizes). Runner `evals/s1_adoption.py`.
+Score files and their manifest are in `evals/s1/scores/`. The result is `evals/s1/result.json`,
+written by the one `analyze` run at 7c7e997.
+
+The label is adoption from git history, so no judge is involved. For each adoption, the matched
+AUC is the share of its controls that the rescore scores below it. The controls are the eligible
+candidates in the same repository's top 50, nearest the adoption in date. The registered test is
+a repository-level sign-flip test, one-sided at 0.025.
+
+Scoring took one run over all 60 repositories: 2,451 items (188 adoption rows and 2,263 controls),
+4,902 calls, no failed call and no missing adoption. Both stops read 0. There is no deviation.
+
+The primary result, in the registration's words (section 10): the primary is not demonstrated. On
+held-out repositories, the measured system's rescore stage did not demonstrably score the papers a
+repository adopted, other than its contributors' own, above their matched controls. This has three
+possible causes. The rescore stage may not tell adopted papers from controls. The controls may be
+good papers the repository never got to. There may be too few repositories.
+
+| endpoint | adoptions (repositories) | estimate [95% interval] | p above / p below | reading |
+|---|---|---|---|---|
+| primary: rescore AUC, external walked adoptions | 95 (33) | 0.467 [0.371, 0.559] | 0.746 / 0.254 | not demonstrated |
+| 1: rescore AUC, adopted on or after 2023-10-01 | 61 (24) | 0.380 [0.311, 0.451] | 0.998 / 0.003 | below |
+| 2: composite AUC, adopted on or after 2025-08-01 | 26 (12) | 0.381 [0.273, 0.499] | 0.961 / 0.042 | not demonstrated |
+| 3: rescore AUC, papers from 2023-10 on, both arms | 33 (12) | 0.279 [0.207, 0.367] | 0.997 / 0.004 | below |
+| 4: shown-rate difference, as in 2 | 26 (12) | -0.106 [-0.263, 0.027] | 0.918 / 0.084 | not demonstrated |
+
+The secondaries are not adjusted for multiplicity, and none can rescue the primary. Each adoption
+had 6.2 controls on average. 78 of the 95 windows stayed within one half-year of the adoption.
+
+Descriptive, with no test:
+- Both arms restricted to the gate's score 2, the only papers the product rescores: 0.424
+  [0.302, 0.541], 56 adoptions.
+- All 148 usable walked adoptions, own work included: 0.497 [0.426, 0.574].
+- The 31 benchmark adoptions: 0.320 [0.198, 0.490].
+- Adoptions matched within one half-year: 0.438 [0.340, 0.533], 78 adoptions.
+- Reach: 7 of the 95 primary adoptions are in their repository's top 50, and 17 in its full pool.
+
+The prediction was 0.58, with a range of [0.52, 0.66]. The estimate falls below that range.
+
+Section 11 named in advance one force that can pull the AUC down: the two arms were found
+differently. The controls are the measured system's own top 50, chosen for fit to the repository's
+description. The adoptions came from anywhere, and only 7 of 95 are in the top 50. A rescore that
+measures fit to that description would favour the controls. This reading is post hoc. S1 cannot
+separate it from a rescore that does not tell adopted papers from others.
+
 ### Other searchers' picks are reached about as well as Table 3's 56, and a redraw of the same searcher no better than other searchers. **[NR-71]**
 
 Post hoc and descriptive, $0, 2026-10-07. A review said Table 3's coverage
