@@ -403,6 +403,15 @@ class TestDoctorOnAKeylessConfig:
         ):
             return CliRunner().invoke(cli, ["doctor", "--config", str(tmp_path / ".reporadar.yml")])
 
+    def test_the_header_does_not_call_the_rescore_off_where_it_is_on(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The shared template says it is off. Naming a deployment for it turns it on."""
+        self._doctor(tmp_path, monkeypatch)
+        text = (tmp_path / ".reporadar.yml").read_text(encoding="utf-8")
+        assert "one stage off" not in text and "OFF here" not in text and "as here" not in text
+        assert "on your Azure deployment instead, uncalibrated" in text
+
     def test_both_stages_pass_without_any_key(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

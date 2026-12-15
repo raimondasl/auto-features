@@ -228,18 +228,19 @@ class TestWhatTheUserIsTold:
         assert unrun_stages(cfg, WORKSPACE), "the default template must still trigger disclosure"
 
     def test_the_measured_preset_is_told_a_lot(self, tmp_path: Path) -> None:
-        """The preset behind +5.72. Under `rr watch` a user gets none of what earns it."""
+        """The preset earns its score in the gate and HyDE, and `rr workspace` runs neither."""
         from reporadar.config import measured_config_yaml
         from reporadar.stages import WORKSPACE, unrun_stages
 
         cfg = _load_yaml(tmp_path, measured_config_yaml())
         keys = {s.key for s in unrun_stages(cfg, WORKSPACE)}
-        # The three the headline rests on.
-        assert {"triage", "finescale", "hyde"} <= keys
+        assert {"triage", "hyde"} <= keys
+        # Off in the preset, so saying it did not run would send a user to fix nothing.
+        assert "finescale" not in keys
 
     def test_the_gate_is_named_first(self) -> None:
         """The warning truncates, so ordering is load-bearing: the stage worth most of the
-        -8.12 -> +5.72 gap must not be the one cut off."""
+        gap from -8.12 must not be the one cut off."""
         from reporadar.stages import WORKSPACE, unrun_stages
 
         missing = unrun_stages(_everything_on(), WORKSPACE)

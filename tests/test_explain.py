@@ -120,11 +120,42 @@ class TestWhereItStopped:
         assert _step(ex, "finescale").outcome == "pass"
 
     def test_a_band_paper_with_no_probability_is_unproven(self) -> None:
+        """In a run the stage did score: one failed call is not a pass."""
+        pool = _pool(
+            _paper("2401.00001", 0.9, llm_score=2),
+            _paper("2401.00002", 0.8, llm_score=2, finescale_p=0.88),
+        )
+        ex = explain_paper("2401.00001", pool, _cfg(finescale=True))
+        assert _step(ex, "finescale").outcome == "stop"
+        assert "no probability" in ex.verdict
+
+    def test_a_run_whose_rescore_was_skipped_is_explained_as_the_digest_showed_it(self) -> None:
+        """Enabled in the config, and its model is gone, so the run holds no probabilities. The
+        digest then shows the whole band, and this used to say the paper had been dropped."""
         ex = explain_paper(
             "2401.00001", _pool(_paper("2401.00001", 0.9, llm_score=2)), _cfg(finescale=True)
         )
-        assert _step(ex, "finescale").outcome == "stop"
-        assert "no probability" in ex.verdict
+        assert _step(ex, "finescale").outcome == "skip"
+        assert _step(ex, "digest").detail == "Top Picks"
+
+    def test_with_the_gate_off_an_old_probability_explains_nothing(self) -> None:
+        """The digest falls back to the heuristic score, so no bar was applied."""
+        ex = explain_paper(
+            "2401.00001",
+            _pool(_paper("2401.00001", 0.9, llm_score=2, finescale_p=0.05)),
+            _cfg(triage=False),
+        )
+        assert _step(ex, "finescale").outcome == "skip"
+        assert ex.stopped_at != "finescale"
+
+    def test_switching_the_rescore_off_does_not_rewrite_an_older_run(self) -> None:
+        ex = explain_paper(
+            "2401.00001",
+            _pool(_paper("2401.00001", 0.9, llm_score=2, finescale_p=0.05)),
+            _cfg(finescale=False),
+        )
+        assert ex.stopped_at == "finescale"
+        assert _step(ex, "digest").detail == "Maybe relevant"
 
     def test_the_repositorys_own_paper_is_muted(self) -> None:
         ex = explain_paper(

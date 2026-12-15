@@ -33,6 +33,7 @@ from reporadar.config import (
     default_config_yaml,
     load_config,
     measured_config_yaml,
+    retired_model_warnings,
 )
 from reporadar.paper_id import dedup_id
 from reporadar.profiler import profile_repo
@@ -342,18 +343,20 @@ class McpReporter:
         return text
 
 
-# The gate block the measured template ships with. `setup_repo` swaps it when the key the
-# user actually has is an OpenAI one -- writing `provider: claude` to somebody who was told
-# "one OpenAI key is enough" produces a config that demands a credential nobody asked them
-# for, and the failure arrives minutes later as "no Claude API key" during collection.
+# The gate block the measured template ships with. `setup_repo` swaps it when the only key the
+# user has is an OpenAI one -- writing `provider: claude` to somebody who was told "one OpenAI
+# key is enough" produces a config that demands a credential nobody asked them for, and the
+# failure arrives minutes later as "no Claude API key" during collection.
 _CLAUDE_GATE = """  provider: claude
   claude_api_key: ${ANTHROPIC_API_KEY}
   claude_model: claude-haiku-4-5"""
 
-# The OpenAI gate as NR-63 measured it -- model and effort included, because "provider:
-# openai" alone would silently fall back to the `gpt-4o-mini` default, which is not the
-# configuration any published number describes.
-_OPENAI_GATE = """  provider: openai
+# The OpenAI gate as NR-63 measured it. `provider: openai` alone now loads the same model and
+# effort, and both are still written out so the file says what will run.
+_OPENAI_GATE = """\
+  # Not the gate the scores above used, which is Claude Haiku. With the rescore off, this
+  # one measured 0.78 net@2 per repository lower under GPT-5.5, [-2.09, +0.52] [NR-63].
+  provider: openai
   openai_api_key: ${OPENAI_API_KEY}
   openai_model: gpt-5.6-luna
   openai_reasoning_effort: "none"
@@ -362,21 +365,23 @@ _OPENAI_GATE = """  provider: openai
 
 # The fine-scale block the measured template ships with, replaced for keyless Azure.
 _OPENAI_FINESCALE = """  finescale:
-    enabled: true
+    # OFF, although the measured run had it on. The rescore reads gpt-4o-mini's token
+    # probabilities, and OpenAI shuts that model down on 2027-01-14. No other model is a
+    # drop-in, because the threshold below was fitted to that one. Until that date you can
+    # still set `true`, with an OpenAI key.
+    enabled: false
     openai_api_key: ${OPENAI_API_KEY}
     openai_model: gpt-4o-mini
 """
 
-# The template header's key requirements, which are wrong for a keyless Azure config: telling a
-# user who chose Azure precisely to avoid keys that they need two of them is the confusion that
-# setup exists to prevent.
+# The template header's key requirement, which is wrong for a keyless Azure config: telling a
+# user who chose Azure precisely to avoid keys that they need one is the confusion that setup
+# exists to prevent.
 _KEYS_NEEDED = (
-    "#   ANTHROPIC_API_KEY   the actionability gate + HyDE's hypothesis writer (Claude Haiku)\n"
-    "#   OPENAI_API_KEY      the fine-scale rescore. A SECOND vendor is structural, not a\n"
-    "#                       preference: the rescore reads token logprobs and only OpenAI\n"
-    "#                       exposes them. Without it, set `finescale.enabled: false`. The\n"
-    "#                       stage's gain was measured on a 22-repository testbed; over all 37\n"
-    '#                       repositories it depends on the judge (README, "Fine-scale rescore").\n'
+    "#   ONE API key         the actionability gate + HyDE's hypothesis writer.\n"
+    "#                       ANTHROPIC_API_KEY for `suggestions.provider: claude` (Claude Haiku,\n"
+    "#                       which every published number used), or OPENAI_API_KEY for\n"
+    "#                       `provider: openai` (gpt-5.6-luna).\n"
 )
 _AZURE_NEEDED = (
     "#   az login            KEYLESS Azure OpenAI (azure_openai below): the gate, HyDE's\n"
@@ -384,7 +389,16 @@ _AZURE_NEEDED = (
     "#                       Entra token, and no API key is used. Your account needs the\n"
     "#                       'Cognitive Services OpenAI User' role on the resource.\n"
     "#                       Not byte-for-byte the measured run: the gate runs on your Azure\n"
-    "#                       deployment, and the rescore is uncalibrated there.\n"
+    "#                       deployment. The rescore is on only if you named a deployment for\n"
+    "#                       it, and it is uncalibrated there.\n"
+)
+
+# The header says the rescore is off, which is wrong once an Azure deployment is named for it.
+_RESCORE_OFF_TITLE = "# RepoRadar -- the measured configuration, with one stage off.\n"
+_AZURE_TITLE = "# RepoRadar -- the measured configuration, moved to Azure OpenAI.\n"
+_RESCORE_OFF = "shuts down on 2027-01-14, so it is OFF here.\n"
+_AZURE_RESCORE_ON = (
+    "shuts down on 2027-01-14. Here it runs\n# on your Azure deployment instead, uncalibrated.\n"
 )
 
 # What Azure accepts as a deployment name. Checked before it is written into YAML, because the
@@ -477,13 +491,13 @@ def _azure_inputs(
 def preferred_provider() -> str:
     """The gate provider to configure, given the credentials this machine actually has.
 
-    OpenAI when neither is present, because the fine-scale rescore is OpenAI-only whatever
-    the gate does -- so one OpenAI key runs the whole pipeline, while claude would need two.
+    Claude whenever its key is here, because every published number used a Claude gate. The
+    OpenAI gate matched it only while the rescore removed the extra papers it admits [NR-63],
+    and the rescore is off. Either key is enough. With neither, openai, because that is the
+    key `rr auth` stores by default.
     """
     from reporadar import credentials
 
-    if credentials.resolve_api_key("openai"):
-        return "openai"
     if credentials.resolve_api_key("claude"):
         return "claude"
     return "openai"
@@ -721,7 +735,14 @@ def setup_repo_action(
             azure["azure_finescale_deployment"],
             azure["tenant"],
         )
-        rewritten = (_CLAUDE_GATE, _OPENAI_FINESCALE, _KEYS_NEEDED, "\nsuggestions:\n")
+        rewritten = (
+            _CLAUDE_GATE,
+            _OPENAI_FINESCALE,
+            _KEYS_NEEDED,
+            _RESCORE_OFF_TITLE,
+            _RESCORE_OFF,
+            "\nsuggestions:\n",
+        )
         if not all(t in body for t in rewritten):
             raise RuntimeError(  # pragma: no cover - template drift guard
                 "the measured template no longer contains the blocks the Azure setup rewrites"
@@ -730,6 +751,9 @@ def setup_repo_action(
         body = body.replace(_CLAUDE_GATE, gate_block, 1)
         body = body.replace(_OPENAI_FINESCALE, finescale_block, 1)
         body = body.replace("\nsuggestions:\n", f"\n{section}suggestions:\n", 1)
+        if azure["azure_finescale_deployment"]:
+            body = body.replace(_RESCORE_OFF_TITLE, _AZURE_TITLE, 1)
+            body = body.replace(_RESCORE_OFF, _AZURE_RESCORE_ON, 1)
 
     config_path.write_text(body, encoding="utf-8")
     (repo_path / ".reporadar").mkdir(parents=True, exist_ok=True)
@@ -841,6 +865,11 @@ def collect_payload(
             "scored": len(result.scores),
             "collected_in": why,
         }
+
+    # The CLI prints these when it loads the config. The server loads it too and prints nothing,
+    # and most configs that still name a retiring model were written by `setup_repo`.
+    for warning in retired_model_warnings(cfg):
+        report.warn(f"  {warning}")
 
     plan = delegate.plan(cfg, repo=repo, config_path=config_path, db=db)
     if plan.warning:
@@ -1089,9 +1118,9 @@ def build_server(
                 top_n=output.top_n,
                 triage_threshold=(triage.min_actionable if triage.enabled else None),
                 rerank=(triage.rerank if triage.enabled else False),
-                finescale_configured=(
-                    triage.finescale.threshold if triage.finescale.enabled else None
-                ),
+                # Whatever the switch says now: a run that was rescored keeps the tiers its
+                # digest showed, and one that was not has no scores to apply the bar to.
+                finescale_configured=triage.finescale.threshold,
             )
 
     @server.tool()

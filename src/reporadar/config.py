@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field, is_dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -320,6 +321,35 @@ class AzureOpenAIConfig:
     tenant: str = ""
 
 
+# The OpenAI gate that has been measured [NR-63]. The two belong together: at its default effort
+# a reasoning model spends the gate's small token cap on reasoning and returns an empty answer.
+OPENAI_GATE_MODEL = "gpt-5.6-luna"
+OPENAI_GATE_EFFORT = "none"
+
+# What OpenAI switches off on one day, from its deprecations page as read on 2026-12-15. Every
+# call to one fails from then on. The whole series is listed, not only the model this project
+# used, because gpt-4.1-mini is the obvious thing to try next and it goes on the same day.
+OPENAI_RETIREMENT_DATE = "2027-01-14"
+RETIRED_OPENAI_MODELS = frozenset(
+    {
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14",
+    }
+)
+
+
+def openai_model_is_gone(model: str) -> bool:
+    """Whether OpenAI has already switched *model* off, as far as this version knows."""
+    return model in RETIRED_OPENAI_MODELS and date.today().isoformat() >= OPENAI_RETIREMENT_DATE
+
+
 @dataclass
 class SuggestionsConfig:
     provider: str = "template"  # "template" | "ollama" | "claude" | "openai" | "azure_openai"
@@ -327,18 +357,17 @@ class SuggestionsConfig:
     ollama_url: str = "http://localhost:11434"
     claude_api_key: str = ""
     claude_model: str = "claude-haiku-4-5"
-    # `openai` exists so one account can run the whole pipeline. The fine-scale rescore is
-    # OpenAI-only — it reads a score distribution and no other vendor exposes logprobs — so
-    # before this, a measured-configuration install needed a key from two vendors for two
-    # calls that ask nearly the same question. Nothing measured depends on which vendor
-    # answers the gate; the benchmark's own judge is a third model either way.
+    # `openai` exists so a user with an OpenAI account needs no second one. Every published
+    # number was measured with the gate on Claude Haiku; this model is the OpenAI gate that was
+    # measured beside it [NR-63].
     openai_api_key: str = ""  # falls back to $OPENAI_API_KEY
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = OPENAI_GATE_MODEL
     # Sent only when non-empty, so a model that does not take the parameter is unaffected.
     # `none` is the faithful counterpart to the measured gate: `_call_claude` sends no thinking
     # budget, so claude-haiku-4-5 answers the rubric without reasoning, and §6's finding is that
     # the gate's problem is precision rather than reasoning depth. A higher effort is a
     # different gate, not a better-configured one, and would need its own measurement.
+    # Left empty beside OPENAI_GATE_MODEL on OpenAI, the loader sets it to `none`.
     openai_reasoning_effort: str = ""
     # For `provider: azure_openai`: the DEPLOYMENT name chosen in Azure, not the model name --
     # Azure sends it as `model`, and a deployment named `gpt-4o` can run any model. The effort
@@ -383,10 +412,11 @@ class HydeConfig:
 class FinescaleConfig:
     """Second-stage rescore that orders the gate's near-binary score-2 band.
 
-    Off by default because it is the one feature that needs a **different vendor**:
-    reading a score distribution requires logprobs, which only the OpenAI API exposes
-    (see reporadar/finescale.py). With it off nothing changes; with it on, papers
-    sitting exactly at `min_actionable` must also clear `threshold` to be a Top Pick.
+    Off by default, and off in `rr init --measured` too. It needs an OpenAI key or an Azure
+    deployment, because reading a score distribution requires logprobs (see
+    reporadar/finescale.py), and the model it was fitted to is shut down on 2027-01-14.
+    With it on, papers sitting exactly at `min_actionable` must also clear `threshold` to
+    be a Top Pick.
     """
 
     enabled: bool = False
@@ -677,6 +707,15 @@ def _dict_to_config(data: dict[str, Any]) -> RepoRadarConfig:
     suggestions = (
         SuggestionsConfig(**data["suggestions"]) if "suggestions" in data else SuggestionsConfig()
     )
+    # `provider: openai` on its own has to reach the gate that was measured, and the model is
+    # only half of it. Only for that model, because another one may refuse `none`. An empty
+    # string counts as unset: at the model's own default effort the gate gets empty answers.
+    if (
+        suggestions.provider == "openai"
+        and suggestions.openai_model == OPENAI_GATE_MODEL
+        and not suggestions.openai_reasoning_effort
+    ):
+        suggestions.openai_reasoning_effort = OPENAI_GATE_EFFORT
     # Mirror the redaction list onto the two config objects that reach a choke point,
     # rather than threading it through every call site. Both LLM features reach the
     # network via `complete(prompt, suggestions_cfg)`, and every text-search source
@@ -830,6 +869,32 @@ def _azure_warnings(cfg: RepoRadarConfig) -> list[str]:
     return out
 
 
+def retired_model_warnings(cfg: RepoRadarConfig) -> list[str]:
+    """A stage still pointed at an OpenAI model that OpenAI switches off, and what to write.
+
+    Mostly for configs written before the templates changed: `rr init --measured` used to turn
+    the rescore on, and it keeps failing on every run until somebody edits the file.
+    """
+    out: list[str] = []
+    gate = cfg.suggestions
+    if gate.provider == "openai" and gate.openai_model in RETIRED_OPENAI_MODELS:
+        out.append(
+            f"suggestions.openai_model is {gate.openai_model!r}, which OpenAI shuts down on "
+            f"{OPENAI_RETIREMENT_DATE}. From then on no gate runs. Set "
+            f"openai_model: {OPENAI_GATE_MODEL} and openai_reasoning_effort: "
+            f'"{OPENAI_GATE_EFFORT}".'
+        )
+    fs = cfg.triage.finescale
+    if fs.enabled and fs.provider != "azure_openai" and fs.openai_model in RETIRED_OPENAI_MODELS:
+        out.append(
+            f"triage.finescale runs on {fs.openai_model!r}, which OpenAI shuts down on "
+            f"{OPENAI_RETIREMENT_DATE}. From then on the rescore is skipped on every run. Set "
+            "triage.finescale.enabled: false. No other model is a drop-in: the stage's threshold "
+            "was fitted to gpt-4o-mini."
+        )
+    return out
+
+
 def validate_config(cfg: RepoRadarConfig) -> list[str]:
     """Return a list of warning messages for suspicious config values."""
     warnings: list[str] = []
@@ -969,6 +1034,7 @@ def validate_config(cfg: RepoRadarConfig) -> list[str]:
             "skipped."
         )
     warnings.extend(_azure_warnings(cfg))
+    warnings.extend(retired_model_warnings(cfg))
     if cfg.triage.top_k < 1:
         warnings.append(f"triage.top_k={cfg.triage.top_k} should be >= 1")
     if cfg.triage.min_actionable not in (1, 2, 3):
@@ -1039,7 +1105,7 @@ output:
 # configuration the benchmark scores at mean net@2 -8.12 -- i.e. actively worse than
 # showing nothing, because the metric charges 2 for each unactionable paper shown.
 # It is net-negative on 19 of the 25 repositories. Measured 2026-08-16 on all 25 at
-# this width; the measured configuration scores +5.12 on the same 25. It is not enabled
+# this width; what `rr init --measured` writes scores +4.20 on the same 25. It is not enabled
 # by default only because each stage needs a credential or a download that a default
 # cannot assume, and a tool that fails on first run without a key is worse.
 #
@@ -1050,15 +1116,18 @@ output:
 
 
 def measured_config_yaml() -> str:
-    """The configuration every headline number in this project was measured under.
+    """The configuration the headline numbers were measured under, with the rescore off.
 
-    Written by ``rr init --measured``. This is not a suggestion assembled from taste: it
-    is the configuration behind **+5.72 mean net@2** on the 25-repository benchmark and
-    behind the judge-dependent margin against Claude Opus 5 over 37 repositories that the
-    README reports. `evals/audit_product_divergence.py` asserts field-by-field that this
-    file still reproduces `BENCHMARK_HEADLINE`. If somebody edits one without the other, that check
-    fails — which is the only way a recommended configuration stays true rather than
-    becoming a stale copy of one.
+    Written by ``rr init --measured``. This is not a suggestion assembled from taste: with
+    the rescore on, it is the configuration behind **+5.72 mean net@2** on the 25-repository
+    benchmark and behind the judge-dependent margin against Claude Opus 5 over 37
+    repositories that the README reports. The rescore is off because its model is retired,
+    and the file says what that costs.
+
+    `evals/audit_product_divergence.py` asserts field-by-field that this file still
+    reproduces `BENCHMARK_HEADLINE`, apart from that one switch. If somebody edits one
+    without the other, that check fails — which is the only way a recommended configuration
+    stays true rather than becoming a stale copy of one.
 
     The default from :func:`default_config_yaml` is the *weak* configuration and is
     labelled as such in the file it writes. Both are shipped rather than one, because the
@@ -1066,32 +1135,37 @@ def measured_config_yaml() -> str:
     the user's call to make knowingly.
     """
     return """\
-# RepoRadar -- the measured configuration.
+# RepoRadar -- the measured configuration, with one stage off.
 #
-# This is the configuration the project's headline numbers were measured under. On the
-# 25-repository benchmark it scores mean net@2 +5.72 (precision 0.892). `rr init` without
-# --measured writes a keyword-only config that the same benchmark scores at -8.12
-# (precision 0.379, net-negative on 19 of 25 repositories). Against an agentic Claude
-# Opus 5 with web search, over 37 repositories, the margin depends on the LLM judge and
-# no interval excludes zero: +0.32 [-1.78, +2.51] under GPT-5.5, -3.41 [-7.00, +0.54]
-# under Claude Sonnet 5. See README, "The measured configuration".
+# The project's headline numbers were measured with these settings and the fine-scale
+# rescore ON: mean net@2 +5.72 on the 25-repository benchmark (precision 0.892). The
+# rescore runs on gpt-4o-mini, which OpenAI shuts down on 2027-01-14, so it is OFF here.
+# The same run without it scores +4.20 (precision 0.799, net-negative on 9 of 25) [NR-73].
+# Over all 37 repositories the cost of leaving it off depends on the LLM judge. Under
+# GPT-5.5 there is no measurable change. Under Claude Sonnet 5 and Gemini 3.8 Flash the
+# score is about 3 net@2 per repository lower [NR-66, NR-69].
+#
+# `rr init` without --measured writes a keyword-only config that the 25-repository
+# benchmark scores at -8.12 (precision 0.379, net-negative on 19 of 25).
+#
+# Against an agentic Claude Opus 5 with web search, over 37 repositories, the margin
+# depends on the judge. With the rescore on no interval excludes zero: +0.32
+# [-1.78, +2.51] under GPT-5.5, -3.41 [-7.00, +0.54] under Claude Sonnet 5. With it off,
+# in a later run, it is +0.30 [-2.03, +2.59] under GPT-5.5 and -7.24 [-11.24, -2.70]
+# under Claude Sonnet 5, which does exclude zero [NR-73]. See README, "The measured
+# configuration".
 #
 # WHAT IT NEEDS
-#   ANTHROPIC_API_KEY   the actionability gate + HyDE's hypothesis writer (Claude Haiku)
-#   OPENAI_API_KEY      the fine-scale rescore. A SECOND vendor is structural, not a
-#                       preference: the rescore reads token logprobs and only OpenAI
-#                       exposes them. Without it, set `finescale.enabled: false`. The
-#                       stage's gain was measured on a 22-repository testbed; over all 37
-#                       repositories it depends on the judge (README, "Fine-scale rescore").
+#   ONE API key         the actionability gate + HyDE's hypothesis writer.
+#                       ANTHROPIC_API_KEY for `suggestions.provider: claude` (Claude Haiku,
+#                       which every published number used), or OPENAI_API_KEY for
+#                       `provider: openai` (gpt-5.6-luna).
 #   uv pip install "reporadar-papers[hyde]"     sentence-transformers + pyarrow
 #   rr sync-index                   one time, ~1.1 GB on disk (432 MB index +
 #                                   ~670 MB model weights). Offline after that.
 #
 # WHAT IT COSTS PER `rr update`, PER REPOSITORY
 #   gate         ~$0.05   Haiku over `triage.top_k` papers (measured $0.050 at 50)
-#   rescore      <$0.01   gpt-4o-mini, one call per paper in the threshold band only.
-#                         OpenAI shuts gpt-4o-mini down on 2027-01-14. After that every
-#                         rescore call fails and the stage is skipped with a warning.
 #   HyDE        <$0.01   4 Haiku hypotheses per run; the index search itself is free
 #   ------------------------------------------------------------------------------
 #   total        ~$0.05, measured (evals/cost_measured.json), against ~$9.50/repo at
@@ -1099,6 +1173,7 @@ def measured_config_yaml() -> str:
 #
 # Every value below that carries a measurement cites it. Fields with no citation were
 # measured at the value shown but not varied, which is a weaker claim and marked as such.
+# Unless it says otherwise, each was measured with the rescore on.
 
 repo_path: .
 
@@ -1141,10 +1216,10 @@ ranking:
   # without it the weight is inert and you get the 0.0 configuration, which measured
   # roughly a point per repository worse. `.[hyde]` already pulls it in.
   w_embedding: 1.5
-  # BM25 + reciprocal-rank fusion over the heuristic ranking. Present in every headline.
-  # Worth keeping ONLY with the gate below: on its own it measured better nDCG and a
-  # LOWER headline (NR-11), and the cost was recovered only once the rescore ordered
-  # what the gate admits.
+  # BM25 + reciprocal-rank fusion over the heuristic ranking. Kept because every headline
+  # ran with it, not because it is shown to help. With the gate and no rescore it measured
+  # better nDCG and a slightly LOWER score on four repositories (NR-11). With the rescore
+  # its effect on 25 was +0.00 [-1.00, +0.96], unresolved (NR-35).
   hybrid: true
   # Papers whose arXiv category is absent from the pool are omitted from the category
   # component rather than imputed. Measured +0.00 either way (NR-33); kept because it is
@@ -1173,11 +1248,14 @@ triage:
   min_actionable: 2
   rerank: true
   finescale:
-    enabled: true
+    # OFF, although the measured run had it on. The rescore reads gpt-4o-mini's token
+    # probabilities, and OpenAI shuts that model down on 2027-01-14. No other model is a
+    # drop-in, because the threshold below was fitted to that one. Until that date you can
+    # still set `true`, with an OpenAI key.
+    enabled: false
     openai_api_key: ${OPENAI_API_KEY}
     openai_model: gpt-4o-mini
-    # 60, matching the eval harness rather than the 30-second product default, so that
-    # this file reproduces the measured run exactly and the audit needs no exemption.
+    # 60, matching the eval harness rather than the 30-second product default.
     timeout: 60
     # DERIVED, not tuned: net@2 values a shown paper at 3p-2, so showing pays exactly
     # above p = 2/3. Moving this moves the metric's own breakeven, not a preference.

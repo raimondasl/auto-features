@@ -315,7 +315,8 @@ def _openai_target(cfg: Any, provider: str) -> _Target:
 def _model_for(cfg: Any, target: _Target, section: str) -> str:
     """The `model` field: a deployment name on Azure, a model name on OpenAI."""
     if not target.azure_host:
-        return str(getattr(cfg, "openai_model", "gpt-4o-mini"))
+        # No fallback name here: a second copy of the default outlives the model it names.
+        return str(cfg.openai_model)
     deployment = str(getattr(cfg, "azure_deployment", "") or "").strip()
     if not deployment:
         raise LLMUnavailable(

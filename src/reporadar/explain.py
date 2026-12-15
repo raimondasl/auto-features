@@ -29,6 +29,7 @@ from typing import Any
 
 from reporadar.config import RepoRadarConfig
 from reporadar.digest import categorize_papers, digest_window
+from reporadar.finescale import threshold_for_run
 from reporadar.paper_id import dedup_id
 from reporadar.provenance import describe
 
@@ -170,11 +171,16 @@ def explain_paper(
         ex.steps.append(Step("gate", verdict, f"score {llm}/3 (needs ≥{threshold}){suffix}"))
 
     # ── 4. the fine-scale rescore ───────────────────────────────────────────────────
-    fs_on = cfg.triage.finescale.enabled
+    # From the run's own scores, as the digest reads it, and not from the config. The two differ
+    # whenever the stage was skipped (its model is shut down on 2027-01-14) or the switch was
+    # changed after the run, and then this described a tier the digest had not used.
+    # With the gate off there is no band, so the bar applies to nothing.
+    bar = threshold_for_run(list(scored), cfg.triage.finescale.threshold) if triage_on else None
+    fs_on = bar is not None
     fs_p = match.get("finescale_p")
     at_band = llm is not None and llm == threshold
-    if not fs_on:
-        ex.steps.append(Step("finescale", "skip", "triage.finescale.enabled is false"))
+    if bar is None:
+        ex.steps.append(Step("finescale", "skip", "the rescore did not run"))
     elif not at_band:
         ex.steps.append(Step("finescale", "skip", f"only the score-{threshold} band is rescored"))
     elif fs_p is None:
@@ -184,7 +190,6 @@ def explain_paper(
             )
         )
     else:
-        bar = cfg.triage.finescale.threshold
         ok = fs_p >= bar
         ex.steps.append(
             Step(
@@ -216,7 +221,7 @@ def explain_paper(
         top_n=top_n,
         triage_threshold=tri,
         rerank=cfg.triage.rerank,
-        finescale_threshold=cfg.triage.finescale.threshold if fs_on else None,
+        finescale_threshold=bar,
         cited_ids=cited_ids,
     )
     tier = (

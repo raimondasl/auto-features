@@ -271,7 +271,8 @@ class TestInitCommand:
         result = CliRunner().invoke(cli, ["init", "--path", str(tmp_path)])
         # The measured pair, not the July four-case figure this used to quote (C-17).
         assert "-8.12" in result.output
-        assert "+5.72" in result.output
+        # What `--measured` writes today, not the +5.72 that needed the retired rescore [NR-73].
+        assert "+4.20" in result.output
         assert "rr init --measured" in result.output
 
     def test_measured_writes_the_measured_config_and_its_prerequisites(
@@ -283,23 +284,38 @@ class TestInitCommand:
         assert result.exit_code == 0
         data = yaml.safe_load((tmp_path / ".reporadar.yml").read_text(encoding="utf-8"))
         assert data["triage"]["enabled"] is True
-        assert data["triage"]["finescale"]["enabled"] is True
+        # Its model is switched off on 2027-01-14, so a new setup must not depend on it.
+        assert data["triage"]["finescale"]["enabled"] is False
         assert data["hyde"]["enabled"] is True
         assert data["ranking"]["hybrid"] is True
         assert data["suggestions"]["provider"] == "claude"
-        # Telling somebody to enable four paid stages without naming the bill is worse
+        # Telling somebody to enable paid stages without naming the bill is worse
         # than not telling them at all.
-        for needed in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "rr sync-index", "$0.05"):
+        for needed in ("ANTHROPIC_API_KEY", "OpenAI key", "rr sync-index", "$0.05"):
             assert needed in result.output, f"init --measured never mentions {needed}"
+        assert "rescore stage off" in result.output
 
-    def test_the_measured_config_loads_and_enables_every_stage(self, tmp_path: Path) -> None:
+    def test_measured_over_an_existing_config_does_not_describe_a_file_it_did_not_write(
+        self, tmp_path: Path
+    ) -> None:
+        """An older config has the rescore on, and re-running this is an obvious thing to try."""
+        config = tmp_path / ".reporadar.yml"
+        config.write_text("repo_path: .\n", encoding="utf-8")
+        result = CliRunner().invoke(cli, ["init", "--path", str(tmp_path), "--measured"])
+        assert "Config already exists" in result.output and "left as it is" in result.output
+        assert "rescore stage off" not in result.output
+        assert config.read_text(encoding="utf-8") == "repo_path: .\n"
+
+    def test_the_measured_config_loads_with_every_stage_but_the_rescore(
+        self, tmp_path: Path
+    ) -> None:
         """A recommended config that does not round-trip through the real loader is a
         suggestion nobody has run."""
         from reporadar.config import load_config
 
         CliRunner().invoke(cli, ["init", "--path", str(tmp_path), "--measured"])
         cfg = load_config(tmp_path / ".reporadar.yml")
-        assert cfg.triage.enabled and cfg.triage.finescale.enabled
+        assert cfg.triage.enabled and not cfg.triage.finescale.enabled
         assert cfg.hyde.enabled and cfg.ranking.hybrid
         assert cfg.suggestions.provider == "claude"
         assert cfg.output.top_n == 15
@@ -2147,6 +2163,71 @@ class TestDoctorNamesWhatEachGapCosts:
         ):
             r = CliRunner().invoke(cli, ["doctor", "--config", str(cfg)])
         assert r.exit_code == 1 and "cs.LG/cs.CL default" in r.output
+
+
+class TestAConfigThatStillRunsOnAModelBeingSwitchedOff:
+    """What earlier releases wrote: the rescore on, with gpt-4o-mini. OpenAI switches that model
+    off on 2027-01-14, so every command that loads such a config now has something to say."""
+
+    @staticmethod
+    def _old_config(tmp_path: Path, gate: str = "provider: claude") -> Path:
+        _seed_db(tmp_path)
+        path = tmp_path / ".reporadar.yml"
+        path.write_text(
+            f"repo_path: {tmp_path.as_posix()}\n"
+            f"suggestions: {{{gate}}}\n"
+            "triage: {enabled: true, finescale: {enabled: true, openai_model: gpt-4o-mini}}\n",
+            encoding="utf-8",
+        )
+        return path
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            ["search", "retrieval", "--format", "json"],
+            ["why", "2401.00001", "--json"],
+            ["eval", "--format", "json"],
+            ["audit", "--json"],
+        ],
+    )
+    def test_the_warning_stays_out_of_json(self, tmp_path: Path, command: list[str]) -> None:
+        """Printed above the document it makes the document unparseable, from the day of the
+        upgrade and not from the day of the shutdown."""
+        config = self._old_config(tmp_path)
+        with PaperStore(tmp_path / ".reporadar" / "papers.db") as store:
+            store.save_rating("2401.00001v1", 5)
+            store.save_rating("2401.00002v1", 1)
+        result = CliRunner().invoke(cli, [*command, "--config", str(config)])
+        assert "2027-01-14" in result.stderr
+        json.loads(result.stdout)
+
+    def _doctor(self, config: Path, monkeypatch: pytest.MonkeyPatch, today: str):  # noqa: ANN202
+        import datetime as dt
+
+        from reporadar import config as config_module
+
+        class _Day(dt.date):
+            @classmethod
+            def today(cls) -> dt.date:
+                return dt.date.fromisoformat(today)
+
+        monkeypatch.setattr(config_module, "date", _Day)
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-aaaaaaaaaa")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        return CliRunner().invoke(cli, ["doctor", "--config", str(config)])
+
+    def test_doctor_passes_the_day_before_and_fails_from_the_day(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A key is present either way, so checking the key alone certifies a stage that cannot
+        run. Failing early would break a CI step over something that still works."""
+        config = self._old_config(tmp_path, "provider: openai, openai_model: gpt-4o-mini")
+        before = self._doctor(config, monkeypatch, "2027-01-13").output
+        assert "has shut this model down" not in before and "shuts down on 2027-01-14" in before
+        after = self._doctor(config, monkeypatch, "2027-01-14")
+        assert after.exit_code == 1
+        assert after.output.count("has shut this model down") == 2, "the gate and the rescore"
+        assert "openai_model: gpt-5.6-luna" in after.output
 
 
 def test_version_option_names_the_distribution_not_the_import_package() -> None:

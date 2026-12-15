@@ -666,7 +666,7 @@ class TestTheFineScaleRequestAdaptsToo:
         from reporadar.llm_client import top_logprobs
 
         with patch("urllib.request.urlopen", return_value=self._logprobs()) as m:
-            top_logprobs("p", SimpleNamespace(openai_api_key="k", timeout=5))
+            top_logprobs("p", SimpleNamespace(openai_api_key="k", openai_model="m", timeout=5))
         assert m.call_args[0][0].full_url == "https://api.openai.com/v1/chat/completions"
 
 
@@ -805,14 +805,17 @@ class TestAStageStopsOnAFailureEveryPaperWouldRepeat:
     def test_the_fine_scale_warning_names_what_to_check_for_its_provider(self) -> None:
         from reporadar.pipeline import _finescale_hint
 
-        def cfg(provider: str) -> SimpleNamespace:
-            return SimpleNamespace(
-                triage=SimpleNamespace(finescale=SimpleNamespace(provider=provider))
-            )
+        def cfg(provider: str, model: str = "some-other-model") -> SimpleNamespace:
+            finescale = SimpleNamespace(provider=provider, openai_model=model)
+            return SimpleNamespace(triage=SimpleNamespace(finescale=finescale))
 
         assert "az login" in _finescale_hint(cfg("azure_openai"))
         assert "OPENAI_API_KEY" not in _finescale_hint(cfg("azure_openai"))
-        assert "OPENAI_API_KEY" in _finescale_hint(cfg("openai"))
+        assert _finescale_hint(cfg("openai")) == "check OPENAI_API_KEY"
+        # After the shutdown the key is fine and the model is not. The hint has to say so.
+        retired = _finescale_hint(cfg("openai", "gpt-4o-mini"))
+        assert "2027-01-14" in retired and "enabled: false" in retired
+        assert "shuts" not in _finescale_hint(cfg("azure_openai", "gpt-4o-mini"))
 
 
 class TestReviewFindingsOnTheTransport:

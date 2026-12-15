@@ -35,7 +35,7 @@ from reporadar.collector import (
     collect_papers,
     to_plain_keywords,
 )
-from reporadar.config import LLM_PROVIDERS
+from reporadar.config import LLM_PROVIDERS, OPENAI_RETIREMENT_DATE, RETIRED_OPENAI_MODELS
 from reporadar.llm_client import LLMError, LLMUnavailable
 from reporadar.paper_id import dedup_id as _dedup_id
 from reporadar.profiler import profile_repo
@@ -768,6 +768,13 @@ def _finescale_hint(cfg: Any) -> str:
             "check `az login`, the Cognitive Services OpenAI User role, and that "
             "triage.finescale.azure_deployment returns logprobs"
         )
+    if cfg.triage.finescale.openai_model in RETIRED_OPENAI_MODELS:
+        # The likely cause once the date has passed, and "check OPENAI_API_KEY" would send a
+        # user with a working key to fix the wrong thing.
+        return (
+            f"OpenAI shuts {cfg.triage.finescale.openai_model} down on {OPENAI_RETIREMENT_DATE}; "
+            "after that, set triage.finescale.enabled: false. Before it, check OPENAI_API_KEY"
+        )
     return "check OPENAI_API_KEY"
 
 
@@ -919,7 +926,7 @@ def _triage(
             # A warning, not an info. The line five lines above already reasons this way
             # about a PARTIAL fine-scale failure -- "a broken key must not read as nothing
             # good" -- and the gate failing outright is the same argument at full strength:
-            # it is the difference between the configuration measured at +5.72 net@2 and
+            # it is the difference between the configuration measured at +4.20 net@2 and
             # the ungated one measured at -11. Callers that separate warnings from progress
             # (the MCP server does) could not see this at all while it was an info.
             report.warn(f"  Triage failed, so NO gate ran: {exc}")
@@ -929,8 +936,7 @@ def _triage(
         #
         # Read the provider rather than assume 'template'. It was hardcoded, which told an
         # `openai` user their config said something it did not and sent them to a provider
-        # they had deliberately not chosen -- the plugin recommends openai precisely
-        # because it is the one key that runs the whole pipeline.
+        # they had deliberately not chosen.
         report.warn(
             f"  Triage is enabled but `suggestions.provider` is {cfg.suggestions.provider!r}, so NO"
         )
@@ -938,10 +944,10 @@ def _triage(
         report.warn("  Enabling the gate takes BOTH fields.")
     else:
         # Said once per run, because this is the difference between the configuration
-        # the benchmark scores at -8.12 and the one it scores at +5.72, and a user who
+        # the benchmark scores at -8.12 and the one it scores at +4.20, and a user who
         # never opens the config file would otherwise never learn which one they have.
         report.info(
             "  Ranking by keyword overlap only (no actionability gate). "
-            "`rr init --measured` writes the configuration behind the published "
-            "+5.72; this one measures -8.12 (precision 0.379 against 0.892)."
+            "`rr init --measured` writes one that the 25-repository benchmark scores at "
+            "+4.20; this one measures -8.12 (precision 0.379 against 0.799)."
         )

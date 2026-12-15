@@ -553,7 +553,7 @@ class TestShippedDefaultsMatchTheMeasuredConfiguration:
 
     def test_the_default_template_says_how_weak_it_is_and_where_to_go(self) -> None:
         """The shipped default enables neither the gate, the rescore, nor HyDE — each for a
-        good reason (a credential, a second vendor, 1.1 GB of index). A template that says
+        good reason (a credential, a retired model, 1.1 GB of index). A template that says
         nothing about them hands a new user the ungated digest with no hint that the rest
         exists, which is how the product came to differ from every number published about it.
 
@@ -562,11 +562,11 @@ class TestShippedDefaultsMatchTheMeasuredConfiguration:
         and would drift from the first — the defect this project keeps finding.
         """
         text = default_config_yaml()
-        # Both halves of the measured pair, from the 2026-08-16 run of each configuration
-        # on all 25 cases at width 15. This asserted "-11" and "+5.42" until C-17: the
-        # first had been measured on four repositories in July and the second is the
-        # 24-case vs-baseline figure, so the pair was not comparable in either direction.
-        assert "-8.12" in text and "+5.12" in text
+        # Both halves are 25 cases at width 15. This asserted "-11" and "+5.42" until C-17:
+        # the first had been measured on four repositories in July and the second is the
+        # 24-case vs-baseline figure, so the pair was not comparable in either direction. The
+        # second half is what `rr init --measured` writes, with the rescore off [NR-73].
+        assert "-8.12" in text and "+4.20" in text
         assert "rr init --measured" in text
 
     def test_the_measured_template_names_every_stage_it_turns_on(self) -> None:
@@ -594,3 +594,108 @@ class TestShippedDefaultsMatchTheMeasuredConfiguration:
         for needed in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "rr sync-index", "1.1 GB"):
             assert needed in text, f"the measured config never mentions {needed}"
         assert "$0.05" in text
+
+
+class TestTheOpenAIGateDefault:
+    """`provider: openai` with nothing else has to reach the gate that was measured [NR-63].
+
+    It used to reach gpt-4o-mini, which OpenAI switches off on 2027-01-14. The model is half of
+    it: at its own default effort gpt-5.6-luna spends the gate's 200-token cap on reasoning."""
+
+    @staticmethod
+    def _load(tmp_path: Path, suggestions: str) -> RepoRadarConfig:
+        path = tmp_path / ".reporadar.yml"
+        path.write_text(f"repo_path: .\nsuggestions:\n{suggestions}", encoding="utf-8")
+        return load_config(path)
+
+    def test_provider_alone_gets_the_measured_model_and_effort(self, tmp_path: Path) -> None:
+        got = self._load(tmp_path, "  provider: openai\n").suggestions
+        assert (got.openai_model, got.openai_reasoning_effort) == ("gpt-5.6-luna", "none")
+
+    def test_the_pair_is_what_the_plugin_writes(self) -> None:
+        """One measured gate, spelled in two modules."""
+        import yaml
+
+        from reporadar.config import OPENAI_GATE_EFFORT, OPENAI_GATE_MODEL
+        from reporadar.mcp_server import _OPENAI_GATE
+
+        block = yaml.safe_load(_OPENAI_GATE)
+        assert block["openai_model"] == OPENAI_GATE_MODEL
+        assert block["openai_reasoning_effort"] == OPENAI_GATE_EFFORT
+
+    def test_an_effort_in_the_file_wins_and_an_empty_one_is_not_one(self, tmp_path: Path) -> None:
+        """`""` was harmless beside gpt-4o-mini. Beside this model it means empty answers."""
+        low = self._load(tmp_path, "  provider: openai\n  openai_reasoning_effort: low\n")
+        assert low.suggestions.openai_reasoning_effort == "low"
+        empty = self._load(tmp_path, '  provider: openai\n  openai_reasoning_effort: ""\n')
+        assert empty.suggestions.openai_reasoning_effort == "none"
+
+    @pytest.mark.parametrize(
+        "suggestions",
+        [
+            # Another model may refuse `none` outright, which fails every paper.
+            "  provider: openai\n  openai_model: gpt-5-mini\n",
+            # An Azure deployment's name says nothing reliable about its model.
+            "  provider: azure_openai\n  azure_deployment: gate\n",
+            "  provider: claude\n",
+        ],
+    )
+    def test_no_other_setup_is_sent_an_effort_it_did_not_ask_for(
+        self, tmp_path: Path, suggestions: str
+    ) -> None:
+        assert self._load(tmp_path, suggestions).suggestions.openai_reasoning_effort == ""
+
+    def test_a_config_without_the_section_still_loads(self, tmp_path: Path) -> None:
+        path = tmp_path / ".reporadar.yml"
+        path.write_text("repo_path: .\n", encoding="utf-8")
+        assert load_config(path).suggestions.provider == "template"
+
+
+class TestAModelOpenAISwitchesOffIsNamedBeforeAnyCall:
+    """A config written by an earlier `rr init --measured` enables the rescore on gpt-4o-mini.
+    After 2027-01-14 that fails on every run, and the key it would be blamed on is fine."""
+
+    @staticmethod
+    def _warnings(tmp_path: Path, text: str) -> list[str]:
+        path = tmp_path / ".reporadar.yml"
+        path.write_text("repo_path: .\n" + text, encoding="utf-8")
+        return [w for w in validate_config(load_config(path)) if "shuts down" in w]
+
+    def test_the_rescore_an_older_template_turned_on(self, tmp_path: Path) -> None:
+        got = self._warnings(
+            tmp_path,
+            "suggestions: {provider: claude}\n"
+            "triage: {enabled: true, finescale: {enabled: true, openai_model: gpt-4o-mini}}\n",
+        )
+        assert len(got) == 1
+        assert "2027-01-14" in got[0] and "triage.finescale.enabled: false" in got[0]
+
+    @pytest.mark.parametrize("model", ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"])
+    def test_a_gate_on_any_model_that_goes_that_day(self, tmp_path: Path, model: str) -> None:
+        got = self._warnings(
+            tmp_path, f"suggestions: {{provider: openai, openai_model: {model}}}\n"
+        )
+        assert len(got) == 1
+        assert "gpt-5.6-luna" in got[0] and 'openai_reasoning_effort: "none"' in got[0]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            "suggestions: {provider: openai}\n",
+            # Written down but not in use, so nothing will fail.
+            "suggestions: {provider: claude, openai_model: gpt-4o-mini}\n",
+            "triage: {finescale: {enabled: false, openai_model: gpt-4o-mini}}\n",
+            # Azure keeps its own dates, and `openai_model` is not what runs there.
+            "suggestions: {provider: azure_openai, azure_deployment: d}\n"
+            "triage: {finescale: {enabled: true, azure_deployment: f}}\n",
+        ],
+    )
+    def test_a_setup_that_will_not_fail_is_not_warned(self, tmp_path: Path, text: str) -> None:
+        assert self._warnings(tmp_path, text) == []
+
+    def test_neither_template_is_warned_about_itself(self, tmp_path: Path) -> None:
+        for text in (default_config_yaml(), measured_config_yaml()):
+            path = tmp_path / ".reporadar.yml"
+            path.write_text(text, encoding="utf-8")
+            assert [w for w in validate_config(load_config(path)) if "shuts down" in w] == []

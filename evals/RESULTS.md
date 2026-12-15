@@ -1171,6 +1171,52 @@ coverage number for that table on non-Python repositories first.
 > a term class extracted as empty everywhere, rather than a comment saying to be careful —
 > and `tests/test_eval_relation_probe.py` fires it in both directions.
 
+### Without the rescore, the headline run scores +4.20 instead of +5.72. **[NR-73]**
+
+Post hoc and descriptive, $0, 2026-12-15. OpenAI shuts down gpt-4o-mini, the rescore's model, on
+2027-01-14, so `rr init --measured` now writes the stage off. The published +5.72 was measured with
+it on, and the README needs a number for what it tells people to run. Script `evals/rescore_off.py`,
+artifact `evals/rescore_off.json`, pinned by `tests/test_rescore_off.py`.
+
+Nothing was rerun. The rescore acts after the digest is cut to 15 papers, so switching it off brings
+in no new paper. The score-2 papers it held back are shown instead, and all of them were already
+judged. Both runs are gated by claude-haiku-4-5 and labelled by GPT-5.5. For the second, Claude
+Sonnet 5 also has a stored verdict on every paper shown.
+
+| run and judge | rescore | net@2 | useful / shown | precision | negative in | minus Opus 5 |
+|---|---|---|---|---|---|---|
+| 25 repositories, the run behind +5.72, GPT-5.5 | on | +5.72 | 189 / 212 | 0.892 | 0 | |
+| | off | +4.20 | 211 / 264 | 0.799 | 9 | |
+| all 37, band H's run, GPT-5.5 | on | +5.38 | 269 / 304 | 0.885 | 2 | +0.19 [-1.89, +2.32] |
+| | off | +5.49 | 337 / 404 | 0.834 | 5 | +0.30 [-2.03, +2.59] |
+| all 37, the same run, Claude Sonnet 5 | on | -2.49 | 172 / 304 | 0.566 | 23 | -3.86 [-7.46, +0.14] |
+| | off | -5.86 | 197 / 404 | 0.488 | 26 | -7.24 [-11.24, -2.70] |
+
+On minus off is +1.52 [+0.56, +2.60] in the first run. In the second it is -0.11 [-1.05, +0.84]
+under GPT-5.5 and +3.38 [+2.08, +4.73] under Sonnet. Intervals are a bootstrap over repositories,
+4,000 draws. Opus 5's scores are NR-52's. Band H's run is not the run NR-52 compared, which is why
+the rescore-on margins are not exactly NR-52's +0.32 and -3.41. NR-66 gives -0.03 and +3.22 for the
+stage on this band, because it uses a second scoring of it that admits 231 papers against this run's
+228.
+
+Two things a reader should take from this.
+
+- Without the rescore, the configuration is behind Claude Opus 5 under Claude Sonnet 5, and the
+  interval excludes zero. With it on, no judge's interval did.
+- The 1.52 is at the top of what stored runs give. Eleven runs at these settings (window 15, gate
+  depth 50, fusion on, `w_embedding` 1.5, a few with one more experimental flag) cover the same 25
+  repositories. The five from 15 to 17 August put the stage between +0.96 and +1.52 under GPT-5.5,
+  and every interval excludes zero. The six from 27 August to 8 September put it between +0.04 and
+  +0.68, and no interval does. The cause was not looked for.
+
+Gemini 3.8 Flash judged too few of these papers to be read here. On the August band it put the stage
+at +3.35 per repository over showing everything [NR-69].
+
+NR-63's finding that a gpt-5.6-luna gate matches the Haiku gate was measured with the rescore on,
+and that entry says the rescore absorbs the difference. With it off, NR-63's own table gives the
+Luna gate -0.78 [-2.09, +0.52] under GPT-5.5. The setup code now prefers the Haiku gate when both
+keys are present.
+
 ### Held out and judged by no LLM, the rescore does not rank later adoptions above the system's own candidates. **[NR-72]**
 
 Pre-registered (S1, `evals/PREREG-s1-same-pool-adoption.md`, bound at the merge commit 2c17298),

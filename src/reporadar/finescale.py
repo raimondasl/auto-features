@@ -17,8 +17,12 @@ net@2 from +1.91 to +2.91 — rescuing every net-negative repo while costing one
 each on two net-positive ones. Full write-up and the four rejected alternatives:
 evals/RESULTS.md, "Ranking the score-2 band".
 
-Two consequences worth stating plainly:
+Three consequences worth stating plainly:
 
+* **Its model is retired, so `rr init --measured` writes it off.** OpenAI shuts gpt-4o-mini
+  down on 2027-01-14, and the map below was fitted to that model. Pointing the stage at
+  another one needs a refit, and a refit copies the level of whichever judge labels it: over
+  all 37 repositories what the stage is worth depends on the judge [NR-66].
 * **This path is OpenAI-only.** Reading a token distribution needs logprobs, which the
   Anthropic API does not expose. It is therefore opt-in (``triage.finescale.enabled``)
   and needs ``OPENAI_API_KEY``; with it off, RepoRadar behaves exactly as before.

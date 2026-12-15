@@ -272,12 +272,13 @@ class TestTheConfigSurfacesAreBothRead:
 
 
 class TestTheRecommendedConfigIsTheMeasuredOne:
-    """`rr init --measured` tells a user this configuration reaches +5.42. That is a claim
+    """`rr init --measured` tells a user which measured run it comes from. That is a claim
     about a specific run, and claims decay the way code does — `arxiv.lookback_days`
     shipped at 14 days for a month while every headline ran all-time. So it is checked
-    against `BENCHMARK_HEADLINE` field by field, with **no exemption mechanism**: unlike
-    the default template, which may differ for declared reasons, this file's whole purpose
-    is to reproduce the measured run, so any difference is a documentation defect.
+    against `BENCHMARK_HEADLINE` field by field: unlike the default template, which may
+    differ for declared reasons, this file's whole purpose is to reproduce the measured run,
+    so a difference is a documentation defect. One stage cannot be reproduced any more,
+    because its model is switched off, and that one field is pinned to `False` instead.
     """
 
     def test_the_preset_reproduces_every_measured_field(self) -> None:
@@ -285,6 +286,24 @@ class TestTheRecommendedConfigIsTheMeasuredOne:
         assert drift == [], "rr init --measured no longer matches the benchmark: " + ", ".join(
             f"{d.name} (preset={d.product}, measured={d.benchmark})" for d in drift
         )
+
+    def test_the_retired_stage_is_the_only_field_allowed_to_differ(self) -> None:
+        """A second entry here would be a recommendation drifting from its measurement with
+        permission. Adding one has to mean changing this test."""
+        import audit_product_divergence as audit
+
+        assert audit.PRESET_RETIRED == {"triage.finescale.enabled": False}
+        assert BENCHMARK_HEADLINE["triage.finescale.enabled"] is True, "the runs had it on"
+
+    def test_turning_the_retired_stage_back_on_is_drift(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Pinned, not ignored: matching the old measured value fails too."""
+        import audit_product_divergence as audit
+
+        back_on = {**audit.measured_preset(), "triage.finescale.enabled": True}
+        monkeypatch.setattr(audit, "measured_preset", lambda: back_on)
+        assert [d.name for d in audit.preset_divergences()] == ["triage.finescale.enabled"]
 
     def test_the_preset_check_has_no_exemption_mechanism(self) -> None:
         """DECLARED must not silence preset drift. If it could, the recommendation could
@@ -321,7 +340,7 @@ class TestTheStagesTheProductShipsWithout:
     """Every stage the paper credits is off in the shipped default, and each is declared.
 
     This is not a bug to fix in the audit — the gate needs a key, the rescore needs a
-    second vendor's key, HyDE needs 1.1 GB — but an undeclared version of it is how a
+    model OpenAI is shutting down, HyDE needs 1.1 GB — but an undeclared version of it is how a
     product ends up measured in a configuration nobody runs.
     """
 

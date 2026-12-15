@@ -13,9 +13,11 @@ repeated here — it lives in:
 
 ## Where the system stands (2026-08-25)
 
-The measured configuration (`rr init --measured`) ships HyDE dense discovery, hybrid
-fusion, the Haiku actionability gate, and the fine-scale logprob rescore. Published
-headline: **mean net@2 +5.72** on the 25-repo benchmark against the agentic baseline's
+**Changed 2026-12-15: the rescore is off.** `rr init --measured` ships HyDE dense discovery,
+hybrid fusion and the Haiku actionability gate. The fine-scale logprob rescore was part of every
+published number and is now written off, because OpenAI shuts its model down on 2027-01-14 (item
+18). The figures in this section were measured with it on. The headline run without it scores
+**+4.20** [NR-73]. Published headline: **mean net@2 +5.72** on the 25-repo benchmark against the agentic baseline's
 +1.56 (paired +4.16, sign p = 0.0004), precision 0.892 — the comparator is understated
 by 0.28/case and corrects to **+1.84 / paired +3.88**, CI [+2.24, +5.60], p = 0.0007
 (C-25; `evals/restate_c25.py`); independent draws of the same
@@ -78,7 +80,8 @@ neither separated, with a monotone mechanism; core 25 outstanding), then item 11
 and item 15 (the plugin's setup wall, which gates whether item 11's bet pays at all), then
 item 7 (product work). Item 16 (collection that works where progress never reaches the user) is
 planned but queued behind all of these. Item 17 (keyless Azure OpenAI via Entra ID) has its first
-pass implemented; its open cost is re-measuring the fine-scale rescore on an Azure model. Items 1-4 are answered or built; 6, 9, 10, 12 and 13 closed
+pass implemented; its open cost is re-measuring the fine-scale rescore on an Azure model. Item 18
+records why the rescore is off in new setups. Items 1-4 are answered or built; 6, 9, 10, 12 and 13 closed
 negative; item 5's remainder is conditional on a proposal that has not appeared.
 
 **Read NR-52 before spending anything on the net@2 ladder.** `evals/RESEARCH-net2-directions.md`
@@ -1505,6 +1508,33 @@ cannot be called from 12; core 25 is where A and B are furthest apart on their o
 (+6.16 vs +4.20), so it is the half that decides. Whether it is worth two more arms is a
 budget question, not an evidence one -- the mechanism above is already legible and
 monotone.
+
+### 18. The rescore's model is retired: stage off in new setups, no replacement planned [2026-12-15]
+
+OpenAI shuts down gpt-4o-mini on 2027-01-14, with gpt-4o, gpt-4.1 and gpt-4.1-mini. New setups
+write `triage.finescale.enabled: false`. `provider: openai` without a model now means gpt-5.6-luna
+at effort `none`, the OpenAI gate NR-63 measured. A config that still runs a stage on one of the four
+models gets a warning that says what to change. The stage's code stays, for Azure deployments and for
+anyone who refits it.
+
+None of this reaches users until a release, and it has to be out before 2027-01-14. The plugin's
+README and skill describe the pinned server, so they change in the release and not here. They still
+say that a gpt-5.6-luna gate is a wash, which holds only with the rescore on [NR-63].
+
+**What it costs.** Two to three more papers shown per repository. On the headline run the score
+falls from +5.72 to +4.20. Later runs on the same 25 repositories, and one over all 37, show no
+measurable change under GPT-5.5. Under Claude Sonnet 5 the score falls by about 3, and the setup is then clearly behind
+Claude Opus 5, -7.24 [-11.24, -2.70]. Gemini 3.8 Flash also puts the fall at about 3 [NR-66, NR-69,
+NR-73].
+
+**Why no other model is being fitted.** Current OpenAI models are reported to return token
+probabilities only at effort `none`, and at most 5 alternatives. Scoring the labelled bands again
+would cost under $1, so price is not the reason. The reason is that a new map would copy the judge
+it is fitted to. On the August band a map fitted to GPT-5.5's labels admits 309 of 324 papers, and
+one fitted to Sonnet's admits 8 (`evals/judge_refit.json`, descriptive, because its registered
+reproduction check failed [NR-59]). Choosing between them is choosing a judge. Two scorers' orderings can be compared under a judge, as
+NR-65 did, but that does not settle where to put the threshold. The one test with no LLM judge in
+the label was a null for the stage [NR-72].
 
 ### 8. Held — real gaps with no affordable next step
 
