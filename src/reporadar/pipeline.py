@@ -35,7 +35,12 @@ from reporadar.collector import (
     collect_papers,
     to_plain_keywords,
 )
-from reporadar.config import LLM_PROVIDERS, OPENAI_RETIREMENT_DATE, RETIRED_OPENAI_MODELS
+from reporadar.config import (
+    LLM_PROVIDERS,
+    OPENAI_RETIREMENT_DATE,
+    RETIRED_OPENAI_MODELS,
+    openai_model_is_gone,
+)
 from reporadar.llm_client import LLMError, LLMUnavailable
 from reporadar.paper_id import dedup_id as _dedup_id
 from reporadar.profiler import profile_repo
@@ -761,6 +766,11 @@ def _integrity(
     return withdrawn
 
 
+def _finescale_model_is_gone(fs: Any) -> bool:
+    """Whether OpenAI has shut down the rescore's model. Azure ignores the name it reads."""
+    return fs.provider != "azure_openai" and openai_model_is_gone(fs.openai_model)
+
+
 def _finescale_hint(cfg: Any) -> str:
     """Where to look when the fine-scale rescore mostly failed, for the provider it ran on."""
     if cfg.triage.finescale.provider == "azure_openai":
@@ -815,8 +825,9 @@ def _triage(
                     f"  {len(unreadable)} of {len(top_papers)} paper(s) have no abstract "
                     f"and cannot be scored; skipping them."
                 )
+            errors: list[str] = []
             llm_scores = triage_papers(
-                readable, repo_profile, cfg.suggestions, top_k=cfg.triage.top_k
+                readable, repo_profile, cfg.suggestions, top_k=cfg.triage.top_k, errors=errors
             )
             if llm_scores:
                 store.save_llm_scores(run_id, llm_scores)
@@ -827,10 +838,16 @@ def _triage(
                     f"  Triaged {len(llm_scores)} papers; {n_act} actionable "
                     f"(score >= {cfg.triage.min_actionable})."
                 )
+                if errors:
+                    report.warn(
+                        f"  The gate scored only {len(llm_scores)} of {len(readable)} papers, and "
+                        f"the rest cannot be Top Picks. The last error: {errors[-1]}"
+                    )
             else:
-                # A warning: every call failing is the ungated configuration (-11 net@2), and
-                # the MCP server shows warnings apart from progress.
-                report.warn("  Triage produced no scores (all calls failed), so NO gate ran.")
+                # A warning, with the cause: no paper can be a Top Pick in this run, and the MCP
+                # server shows a user the warnings but not the per-paper log lines.
+                why = f"; the last error: {errors[-1]}" if errors else ""
+                report.warn(f"  Triage produced no scores (all calls failed{why}), so NO gate ran.")
 
             # 8d. Fine-scale rescore of the band that sits exactly at the gate's
             #     threshold. The 0-3 gate is near-binary, and within its score-2
@@ -839,7 +856,14 @@ def _triage(
             #     the same question on a 0-9 scale and reading the answer's token
             #     distribution orders that band (AUC 0.84) and lifts mean net@2 from
             #     +1.91 to +2.91 on the 22-repo benchmark.
-            if llm_scores and cfg.triage.finescale.enabled:
+            fs = cfg.triage.finescale
+            if llm_scores and fs.enabled and _finescale_model_is_gone(fs):
+                # No call and no warning here: loading the config already warned, with the
+                # setting to change. The gate's verdicts stand on their own.
+                report.info(
+                    f"  Rescore skipped: OpenAI has shut {fs.openai_model} down. The gate ran."
+                )
+            elif llm_scores and fs.enabled:
                 from reporadar.digest import digest_window
                 from reporadar.finescale import enough_scored, score_papers
 
@@ -889,14 +913,20 @@ def _triage(
                     )
                 if band:
                     report.info(f"  Rescoring {len(band)} band papers on the fine scale...")
+                    unavailable = ""
                     try:
                         fine = score_papers(band, repo_profile, cfg.triage.finescale)
                     except LLMUnavailable as exc:
                         # Caught here, not by the stage's handler below: the gate DID run and
                         # its scores are saved, and "NO gate ran" would be false.
-                        report.warn(f"  Fine-scale rescore did not run: {exc}")
+                        unavailable = str(exc)
                         fine = {}
-                    if enough_scored(
+                    if unavailable:
+                        report.warn(
+                            f"  Fine-scale rescore did not finish, so the gate's Top Picks are "
+                            f"shown without it: {unavailable}"
+                        )
+                    elif enough_scored(
                         len(fine), len(band), cfg.triage.finescale.min_success_fraction
                     ):
                         # Persist ONLY when the gate will apply, so that a stored
@@ -919,16 +949,17 @@ def _triage(
                         # every band paper and produce an abstention that looks
                         # deliberate. A broken key must not read as "nothing good".
                         report.warn(
-                            f"  Fine-scale scored only {len(fine)}/{len(band)} papers "
-                            f"— skipping the gate for this run ({_finescale_hint(cfg)})."
+                            f"  Fine-scale scored only {len(fine)}/{len(band)} papers, so the "
+                            f"rescore is not applied to this run ({_finescale_hint(cfg)}). The "
+                            f"gate did run."
                         )
         except Exception as exc:
             # A warning, not an info. The line five lines above already reasons this way
             # about a PARTIAL fine-scale failure -- "a broken key must not read as nothing
             # good" -- and the gate failing outright is the same argument at full strength:
-            # it is the difference between the configuration measured at +4.20 net@2 and
-            # the ungated one measured at -11. Callers that separate warnings from progress
-            # (the MCP server does) could not see this at all while it was an info.
+            # no paper can be a Top Pick without the gate's verdict. Callers that separate
+            # warnings from progress (the MCP server does) could not see this at all while it
+            # was an info.
             report.warn(f"  Triage failed, so NO gate ran: {exc}")
     elif cfg.triage.enabled:
         # The two-field trap: `triage.enabled: true` alone gates nothing, and the

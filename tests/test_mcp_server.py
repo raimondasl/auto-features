@@ -68,6 +68,18 @@ class TestRankedPapers:
             _seed(store)
             assert len(ranked_papers_payload(store, limit=1)["papers"]) == 1
 
+    def test_the_whole_digest_unless_the_caller_asks_for_less(self, tmp_path: Path) -> None:
+        """The default was 10 of the digest's 15, and nothing said that papers were missing."""
+        with PaperStore(tmp_path / "papers.db") as store:
+            ids = [f"2401.{i:05d}v1" for i in range(1, 21)]
+            store.upsert_papers([_paper(aid) for aid in ids])
+            run_id = store.record_run(["q"], 20, 0)
+            store.save_scores(run_id, [{"arxiv_id": a, "score_total": 0.9} for a in ids])
+            whole = ranked_papers_payload(store)
+            part = ranked_papers_payload(store, limit=10)
+        assert len(whole["papers"]) == 15 and "papers_left_out" not in whole
+        assert part["papers"] == whole["papers"][:10] and part["papers_left_out"] == 5
+
     def test_no_runs(self, tmp_path: Path) -> None:
         with PaperStore(tmp_path / "papers.db") as store:
             out = ranked_papers_payload(store)
@@ -494,14 +506,87 @@ class TestSetupRepoConfiguresTheGateForTheKeyYouHave:
         assert load_config(config_path).suggestions.provider == "claude"
 
     def test_with_no_key_at_all_it_says_so_and_names_the_command(self, tmp_path: Path) -> None:
-        """Collection still runs, but ungated, which measured net@2 -11 — so a caller that
-        reports the digest without mentioning it is describing the wrong thing."""
+        """Collection still runs, but nothing is gated and so nothing is recommended. A caller
+        that reports the empty list without saying so is describing the wrong thing."""
         from reporadar.mcp_server import setup_repo_action
 
         (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
         result = setup_repo_action(tmp_path, tmp_path / ".reporadar.yml", categories=["cs.LG"])
         assert result["gate_key_present"] is False
-        assert "rr auth" in result["next"] and "-11" in result["next"]
+        assert "rr auth" in result["next"] and "no paper is recommended" in result["next"]
+
+    def test_the_vendors_name_is_accepted(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It wrote a working file and then told the user to run `rr auth --provider anthropic`,
+        which does not exist."""
+        from reporadar.config import load_config
+        from reporadar.mcp_server import setup_repo_action
+
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        config_path = tmp_path / ".reporadar.yml"
+        result = setup_repo_action(
+            tmp_path, config_path, categories=["cs.LG"], provider="anthropic"
+        )
+        assert (result["gate_provider"], result["gate_key_present"]) == ("claude", True)
+        assert load_config(config_path).suggestions.provider == "claude"
+
+    @pytest.mark.parametrize("categories", [None, ["cs.LG"]])
+    @pytest.mark.parametrize("provider", ["ollama", "gpt", ""])
+    def test_a_provider_it_cannot_configure_writes_nothing(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        provider: str,
+        categories: list[str] | None,
+    ) -> None:
+        """Asking for `ollama` wrote a Claude gate and reported an ollama one, so a user who
+        wanted a local model had their repository's text sent to Anthropic."""
+        from reporadar.mcp_server import setup_repo_action
+
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        config_path = tmp_path / ".reporadar.yml"
+        result = setup_repo_action(tmp_path, config_path, categories=categories, provider=provider)
+        assert result["status"] == "error"
+        assert "claude, openai, azure_openai" in result["error"]
+        assert not config_path.exists()
+
+    @pytest.mark.parametrize(
+        "given",
+        [
+            {"azure_endpoint": "https://example.openai.azure.com"},
+            {"azure_tenant": "example.com"},
+            {"azure_finescale_deployment": "rescore"},
+        ],
+    )
+    def test_azure_values_alone_do_not_configure_another_vendor(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given: dict[str, str]
+    ) -> None:
+        """The values were dropped in silence, and the gate went to the vendor of the key."""
+        from reporadar.mcp_server import setup_repo_action
+
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        config_path = tmp_path / ".reporadar.yml"
+        result = setup_repo_action(tmp_path, config_path, categories=["cs.LG"], **given)
+        assert result["status"] == "needs_input" and "azure_deployment" in result["missing"]
+        assert not config_path.exists()
+
+    def test_a_setup_without_a_gate_does_not_report_one(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from reporadar.config import load_config
+        from reporadar.mcp_server import setup_repo_action
+
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        config_path = tmp_path / ".reporadar.yml"
+        result = setup_repo_action(tmp_path, config_path, categories=["cs.LG"], measured=False)
+        assert load_config(config_path).triage.enabled is False
+        assert result["gate_provider"] is None and "gate_key_present" not in result
+        assert "no actionability gate" in result["next"]
 
     def test_an_explicit_provider_overrides_the_detection(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

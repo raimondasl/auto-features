@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import logging
 import platform
+import shlex
 import subprocess
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
+from reporadar.config import DEFAULT_CONFIG_NAME
 from reporadar.executables import find_on_path
 
 logger = logging.getLogger(__name__)
 
 TASK_NAME = "RepoRadar"
 CRON_MARKER = "# RepoRadar scheduled run"
+SCHTASKS_COMMAND_LIMIT = 253  # characters of /TR that schtasks keeps; it cuts the rest in silence
 
 
 @dataclass
@@ -27,10 +32,53 @@ def _detect_platform() -> str:
     return "windows" if platform.system() == "Windows" else "unix"
 
 
-def _build_command(config_path: str) -> str:
-    """Construct the command string for a scheduled run."""
-    rr = find_on_path("rr") or "rr"
-    return f"{rr} update --config {config_path} && {rr} digest --config {config_path}"
+def _rr_executable() -> str:
+    """The absolute path of `rr`: the one on PATH, or else the one beside this Python.
+
+    Never the bare name. The job runs in the repository, and Windows looks there before PATH, so
+    a file called `rr.bat` in a repository somebody else wrote would be what runs.
+    """
+    if found := find_on_path("rr"):
+        return found
+    beside = Path(sys.executable).with_name("rr.exe" if sys.platform == "win32" else "rr")
+    if beside.is_file():
+        return str(beside)
+    raise FileNotFoundError("the `rr` command is not on PATH")
+
+
+def _steps(config_path: str, workdir: str) -> list[list[str]]:
+    """The two commands of a scheduled run, to be run in *workdir*."""
+    rr = _rr_executable()
+    # `rr` finds the default file from the directory, and Windows limits the command's length.
+    default = Path(workdir) / DEFAULT_CONFIG_NAME
+    config = [] if Path(config_path) == default else ["--config", config_path]
+    return [[rr, "update", *config], [rr, "digest", *config]]
+
+
+def _cron_command(config_path: str, workdir: str) -> str:
+    """The crontab command. The `cd` is what makes it this repository's run.
+
+    cron starts in the home directory, and `repo_path: .` is resolved against the working
+    directory: without the `cd` the job profiled the home directory, sent its words to arXiv
+    and wrote a digest there.
+    """
+    steps = " && ".join(shlex.join(step) for step in _steps(config_path, workdir))
+    # cron reads an unescaped % as the end of the command, even inside quotes.
+    return f"cd {shlex.quote(workdir)} && {steps}".replace("%", r"\%")
+
+
+def _schtasks_command(config_path: str, workdir: str) -> str:
+    """The Task Scheduler command, through `cmd` because it starts a program and not a shell.
+
+    Without `cmd`, `rr update` was handed `&&` and everything after it as arguments and exited.
+    """
+
+    def quoted(step: list[str]) -> str:
+        return " ".join(f'"{part}"' if "\\" in part or " " in part else part for part in step)
+
+    steps = " && ".join(quoted(step) for step in _steps(config_path, workdir))
+    # /s makes cmd strip exactly the outer pair of quotes and keep the inner ones.
+    return f'cmd /s /c "cd /d "{workdir}" && {steps}"'
 
 
 # ── Unix (crontab) ──────────────────────────────────────────────────
@@ -75,9 +123,9 @@ def _set_crontab(content: str) -> bool:
     return result.returncode == 0
 
 
-def add_cron_job(cron_expr: str, config_path: str) -> bool:
+def add_cron_job(cron_expr: str, config_path: str, workdir: str) -> bool:
     """Add or replace a RepoRadar cron job. Returns True on success."""
-    command = _build_command(config_path)
+    command = _cron_command(config_path, workdir)
     crontab = _get_current_crontab()
 
     # Remove existing RepoRadar lines
@@ -164,9 +212,23 @@ def _cron_to_schtasks_args(cron_expr: str) -> list[str]:
     raise ValueError(f"Unsupported cron expression: {cron_expr!r}")
 
 
-def add_schtask(cron_expr: str, config_path: str) -> bool:
+def add_schtask(cron_expr: str, config_path: str, workdir: str) -> bool:
     """Register a Windows scheduled task. Returns True on success."""
-    command = _build_command(config_path)
+    command = _schtasks_command(config_path, workdir)
+    if len(command) > SCHTASKS_COMMAND_LIMIT:
+        logger.warning(
+            "Cannot schedule: the command is %d characters long and Windows keeps only %d. "
+            "Shorten the path of the repository, of the Python environment or of --config.",
+            len(command),
+            SCHTASKS_COMMAND_LIMIT,
+        )
+        return False
+    if "'" in command:
+        # schtasks turns it into a double quote, and the job then fails on every run.
+        logger.warning(
+            "Cannot schedule: Windows cannot store a path with an apostrophe: %s", command
+        )
+        return False
     try:
         sc_args = _cron_to_schtasks_args(cron_expr)
     except ValueError as exc:
@@ -234,11 +296,16 @@ def remove_schtask() -> bool:
 # ── Public interface ─────────────────────────────────────────────────
 
 
-def add_schedule(cron_expr: str, config_path: str) -> bool:
-    """Add a schedule, auto-detecting the platform."""
-    if _detect_platform() == "windows":
-        return add_schtask(cron_expr, config_path)
-    return add_cron_job(cron_expr, config_path)
+def add_schedule(cron_expr: str, config_path: str, workdir: str) -> bool:
+    """Schedule `rr update` and `rr digest` in *workdir*, auto-detecting the platform."""
+    try:
+        if _detect_platform() == "windows":
+            return add_schtask(cron_expr, config_path, workdir)
+        return add_cron_job(cron_expr, config_path, workdir)
+    except FileNotFoundError as exc:
+        # Also what a machine without `crontab` or `schtasks` raises.
+        logger.warning("Cannot schedule: %s", exc)
+        return False
 
 
 def list_schedules() -> list[ScheduledTask]:

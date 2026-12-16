@@ -12,6 +12,7 @@ import os
 import stat
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -136,6 +137,25 @@ class TestPrecedence:
                 monkeypatch.setenv("OPENAI_API_KEY", env)
             assert credentials.source_of("openai", cfg) == expected
             assert bool(credentials.resolve_api_key("openai", cfg)) == (expected != "none")
+
+    @pytest.mark.parametrize("provider", ["openai", "claude"])
+    @pytest.mark.parametrize("ending", ["\n", "\r"])
+    def test_a_configured_key_loses_its_line_break(self, provider: str, ending: str) -> None:
+        """The generated config reads the variable, so a `.env` with Windows line endings lands
+        here. `http.client` refused that header with a message that quotes the whole key."""
+        attr = credentials.PROVIDERS[provider][0]
+        cfg = SimpleNamespace(**{attr: f"sk-not-a-real-key{ending}"})
+        assert credentials.resolve_api_key(provider, cfg) == "sk-not-a-real-key"
+        blank = SimpleNamespace(**{attr: ending})
+        assert credentials.resolve_api_key(provider, blank) == ""
+        assert credentials.source_of(provider, blank) == "none"
+
+    def test_a_stored_key_loses_its_line_break_too(self) -> None:
+        credentials.store("openai", "sk-not-a-real-key")
+        path = credentials.auth_path()
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("real-key", "real-key\\n"), encoding="utf-8")
+        assert credentials.resolve_api_key("openai") == "sk-not-a-real-key"
 
     def test_an_empty_environment_variable_is_not_a_key(
         self, monkeypatch: pytest.MonkeyPatch

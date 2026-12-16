@@ -171,7 +171,8 @@ class TestTheCrontabRoundTripIsLossless:
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         monkeypatch.setattr(scheduler.subprocess, "run", fake_run)
-        assert scheduler.add_cron_job("0 9 * * *", "cfg.yaml") is True
+        monkeypatch.setattr(scheduler, "_rr_executable", lambda: "/usr/bin/rr")
+        assert scheduler.add_cron_job("0 9 * * *", "/repo/cfg.yaml", "/repo") is True
         assert written, "nothing was written back"
         return written
 

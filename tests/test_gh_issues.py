@@ -132,6 +132,43 @@ class TestCreateIssue:
         assert create_issue(issue) is None
 
 
+class TestAMissingLabel:
+    """`gh` refuses the whole issue when the repository has no such label, and a new one has no
+    `reporadar` label. So the default settings opened nothing at all."""
+
+    MISSING = MagicMock(
+        returncode=1, stdout="", stderr="could not add label: 'reporadar' not found\n"
+    )
+    OPENED = MagicMock(returncode=0, stdout="https://github.com/foo/bar/issues/1\n", stderr="")
+
+    @patch("reporadar.gh_issues.subprocess.run")
+    def test_it_is_created_and_the_issue_retried(self, mock_run: MagicMock) -> None:
+        exists = MagicMock(returncode=1, stdout="", stderr="already exists")
+        mock_run.side_effect = [self.MISSING, exists, self.OPENED, self.OPENED]
+        url = create_issue({"title": "T", "body": "B"}, labels=["papers", "reporadar"])
+        assert url == "https://github.com/foo/bar/issues/1"
+        commands = [call.args[0][1:4] for call in mock_run.call_args_list]
+        assert commands == [
+            ["issue", "create", "--title"],
+            ["label", "create", "papers"],
+            ["label", "create", "reporadar"],
+            ["issue", "create", "--title"],
+        ]
+
+    @patch("reporadar.gh_issues.subprocess.run")
+    def test_any_other_failure_is_not_retried(self, mock_run: MagicMock) -> None:
+        """The issue may exist by then, and a second attempt would open a duplicate."""
+        mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="HTTP 502")
+        assert create_issue({"title": "T", "body": "B"}, labels=["reporadar"]) is None
+        assert mock_run.call_count == 1
+
+    @patch("reporadar.gh_issues.subprocess.run")
+    def test_a_label_that_cannot_be_created_is_tried_once(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = self.MISSING
+        assert create_issue({"title": "T", "body": "B"}, labels=["reporadar"]) is None
+        assert mock_run.call_count == 3
+
+
 class TestCreateIssues:
     @patch("reporadar.gh_issues.create_issue")
     def test_batch_creation(self, mock_create: MagicMock) -> None:
@@ -160,4 +197,4 @@ class TestCreateIssues:
         results = create_issues(papers)
 
         assert len(results) == 1
-        assert results[0]["status"] == "skipped"
+        assert results[0]["status"] == "failed"

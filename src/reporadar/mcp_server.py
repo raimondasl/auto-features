@@ -96,7 +96,7 @@ def _paper_brief(s: dict[str, Any]) -> dict[str, Any]:
 
 def ranked_papers_payload(
     store: PaperStore,
-    limit: int = 10,
+    limit: int | None = None,
     *,
     repo_path: str | Path | None = None,
     top_n: int = 15,
@@ -113,16 +113,17 @@ def ranked_papers_payload(
     gate, no fine-scale bar, no rerank, and withdrawn and already-cited papers still
     occupying slots. The agent got the *weaker* set, and by a wide margin — on the
     benchmark the gate is where the precision comes from, and the heuristic 0.5 threshold
-    it replaced measured net@2 −11.
+    it replaced measured net@2 −8.12.
 
     `archive`, `notify`, `watch`, `rr explain` and the digest itself already share this
     function; this was the one consumer that had its own rule. Same defect shape as C-9,
     C-12 and C-14, and the same fix.
 
     *limit* is applied AFTER tiering: `top_n` decides what RepoRadar was willing to
-    display at all, `limit` how many of those the caller wants. A limit above `top_n`
-    therefore cannot reach past the window — a paper outside it is one the product
-    declined to show, and a tool call must not be able to promote it.
+    display at all, `limit` how many of those the caller wants, ``None`` being all of them.
+    A limit above `top_n` therefore cannot reach past the window — a paper outside it is one
+    the product declined to show, and a tool call must not be able to promote it. A limit
+    that leaves papers out says so in `papers_left_out`.
 
     The second tier and the muted papers travel too, under their own keys and only when
     non-empty. An agent that never hears about a retraction it might otherwise have found
@@ -157,10 +158,13 @@ def ranked_papers_payload(
             else None
         ),
     )
+    shown = top_picks if limit is None else top_picks[: max(0, limit)]
     payload: dict[str, Any] = {
         "run_id": run["run_id"],
-        "papers": [_paper_brief(p) for p in top_picks[: max(0, limit)]],
+        "papers": [_paper_brief(p) for p in shown],
     }
+    if len(shown) < len(top_picks):
+        payload["papers_left_out"] = len(top_picks) - len(shown)
     if maybe_relevant:
         payload["maybe_relevant"] = [_paper_brief(p) for p in maybe_relevant]
     if muted:
@@ -488,6 +492,11 @@ def _azure_inputs(
     return values, missing, problems
 
 
+# What `setup_repo` can write a gate for. Ollama is a gate too, but nothing here can tell
+# which model is installed, so it is set by hand.
+_SETUP_PROVIDERS = ("claude", "openai", "azure_openai")
+
+
 def preferred_provider() -> str:
     """The gate provider to configure, given the credentials this machine actually has.
 
@@ -639,6 +648,24 @@ def setup_repo_action(
             "note": "Left as it is. Edit the file directly to change it.",
         }
 
+    if provider == "anthropic":
+        provider = "claude"  # the vendor's name, for the gate this config calls `claude`
+    azure_values = (azure_endpoint, azure_deployment, azure_finescale_deployment, azure_tenant)
+    if provider is None and any(azure_values):
+        provider = "azure_openai"  # its values name it; a key found here is another vendor's
+    if provider is not None and provider not in _SETUP_PROVIDERS:
+        # Never a quiet fallback: a user who asked for a local model would have had their
+        # repository's text sent to Anthropic.
+        return {
+            "status": "error",
+            "error": (
+                f"provider={provider!r} is not one setup_repo can configure; it takes "
+                f"{', '.join(_SETUP_PROVIDERS)}, or nothing to use the key this machine has. "
+                "Nothing was written. For any other provider, call setup_repo without one and "
+                "then have suggestions.provider in .reporadar.yml changed, before update_corpus."
+            ),
+        }
+
     azure: dict[str, str] = {}
     missing: list[str] = []
     why: list[str] = []
@@ -763,10 +790,18 @@ def setup_repo_action(
         "repo_path": str(repo_path),
         "categories": list(categories),
         "measured": measured,
-        "gate_provider": gate,
+        "gate_provider": gate if measured else None,
     }
     if azure:
         return {**result, **_azure_setup_outcome(azure)}
+    if not measured:
+        return {
+            **result,
+            "next": (
+                "Call update_corpus to collect and rank papers. This configuration has no "
+                "actionability gate: it ranks by keyword overlap, which measured net@2 -8.12."
+            ),
+        }
     return {
         **result,
         # Said out loud so the agent can pass it on. A gate configured for a key the user
@@ -778,7 +813,7 @@ def setup_repo_action(
             if _resolved_key(gate)
             else f"No {gate} key found. The user must run `rr auth --provider {gate}` "
             f"themselves — never ask them to paste a key into the chat. Collection will "
-            f"still run, but with no actionability gate, which measured net@2 -11."
+            f"still run, but with no actionability gate, and then no paper is recommended."
         ),
     }
 
@@ -815,7 +850,7 @@ def _azure_setup_outcome(azure: dict[str, str]) -> dict[str, Any]:
             if not token_problem
             else f"No Entra token: {token_problem} The user must sign in themselves — never ask "
             f"for credentials in the chat. Collection will still run, but with no actionability "
-            f"gate, which measured net@2 -11."
+            f"gate, and then no paper is recommended."
         ),
     }
 
@@ -1099,9 +1134,10 @@ def build_server(
         return payload
 
     @server.tool()
-    async def get_ranked_papers(limit: int = 10) -> dict[str, Any]:
+    async def get_ranked_papers(limit: int | None = None) -> dict[str, Any]:
         """The papers RepoRadar recommends for this repository from its most recent
-        update, best-first — the same set and order `rr digest` shows."""
+        update, best-first — the same set and order `rr digest` shows. Pass `limit` only to
+        get fewer; `papers_left_out` then says how many it cut."""
         _log_call("get_ranked_papers", limit=limit)
         loc = await _locate()
         if (refusal := _wrong_place(loc)) is not None:
@@ -1199,6 +1235,9 @@ def build_server(
         If it is wrong — a plugin install directory, an editor folder, anywhere that is not
         the user's project — pass `repo_path` with the correct absolute path. The server
         remembers it for the rest of the session, so every later tool call uses it too.
+
+        Leave `provider` out to use whichever key this machine has, Anthropic's if both. It
+        takes `claude`, `openai` or `azure_openai`.
 
         For keyless Azure OpenAI (the user signs in with `az login`; no key), pass
         `provider="azure_openai"` with `azure_endpoint` — the Endpoint the Azure portal shows on

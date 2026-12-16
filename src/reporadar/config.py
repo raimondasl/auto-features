@@ -1087,11 +1087,9 @@ ranking:
   w_keyword: 1.0
   w_category: 0.5
   w_recency: 0.0
-  # Unmeasured as a ranking weight, in either direction: every benchmark number in this
-  # project was measured at 0.0, and the one experiment that touched this channel scored
-  # README embeddings as a *query*, not as a weight. It also does nothing unless the
-  # `embeddings` extra is installed, so the same config ranks two ways. Left as-is rather
-  # than swapped for another unmeasured value; see evals/audit_product_divergence.py.
+  # Worth +1.00 net@2 per repository over 0.0 where it was measured, which is with the gate
+  # on and not in this keyword-only configuration. It does nothing unless the `embeddings`
+  # extra is installed, so the same config ranks two ways.
   w_embedding: 1.5
 
 output:
@@ -1266,8 +1264,8 @@ triage:
 
 hyde:
   # Dense discovery against a local 3.1M-vector arXiv index. Worth +1.36 mean net@2 end
-  # to end. Requires `rr sync-index` first; without the index this raises rather than
-  # quietly degrading to the keyword path that reached 0 of 24 targets.
+  # to end. Requires `rr sync-index` first. Without the index `rr update` warns and goes on
+  # with keyword search alone, which reached 0 of 24 targets; `rr doctor` checks for it.
   enabled: true
   n_hypotheses: 4
   top_k: 100

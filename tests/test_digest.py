@@ -5,9 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from reporadar.config import RepoRadarConfig
 from reporadar.digest import (
     categorize_papers,
+    endorsed_papers,
     filter_since,
     gate_options,
     generate_digest,
@@ -19,6 +22,7 @@ from reporadar.digest import (
     markdown_to_html,
     write_digest,
 )
+from reporadar.profiler import RepoProfile
 from reporadar.store import PaperStore
 
 
@@ -465,6 +469,56 @@ class TestRecommendedSource:
             md = generate_digest(store, run_id, since_days=7)
         assert "Recommended for You" in md
         assert "Older Rec" in md
+
+    @pytest.mark.parametrize("source", ["recommendation", "all:test"])
+    def test_the_gate_decides_what_is_recommended(self, tmp_path: Path, source: str) -> None:
+        """The section heads the digest. It filled with papers the gate had rejected or never
+        read, whether they came from the API or from the keyword recommender."""
+        papers = {
+            "2402.00001v1": ("Rejected", 0),
+            "2402.00002v1": ("Never read", None),
+            "2402.00003v1": ("Withdrawn", 3),
+            "2402.00004v1": ("Already cited", 3),
+            "2402.00005v1": ("Held back by the rescore", 2),
+            "2402.00006v1": ("Endorsed", 3),
+        }
+        with PaperStore(tmp_path / "papers.db") as store:
+            store.upsert_paper(_make_paper("2401.00009v1", title="Rated highly"))
+            store.save_rating("2401.00009v1", 5)
+            store.upsert_papers([_make_paper(aid, title=t) for aid, (t, _) in papers.items()])
+            store.save_signals([("2402.00003v1", "withdrawn", "comment", None)])
+            run_id = store.record_run(["q"], 6, 0)
+            store.save_scores(
+                run_id, [_make_score(aid, 0.9, matched_query=source) for aid in papers]
+            )
+            store.save_llm_scores(
+                run_id,
+                {
+                    aid: {"llm_score": score, "llm_reason": "r"}
+                    for aid, (_, score) in papers.items()
+                    if score is not None
+                },
+            )
+            profile = RepoProfile([], [], [], cited_arxiv_ids=frozenset({"2402.00004"}))
+            md = generate_digest(
+                store,
+                run_id,
+                top_n=1,
+                profile=profile,
+                triage_threshold=2,
+                rerank=True,
+                finescale_threshold=0.5,
+            )
+            ungated = generate_digest(store, run_id, top_n=1, profile=profile)
+            stored = store.get_scores_for_run(run_id)
+
+        section = md.split("## Recommended for You")[1].split("\n## ")[0]
+        assert [t for t, _ in papers.values() if t in section] == ["Endorsed"]
+        section = ungated.split("## Recommended for You")[1].split("\n## ")[0]
+        assert "Withdrawn" not in section and "Already cited" not in section
+        # Three papers fill the section, so that says little. This is the list it draws from.
+        offered = {p["title"] for p in endorsed_papers(stored, cited_ids=profile.cited_arxiv_ids)}
+        assert offered == {"Rejected", "Never read", "Held back by the rescore", "Endorsed"}
 
     def test_falls_back_to_local_recommender(self, tmp_path: Path) -> None:
         # With no API recommendations in the run, the keyword recommender still runs.

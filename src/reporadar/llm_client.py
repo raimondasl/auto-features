@@ -25,8 +25,9 @@ from reporadar.credentials import resolve_api_key
 # names only one of the three sources answers a different question.
 _NO_KEY = {
     "openai": (
-        "No OpenAI API key. Set suggestions.openai_api_key in .reporadar.yml (it may be "
-        "${OPENAI_API_KEY}), export OPENAI_API_KEY, or run `rr auth` to store one."
+        "No OpenAI API key. Run `rr auth` to store one, export OPENAI_API_KEY, or set "
+        "openai_api_key in .reporadar.yml, under suggestions for the gate and under "
+        "triage.finescale for the rescore (it may be ${OPENAI_API_KEY})."
     ),
     "claude": (
         "No Claude API key. Set suggestions.claude_api_key in .reporadar.yml (it may be "
@@ -41,13 +42,62 @@ class LLMError(Exception):
 
 
 class LLMUnavailable(LLMError):
-    """A failure every further call would repeat -- no credential, a refused token, a missing
-    deployment. Stages that call once per paper stop on this instead of paying for the same
-    refusal fifty times, and the reason reaches the user as the stage's warning."""
+    """A failure every further call would repeat -- no credential, a refused key or token, a
+    missing deployment, a retired model, no credit. Stages that call once per paper stop on this
+    instead of paying for the same refusal fifty times, and the reason reaches the user as the
+    stage's warning."""
 
 
 class LLMRateLimited(LLMError):
     """The provider's rate limit or quota refused this call, after any wait it asked for."""
+
+
+# How the APIs say that an account has no money left. Only the wording tells: Anthropic sends it
+# as a 400 and OpenAI as a 429, the statuses of a malformed request and of a rate limit.
+_NO_MONEY = (
+    "credit balance",
+    "api usage limits",
+    "insufficient_quota",
+    "credit_balance_exhausted",
+    "spend_limit_exceeded",
+    "billing_not_active",
+)
+
+
+def _refused(code: int, body: str, label: str, fallback: object = "") -> LLMError:
+    """The error for a request the API refused, carrying the API's own reason.
+
+    The reason is in the response body, and a status alone does not say it: a 404 is how both
+    vendors report a model they have retired. A refusal of the key, the account or the model
+    repeats for every paper, so it ends the stage.
+    """
+    try:
+        error = json.loads(body).get("error")
+    except (ValueError, AttributeError):
+        error = None
+    detail = body
+    if isinstance(error, dict) and error.get("message"):
+        kind = error.get("code") or error.get("type")
+        detail = f"{kind}: {error['message']}" if kind else str(error["message"])
+    detail = " ".join(detail.split())[:300] or str(fallback)
+    repeats = code in (401, 402, 403, 404) or any(words in body.lower() for words in _NO_MONEY)
+    return (LLMUnavailable if repeats else LLMError)(f"{label} HTTP {code}: {detail}")
+
+
+def _body(exc: urllib.error.HTTPError) -> str:
+    try:
+        return exc.read().decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001 -- an unreadable body only means a vaguer message
+        return ""
+
+
+def _raise_refusal(exc: urllib.error.HTTPError, label: str) -> None:
+    """Raise for a status that a retry would meet again, and return for one worth retrying."""
+    if exc.code >= 500:
+        return
+    refusal = _refused(exc.code, _body(exc), label, exc.reason)
+    if exc.code != 429 or isinstance(refusal, LLMUnavailable):
+        raise refusal from exc
 
 
 class RateLimitBreaker:
@@ -212,7 +262,7 @@ def _call_claude(
         except Exception:  # noqa: BLE001 -- an unreadable body is just an unknown 400
             raise exc from None
         if "temperature" not in detail:
-            raise LLMError(f"LLM HTTP 400: {detail[:200]}") from exc
+            raise _refused(400, detail, "LLM") from exc
         _REJECTS_TEMPERATURE.add(model)
         body.pop("temperature")
         return _post_claude(body, api_key, timeout)
@@ -279,11 +329,19 @@ class _Target:
         return f"azure:{self.azure_host}:{model}" if self.azure_host else model
 
 
+def _api_key(provider: str, cfg: Any) -> str:
+    key = resolve_api_key(provider, cfg)
+    if not key:
+        raise LLMUnavailable(_NO_KEY[provider])
+    if len(key.split()) > 1:
+        # Python refuses to send one with a line break, and its message quotes the whole key.
+        raise LLMUnavailable(f"The {provider} API key has a line break or a space inside it.")
+    return key
+
+
 def _openai_target(cfg: Any, provider: str) -> _Target:
     if provider != "azure_openai":
-        api_key = resolve_api_key("openai", cfg)
-        if not api_key:
-            raise LLMUnavailable(_NO_KEY["openai"])
+        api_key = _api_key("openai", cfg)
         return _Target(_OPENAI_URL, "OpenAI", lambda: api_key)
 
     from reporadar import azure_auth
@@ -417,7 +475,7 @@ def _post_adaptive(target: _Target, body: dict[str, Any], timeout: int) -> dict[
             elif limit and int(body.get("top_logprobs", 0)) > int(limit.group(1)):
                 _TOP_LOGPROBS_CAP[key] = int(limit.group(1))
             else:
-                raise LLMError(f"LLM HTTP 400: {detail[:200]}") from exc
+                raise _refused(400, detail, "LLM") from exc
             _apply_learned(body, key)
     return _post_json(target, body, timeout)
 
@@ -603,8 +661,7 @@ def top_logprobs(
         except LLMError:
             raise
         except urllib.error.HTTPError as exc:
-            if exc.code != 429 and exc.code < 500:
-                raise LLMError(f"{target.label} HTTP {exc.code}: {exc}") from exc
+            _raise_refusal(exc, target.label)
             last = exc
             delay = _retry_after(exc, target.label)
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
@@ -651,9 +708,7 @@ def _dispatch(prompt: str, cfg: Any, max_tokens: int, cache_split_on: str | None
     provider = getattr(cfg, "provider", "ollama")
     timeout = getattr(cfg, "timeout", 30)
     if provider == "claude":
-        api_key = resolve_api_key("claude", cfg)
-        if not api_key:
-            raise LLMUnavailable(_NO_KEY["claude"])
+        api_key = _api_key("claude", cfg)
         model = getattr(cfg, "claude_model", "claude-haiku-4-5")
         return _call_claude(prompt, api_key, model, timeout, max_tokens, cache_split_on)
     if provider in ("openai", "azure_openai"):
@@ -708,8 +763,7 @@ def complete(
         except LLMError:
             raise  # config errors are not transient — don't retry or wrap
         except urllib.error.HTTPError as exc:
-            if exc.code != 429 and exc.code < 500:
-                raise LLMError(f"LLM HTTP {exc.code}: {exc}") from exc
+            _raise_refusal(exc, "LLM")
             last = exc
             delay = _retry_after(exc)
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
