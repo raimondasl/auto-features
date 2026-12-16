@@ -8,6 +8,8 @@ from typing import Any
 
 import numpy as np
 
+from reporadar.profiler import is_own_digest
+
 try:
     from sentence_transformers import SentenceTransformer
 
@@ -63,7 +65,7 @@ def compute_repo_embedding(repo_path: Path) -> np.ndarray | None:
     if docs_dir.is_dir():
         for doc_file in sorted(docs_dir.glob("*.md"))[:5]:
             content = doc_file.read_text(encoding="utf-8", errors="ignore")
-            if content.strip():
+            if content.strip() and not is_own_digest(content):
                 texts.append(content[:2000])
 
     if not texts:

@@ -515,9 +515,11 @@ it starts.
 
 **`rr watch` used to have the same gap and no longer does** — it runs the identical
 `pipeline.run_pipeline` that `rr update` runs, so a watch cycle produces the configuration your
-config file describes. It still reports `skipped_stages` every cycle, which is now empty and
-stays checked: `tests/test_stages.py` walks the real import graph and fails if any entry point
-and the registry disagree in either direction.
+config file describes. (Up to release 1.0.8 the digest it wrote was still not filtered by the
+gate.) The action ideas in a watch digest are always the template ones, so that an unattended
+loop does not pay for a model call per Top Pick. It still reports `skipped_stages` every cycle,
+which is now empty and stays checked: `tests/test_stages.py` walks the real import graph and
+fails if any entry point and the registry disagree in either direction.
 
 Workspace is not unified because it is a different shape rather than duplicated code: one
 shared candidate pool across many member repos under a single run id. For the measured

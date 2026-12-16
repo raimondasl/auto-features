@@ -786,6 +786,20 @@ def _is_non_topic_doc(relative_path: Path) -> bool:
     return relative_path.stem.lower() in _NON_TOPIC_STEMS
 
 
+# First lines of `templates/digest.md.j2` and `templates/workspace_digest.md.j2`.
+_OWN_DIGEST_HEADINGS = ("# RepoRadar Digest", "# RepoRadar Workspace Digest")
+
+
+def is_own_digest(text: str) -> bool:
+    """True for a Markdown digest this tool wrote, which says nothing about the repository.
+
+    `output.digest_path` may point into `docs/`. Read as documentation, the last digest made
+    every paper in it count as already cited, so the next digest hid them all, and its
+    abstracts fed the topics and the embedding that choose the next papers.
+    """
+    return text.split("\n", 1)[0].rstrip() in _OWN_DIGEST_HEADINGS
+
+
 def _collect_text_corpus(repo_path: Path) -> list[str]:
     """Gather text documents from the repo for TF-IDF analysis.
 
@@ -813,7 +827,7 @@ def _collect_text_corpus(repo_path: Path) -> list[str]:
                 if _is_non_topic_doc(doc_file.relative_to(repo_path)):
                     continue
                 text = _read_text_file(doc_file)
-                if text:
+                if text and not is_own_digest(text):
                     documents.append(_clean_document(text))
 
     return documents
@@ -863,7 +877,9 @@ def cited_arxiv_ids_of(repo_path: Path) -> frozenset[str]:
         # be thousands of files.
         for ext in ("*.md", "*.rst", "*.txt", "*.bib"):
             for doc_file in docs_dir.rglob(ext):
-                scan(_read_text_file(doc_file))
+                text = _read_text_file(doc_file)
+                if not is_own_digest(text):
+                    scan(text)
     return frozenset(ids)
 
 

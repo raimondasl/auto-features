@@ -602,6 +602,27 @@ class TestCitedArxivIds:
             "2303.14046",
         }
 
+    @pytest.mark.parametrize("template", ["digest.md.j2", "workspace_digest.md.j2"])
+    def test_a_digest_of_ours_is_not_the_repositorys_documentation(
+        self, tmp_path: Path, template: str
+    ) -> None:
+        """The heading is read from the template, so renaming it there fails here."""
+        from reporadar.digest import TEMPLATES_DIR
+        from reporadar.profiler import _collect_text_corpus, cited_arxiv_ids_of
+
+        heading = (TEMPLATES_DIR / template).read_text(encoding="utf-8").splitlines()[0]
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "docs" / "digest.md").write_text(
+            f"{heading}\n\nhttps://arxiv.org/abs/2607.00001 about glaciers\n", encoding="utf-8"
+        )
+        # A page ABOUT the digest is documentation, so the whole first line has to match.
+        (tmp_path / "docs" / "guide.md").write_text(
+            f"{heading} Format\n\ncf. arXiv:2303.14046\n", encoding="utf-8"
+        )
+
+        assert cited_arxiv_ids_of(tmp_path) == {"2303.14046"}
+        assert not any("glaciers" in text for text in _collect_text_corpus(tmp_path))
+
     def test_rejects_dois_and_version_strings(self, tmp_path: Path) -> None:
         """The month is validated, and that is what separates a citation from a DOI.
 

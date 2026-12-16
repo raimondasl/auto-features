@@ -107,17 +107,17 @@ def run_update_cycle(
     Returns a dict with: ``success``, ``run_id``, ``papers_new``, ``top_picks_count``,
     ``digest_path``, ``skipped_stages``.
 
-    This runs THE pipeline -- the same `pipeline.run_pipeline` that `rr update` calls, so
-    a watch cycle produces the configuration the config file describes. Until 2026-08-16
-    it ran a shorter copy: no gate, no rescore, no HyDE, no fusion, no embeddings, arXiv
-    only. A user whose config said `triage.enabled: true` got an ungated digest -- the
-    -8.12 configuration under the name of the +5.72 one.
+    This runs THE pipeline -- the same `pipeline.run_pipeline` that `rr update` calls --
+    and then applies the gate to the digest as `rr digest` does. Both halves have been
+    wrong. Until 2026-08-16 the run was a shorter copy: no gate, no rescore, no HyDE, no
+    fusion, no embeddings, arXiv only. From then until 2026-12-15 the run was right and
+    the digest was not: the gate scored the papers and `write_digest` was never told, so a
+    config that said `triage.enabled: true` still got an ungated digest.
     """
     from reporadar.collector import CollectionError
     from reporadar.config import load_config, validate_config
-    from reporadar.digest import categorize_papers, write_digest
+    from reporadar.digest import gate_options, write_digest
     from reporadar.pipeline import LogReporter, open_store, run_pipeline
-    from reporadar.profiler import cited_arxiv_ids_of
     from reporadar.stages import WATCH, unrun_stages
     from reporadar.store import StoreError
 
@@ -182,22 +182,25 @@ def run_update_cycle(
     run_id = result.run_id
 
     with open_store(db_path, LogReporter(logger)) as store:
-        # Re-read through the store so the withdrawal flag and the gate's llm_score are
-        # joined in, exactly as every other consumer sees it.
-        top_picks, _, _ = categorize_papers(
-            store.get_scores_for_run(run_id),
-            top_n=cfg.output.top_n,
-            cited_ids=cited_arxiv_ids_of(Path(cfg.repo_path).resolve()),
-        )
+        # The profile is the one this run was ranked with. It is passed for the repository's
+        # own citations, which are muted. `suggestions_config` is left out on purpose: with it,
+        # an unattended loop would pay for a model call per Top Pick on every cycle. The action
+        # ideas are the template ones instead.
         out, summary = write_digest(
-            store, result.run_id, cfg.output.digest_path, top_n=cfg.output.top_n
+            store,
+            run_id,
+            cfg.output.digest_path,
+            top_n=cfg.output.top_n,
+            profile=result.repo_profile,
+            **gate_options(cfg, store.get_scores_for_run(run_id)),
         )
 
     cycle_result = {
         "success": True,
         "run_id": run_id,
         "papers_new": result.new_count,
-        "top_picks_count": len(top_picks),
+        # The digest's own count, so the notification cannot disagree with the file.
+        "top_picks_count": summary.top_picks_count if summary else 0,
         "digest_path": str(out),
         "skipped_stages": skipped,
     }

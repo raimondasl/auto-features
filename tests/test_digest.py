@@ -5,9 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from reporadar.config import RepoRadarConfig
 from reporadar.digest import (
     categorize_papers,
     filter_since,
+    gate_options,
     generate_digest,
     generate_digest_csv,
     generate_digest_html,
@@ -1199,3 +1201,33 @@ class TestAlreadyCitedPapers:
 
             html = generate_digest_html(store, run_id, profile=profile)
             assert "Already cited by this repository" in html
+
+
+class TestGateOptions:
+    """Values other than the defaults, so that a hard-coded one cannot pass."""
+
+    @staticmethod
+    def _cfg(enabled: bool) -> RepoRadarConfig:
+        cfg = RepoRadarConfig()
+        cfg.triage.enabled = enabled
+        cfg.triage.min_actionable = 1
+        cfg.triage.rerank = False
+        cfg.triage.finescale.threshold = 0.9
+        return cfg
+
+    def test_the_config_decides_when_the_gate_is_on(self) -> None:
+        assert gate_options(self._cfg(True), [{"finescale_p": 0.5}]) == {
+            "triage_threshold": 1,
+            "rerank": False,
+            "finescale_threshold": 0.9,
+        }
+
+    def test_the_run_decides_whether_the_rescore_bar_applies(self) -> None:
+        assert gate_options(self._cfg(True), [{"llm_score": 2}])["finescale_threshold"] is None
+
+    def test_gate_off(self) -> None:
+        cfg = self._cfg(False)
+        cfg.triage.rerank = True
+        options = gate_options(cfg, [{"llm_score": 2}])
+        assert options["triage_threshold"] is None
+        assert options["rerank"] is False
