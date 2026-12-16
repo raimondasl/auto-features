@@ -657,6 +657,11 @@ def _dict_to_config(data: dict[str, Any]) -> RepoRadarConfig:
         data = {**data, "triage": triage_raw}
 
     arxiv = ArxivConfig(**data["arxiv"]) if "arxiv" in data else ArxivConfig()
+    # A short window without an order means the newest papers, as it did when `rr init` wrote
+    # `lookback_days: 14` and newest-first was the default (up to August 2026). In relevance order
+    # arXiv returns its best matches of all years, and the window then drops nearly all of them.
+    if arxiv.lookback_days < 365 and "sort_by" not in data.get("arxiv", {}):
+        arxiv.sort_by = "submitted"
     queries = QueriesConfig(**data["queries"]) if "queries" in data else QueriesConfig()
     # Fail on an unknown mode rather than silently falling back to `adjacent` — a typo that
     # quietly restores the default would look like a measurement of the mode asked for. Same

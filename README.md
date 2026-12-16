@@ -595,8 +595,8 @@ repo_path: .                          # Path to the repo to profile (default: cu
 arxiv:
   categories: [cs.LG, cs.CL]        # arXiv categories to search
   max_results_per_query: 50          # Max papers per query
-  lookback_days: 36500               # All-time. Set to 14 for a strict recency digest
-  sort_by: relevance                 # or "submitted" for newest-first
+  lookback_days: 36500               # All-time. For a strict recency digest: 14, and the next line
+  sort_by: relevance                 # "submitted" for newest-first
 
 queries:
   seed:                               # Your own search terms (exact-match quoted)
