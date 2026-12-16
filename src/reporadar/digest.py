@@ -166,10 +166,8 @@ def digest_window(
 def cited_ids_from(profile: Any | None) -> frozenset[str]:
     """The repository's own citations, off a profile the caller already has.
 
-    Tolerates ``None`` and any object without the attribute, because five call sites pass a
-    profile that is optional (`rr notify` and `rr watch` build one only when they can) and a
-    digest that silently changed shape depending on which of them ran would be worse than one
-    that never excludes anything.
+    Tolerates ``None`` and any object without the attribute, so that a caller with no profile
+    still gets a digest.
     """
     return frozenset(getattr(profile, "cited_arxiv_ids", None) or ())
 
@@ -177,9 +175,9 @@ def cited_ids_from(profile: Any | None) -> frozenset[str]:
 def gate_options(cfg: Any, scored_papers: list[dict[str, Any]]) -> dict[str, Any]:
     """The gate arguments for rendering or counting a stored run, from the config.
 
-    `rr digest`, `rr archive`, `rr notify` and `rr watch` must all tier one run the same
-    way. The first three used to spell these out and `rr watch` did not: its digest ignored
-    the gate it had just paid for, and nothing failed, because the defaults mean "no gate ran".
+    `rr digest`, `rr archive`, `rr notify`, `rr watch` and `rr gh-issues` must all tier one
+    run the same way. Leaving these out does not fail, because the defaults mean "no gate ran".
+    That is how `rr watch` came to ignore the gate it had just paid for.
 
     *scored_papers* are the run's rows. Whether the fine-scale stage ran is read off them and
     not off the config: its scores are stored only when its bar applies, so their presence is
