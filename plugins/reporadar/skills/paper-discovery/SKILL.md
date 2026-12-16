@@ -108,7 +108,9 @@ rather than read a thin result as the state of the literature.
 - **No API key** — the actionability gate is skipped, and then nothing is recommended. A paper the
   gate has not judged lands in `maybe_relevant` at best, and `papers` comes back empty. That is not
   the system abstaining: no paper was judged. One key suffices, from Anthropic or OpenAI, and
-  `setup_repo` configures the gate for the one it finds. With both, it uses Anthropic's.
+  `setup_repo` configures the gate for the one it finds. With both, it uses Anthropic's. With
+  neither it writes an OpenAI gate, so if the user will store an Anthropic key, pass
+  `provider="claude"`. In a config that already exists, change `suggestions.provider` to `claude`.
 
   **This is the one thing you cannot do for the user, and you should not try.** Do not ask them
   to paste a key into the chat and do not accept one if they offer — anything said here is in

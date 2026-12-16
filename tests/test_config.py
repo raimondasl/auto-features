@@ -49,6 +49,14 @@ class TestEnvExpansion:
         cfg = load_config(cfg_file)
         assert cfg.queries.seed == ["cost is $5 for $HOME"]
 
+    def test_a_line_break_around_the_value_goes(self, tmp_path: Path, monkeypatch) -> None:
+        """A secret pasted with one made Python's HTTP library refuse the header and quote the
+        whole key, which reached an agent through the Semantic Scholar source."""
+        monkeypatch.setenv("RR_TEST_KEY", "made-up-key\r\n")
+        cfg_file = tmp_path / ".reporadar.yml"
+        cfg_file.write_text("semantic_scholar:\n  api_key: ${RR_TEST_KEY}\n", encoding="utf-8")
+        assert load_config(cfg_file).semantic_scholar.api_key == "made-up-key"
+
     def test_expands_inside_list_items(self, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.setenv("RR_TERM", "diffusion")
         cfg_file = tmp_path / ".reporadar.yml"

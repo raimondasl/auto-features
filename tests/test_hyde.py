@@ -10,6 +10,9 @@ its own.
 from __future__ import annotations
 
 import json
+import os
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -73,6 +76,33 @@ class TestTheIndexOnDisk:
         monkeypatch.setattr(hyde, "RangeFile", missing)
         assert hyde.sync_index(tmp_path)["shards"] == 0
         assert (asked[0], asked[-1], len(asked)) == ("1991.parquet", "2031.parquet", 41)
+
+    def test_a_shard_fetched_before_its_year_was_over_is_fetched_again(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It lacks the rest of that year, and a newer shard beside it stops the age warning."""
+        pytest.importorskip("pyarrow")
+        for year in range(1991, 2032):
+            _write_shard(tmp_path, year, np.zeros((1, 128), dtype=np.uint8), ["x"])
+            in_2030 = datetime(2030, 11, 1, tzinfo=UTC).timestamp()
+            os.utime(tmp_path / f"{year}.npy", (in_2030, in_2030))
+        asked: list[str] = []
+        clock = MagicMock()
+        clock.now.return_value.year = 2031
+        monkeypatch.setattr(hyde, "datetime", clock)
+        monkeypatch.setattr(hyde, "RangeFile", lambda url: asked.append(url.rsplit("/", 1)[1]))
+        hyde.sync_index(tmp_path)
+        assert asked == ["2030.parquet"]
+
+    def test_an_encoder_without_pyarrow_is_a_hyde_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Any other error ends `rr update` with a traceback. None in sys.modules stops the
+        import as a missing package does."""
+        monkeypatch.setitem(sys.modules, "pyarrow", None)
+        monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+        with pytest.raises(hyde.HydeError, match="pyarrow"):
+            hyde.verify_encoder(MagicMock())
 
     def test_shard_url_points_at_the_pinned_dataset(self) -> None:
         url = hyde.shard_url(2024)

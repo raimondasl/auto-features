@@ -468,7 +468,6 @@ def update(
     success(
         f"\nDone! Run #{result.run_id}: {result.new_count} new, {result.seen_count} already seen."
     )
-    info(f"Total papers in DB: {result.new_count + result.seen_count}")
 
 
 def _parse_since(since: str) -> int:
@@ -2244,13 +2243,10 @@ def doctor(config_path: str | None) -> None:
 
     info("Dense discovery")
     if cfg.hyde.enabled:
-        try:
-            from reporadar import hyde
+        from reporadar import delegate, hyde
 
-            shards = len(hyde.index_shards(Path(cfg.hyde.index_dir).expanduser()))
-        except ImportError:
-            shards = -1
-        if shards < 0:
+        shards = len(hyde.index_shards(Path(cfg.hyde.index_dir).expanduser()))
+        if shards and not delegate.hyde_importable():
             gap(
                 'hyde.enabled but the extra is missing — uv pip install "reporadar-papers[hyde]"',
                 "worth +1.36 net@2 with the rescore on, and the ONLY channel for 15 of 48 "

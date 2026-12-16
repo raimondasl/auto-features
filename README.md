@@ -89,7 +89,7 @@ working on 2027-01-14.
 > | Opus 4.8, v2 prompt, 30 turns | +2.16 | 4.2 | +3.56, CI [+1.64, +5.52], *p* = 0.019 |
 > | **Claude Opus 5**, v2 prompt, 30 turns | **+4.20** | 9.1 | **+1.52**, CI [−1.04, +4.16], 12 w / **13 l**, *p* = 1.00 |
 >
-> **The margin survives a harness upgrade and does not survive a model upgrade.** Giving the *same* model the better prompt and the longer budget is worth +0.32 to it; swapping Opus 4.8 for Opus 5 is worth +2.04 — so the published comparator was a fair instantiation of the model it names, not an under-resourced one. Against Opus 5 the mean is still ahead but the case count is not, and over all 37 repositories, in an earlier run than the one above, the case count is even under GPT-5.5: **18 w / 18 l / 1 t**, margin +0.54 [−1.54, +2.70]. Most of what margin remains is abstention discipline — on the 32 of 37 repositories where Opus 5 does not over-answer, the two systems are level (−0.06). Run `uv run python evals/restate_comparator.py` for the full table; see evals/RESULTS.md → **[P26]**.
+> **The margin survives a harness upgrade and does not survive a model upgrade.** Giving the *same* model the better prompt and the longer budget is worth +0.32 to it; swapping Opus 4.8 for Opus 5 is worth +2.04 — so the published comparator was a fair instantiation of the model it names, not an under-resourced one. Against Opus 5 the mean is still ahead but the case count is not, and over all 37 repositories, in an earlier run than the one above, the case count is even under GPT-5.5: **18 w / 18 l / 1 t**, margin +0.54 [−1.54, +2.70]. All of that +0.54 comes from the five repositories where Opus 5 over-answers. On the other 32 the margin is −0.84 [−2.84, +1.03], 13 w / 18 l / 1 t. Run `uv run python evals/restate_comparator.py` for the full table; see evals/RESULTS.md → **[P26]**.
 
 **"0 of 25" is this draw's value, not a property of the method.** The same configuration has
 produced 1 and 2 net-negative repositories on other draws; a run that happens to have none
@@ -232,7 +232,7 @@ Runs the full pipeline: profile repo, build queries, fetch papers from arXiv, st
 
 `--progress-json` additionally streams progress, warnings and the closing counts to **stderr** as JSON Lines, for a parent process driving the run; stdout is unchanged, so in a terminal it is the ordinary output plus a machine-readable copy. The MCP server uses it to forward a delegated collection's progress to its client.
 
-The default changed because the old one — a 14-day submitted-first window — was never the configuration the benchmark measured. Every headline Tier B number since 2026-07-06 was produced under all-time/relevance, and all 48 benchmark targets are ≥11 months old, so a fortnight's window cannot reach any of them. Repeat runs do not re-show the same papers: the store records `first_seen` and the digest marks what is new. For a strict recency digest, set `lookback_days: 14` and `sort_by: submitted` — that path is supported but has never been benchmarked.
+The default changed because the old one — a 14-day submitted-first window — was never the configuration the benchmark measured. Every headline Tier B number since 2026-07-06 was produced under all-time/relevance, and all 48 benchmark targets are ≥11 months old, so a fortnight's window cannot reach any of them. The cost is that repeat runs mostly show the same papers, because the best matches of all years change little. `rr digest --diff` marks the ones that were not in the previous run. For a strict recency digest, set `lookback_days: 14` and `sort_by: submitted` — that path is supported but has never been benchmarked.
 
 ### `rr digest [--config PATH] [--since 7d] [--run-id N] [-o PATH] [--format md|html|json|csv|rss] [--diff]`
 
@@ -543,7 +543,7 @@ publishes a dated, browsable **research radar** to GitHub Pages — the repo tha
 
 1. Copy [`examples/reporadar.yml`](examples/reporadar.yml) to `.github/workflows/reporadar.yml`.
 2. Enable Pages: **Settings → Pages → Source: GitHub Actions**.
-3. (Optional) commit a `.reporadar.yml` to tune categories/queries; if it's absent the action creates a default with `rr init`.
+3. (Optional) commit a `.reporadar.yml` to tune categories/queries; if it's absent the action creates a default with `rr init`. That default searches papers of all years, so later editions mostly repeat the first. For a weekly digest of new papers, commit one with `lookback_days: 14` and `sort_by: submitted` under `arxiv`.
 
 Minimal workflow:
 
