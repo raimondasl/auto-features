@@ -134,7 +134,7 @@ downstream.
 |---|---|---|---|
 | actionability gate (`triage`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or local Ollama | ~$0.05 (Haiku over 50 papers, measured $0.050) | most of the gap from −8.12; it is what declines to show a paper |
 | fine-scale rescore (`triage.finescale`), off | `OPENAI_API_KEY` | <$0.01 (one call per band paper) | depends on the judge; its model stops on 2027-01-14 (above) |
-| HyDE discovery (`hyde`) | `.[hyde]` + `rr sync-index`, ~1.1 GB | <$0.01 (4 Haiku hypotheses/run) | +1.36 mean net@2; keyword search alone reached **0 of 24** targets |
+| HyDE discovery (`hyde`) | `.[hyde]` + `rr sync-index`, ~1.1 GB | <$0.01 (4 Haiku hypotheses/run) | +1.36 mean net@2, measured with the rescore on; keyword search alone reached **0 of 24** targets |
 | hybrid fusion (`ranking.hybrid`) | nothing — plain Python | $0 | better nDCG; no measured gain in net@2 [NR-11, NR-35] |
 | | | **~$0.05 total**, measured | vs **~$9.50/repo** at list prices for the current agentic baseline, Opus 5; the quality comparison depends on the judge (above) |
 
@@ -558,7 +558,7 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v4
-      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.0 / a SHA)
+      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.9 / a SHA)
         id: radar
         with:
           archive-dir: digests

@@ -13,9 +13,9 @@ RepoRadar's default retrieval is keyword-based. Dense discovery (HyDE) writes th
 paper this repository *wishes existed* and searches for that — which finds work whose authors
 never used the repository's vocabulary.
 
-It is worth **+1.36 net@2**, and it is the **only** channel that reaches 15 of 48 benchmark
-targets, including every repository with no arXiv bibliography. It is also the largest single
-thing RepoRadar asks of anyone.
+It was worth **+1.36 net@2** on the benchmark, measured with the fine-scale rescore on, and it is the
+**only** channel that reaches 15 of 48 benchmark targets, including every repository with no arXiv
+bibliography. It is also the largest single thing RepoRadar asks of anyone.
 
 ## This one is a command, not a tool
 
@@ -67,6 +67,6 @@ has them the first time it is needed, then caches it. The result's `collected_in
 the environment the pipeline actually ran in, so you can say whether dense discovery was really
 in play rather than assuming it.
 
-If the user declines, that is a legitimate choice — say what it costs them (**−1.36 net@2**, and
-whole classes of repository unreachable) and carry on without it. RepoRadar works without dense
+If the user declines, that is a legitimate choice — say what it costs them (whole classes of
+repository stay unreachable) and carry on without it. RepoRadar works without dense
 discovery; it just works less well, and they should know which one they are looking at.
