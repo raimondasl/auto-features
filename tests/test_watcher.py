@@ -399,8 +399,7 @@ class TestTheWatchDigestIsGated:
     So the check is the whole file against `rr digest` on the same run, not one argument at
     a time. The five papers make each input matter: dropping any single one changes the text.
     The action ideas differ on purpose, so the model is stubbed to answer with the template
-    ones. Without an LLM provider there is a second difference, not covered here: `rr digest`
-    then builds no profile and does not mute the papers the repository cites.
+    ones.
     """
 
     # (id, title, matches the repository's topic, gate score). `top_n` is 3, so the two

@@ -499,7 +499,7 @@ Set `RR_MCP_CALL_LOG=/path/to/calls.jsonl` to append one JSON line per tool call
 | `rr why ARXIV_ID` | Where one paper stopped in the pipeline and why — collection, ranking, the gate, the fine-scale rescore, the digest window, muting. Read-only, offline, free |
 | `rr watch --interval 6h` | Continuous update+digest cycles with a desktop notification |
 | `rr schedule` | Install/remove an OS-level scheduled run (crontab or schtasks) |
-| `rr gh-issues` | Open a GitHub issue per top paper (needs the `gh` CLI) |
+| `rr gh-issues` | Open GitHub issues for new Top Picks, up to `--top` at a time (needs the `gh` CLI) |
 | `rr workspace` | Multi-repo workspaces: `init`, `add`, `list`, `remove`, `update`, `digest` — **reduced pipeline, see below** |
 
 Run any of them with `--help` for the full flag list.
@@ -1034,7 +1034,7 @@ src/reporadar/
   digest.py           # Digest generation: md / html / json / csv / rss
   archive.py          # Dated GitHub Pages archive + index
   notify.py           # Shell / Slack / Discord / email notifications
-  gh_issues.py        # Opens GitHub issues for top papers
+  gh_issues.py        # Opens GitHub issues for Top Picks
   watcher.py          # `rr watch` polling loop
   scheduler.py        # OS-level scheduling helpers
   workspace.py        # Multi-repo workspaces

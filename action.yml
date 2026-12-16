@@ -47,7 +47,7 @@ inputs:
     required: false
     default: 'reporadar'
   issue-top:
-    description: 'How many top papers to open issues for.'
+    description: 'Open issues for at most this many Top Picks.'
     required: false
     default: '5'
   verbose:

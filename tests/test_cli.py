@@ -12,6 +12,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
+from reporadar.archive import MANIFEST_NAME
 from reporadar.cli import (
     _FOUNDATIONAL_LOOKBACK,
     _apply_foundational,
@@ -1406,6 +1407,215 @@ class TestGhIssuesCommand:
 
         assert result.exit_code == 1
         assert "gh" in result.output.lower()
+
+
+class TestGhIssuesAreTopPicks:
+    """The Action promises "a GitHub Issue per new top pick". The command took the run's raw
+    order instead, so it opened issues for papers the gate had scored 0, for withdrawn ones
+    and for papers the repository already cites, and it opened five even when the digest
+    recommended nothing."""
+
+    # (id, title, heuristic score, gate score, fine-scale probability), best heuristic first.
+    # `top_n` is 4, so "Useful" reaches the digest only if the gate's order is applied, and
+    # the last one passes the gate but falls below the digest's cut.
+    PAPERS = (
+        ("2401.00001v1", "Rejected", 0.90, 0, None),
+        ("2401.00002v1", "Withdrawn", 0.85, 3, None),
+        ("2401.00003v1", "Already cited", 0.80, 3, None),
+        ("2401.00004v1", "Held back by the rescore", 0.75, 2, 0.1),
+        ("2401.00005v1", "Cleared the rescore", 0.70, 2, 0.9),
+        ("2401.00006v1", "Useful", 0.30, 3, None),
+        ("2401.00007v1", "Below the cut", 0.20, 2, 0.95),
+    )
+
+    def _repo(self, tmp_path: Path, *, gate: bool = True) -> Path:
+        repo = _setup_repo(tmp_path)
+        config = repo / ".reporadar.yml"
+        text = config.read_text(encoding="utf-8").replace("top_n: 15", "top_n: 4")
+        if gate:
+            text += (
+                "suggestions:\n  provider: openai\n  openai_api_key: test\n"
+                "triage:\n  enabled: true\n"
+            )
+        config.write_text(text, encoding="utf-8")
+        with (repo / "README.md").open("a", encoding="utf-8") as readme:
+            readme.write("\nBuilds on https://arxiv.org/abs/2401.00003\n")
+        (repo / ".reporadar").mkdir()
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            self._store_run(store, gate=gate)
+        return repo
+
+    def _store_run(self, store: PaperStore, *, gate: bool = True, version: str = "v1") -> None:
+        papers = [(a.replace("v1", version), *rest) for a, *rest in self.PAPERS]
+        store.upsert_papers(
+            [
+                {
+                    "arxiv_id": arxiv_id,
+                    "title": title,
+                    "authors": ["A"],
+                    "abstract": "An abstract.",
+                    "categories": ["cs.CL"],
+                    "published": datetime.now(UTC).isoformat(),
+                    "updated": None,
+                    "url": f"http://arxiv.org/abs/{arxiv_id}",
+                    "pdf_url": None,
+                }
+                for arxiv_id, title, *_ in papers
+            ]
+        )
+        store.save_signals([(f"2401.00002{version}", "withdrawn", "comment", None)])
+        run_id = store.record_run(["q"], papers_new=len(papers), papers_seen=0)
+        store.save_scores(
+            run_id,
+            [
+                {
+                    "arxiv_id": arxiv_id,
+                    "score_total": score,
+                    "keyword_score": score,
+                    "category_score": 0.0,
+                    "recency_score": 0.0,
+                    "matched_query": "q",
+                }
+                for arxiv_id, _title, score, *_ in papers
+            ],
+        )
+        if gate:
+            store.save_llm_scores(
+                run_id, {a: {"llm_score": llm, "llm_reason": "r"} for a, _t, _s, llm, _p in papers}
+            )
+            store.save_finescale_scores(
+                run_id,
+                {a: {"finescale": 9 * p, "finescale_p": p} for a, _t, _s, _l, p in papers if p},
+            )
+
+    @staticmethod
+    def _issues(repo: Path, *args: str) -> tuple[list[str], str]:
+        """Titles of the issues the command opens, and what it prints."""
+        with (
+            patch("reporadar.gh_issues.check_gh_available", return_value=True),
+            patch(
+                "reporadar.gh_issues.create_issue", return_value="https://example.test/1"
+            ) as create,
+        ):
+            result = CliRunner().invoke(
+                cli, ["gh-issues", "--config", str(repo / ".reporadar.yml"), *args]
+            )
+        assert result.exit_code == 0, result.output
+        titles = [c.args[0]["title"].removeprefix("[RepoRadar] ") for c in create.call_args_list]
+        return titles, result.output
+
+    @pytest.mark.parametrize(
+        ("gate", "expected"),
+        [
+            (True, ["Useful", "Cleared the rescore"]),
+            # The default configuration: no gate and no LLM provider.
+            (False, ["Rejected", "Held back by the rescore", "Cleared the rescore"]),
+        ],
+    )
+    def test_they_are_the_papers_rr_digest_recommends(
+        self, tmp_path: Path, gate: bool, expected: list[str]
+    ) -> None:
+        repo = self._repo(tmp_path, gate=gate)
+        with patch(
+            "reporadar.llm_suggestions.generate_llm_suggestions", return_value=["idea"]
+        ) as model:
+            rendered = CliRunner().invoke(
+                cli, ["digest", "--config", str(repo / ".reporadar.yml"), "--format", "json"]
+            )
+        assert rendered.exit_code == 0, rendered.output
+        assert model.called is gate
+        if gate:
+            assert model.call_args.args[1].prose, "the prompt needs the full profile"
+        digest = json.loads((repo / "digest.json").read_text(encoding="utf-8"))
+
+        titles, _ = self._issues(repo)
+        assert titles == [p["title"] for p in digest["top_picks"]]
+        assert titles == expected
+        assert [p["title"] for p in digest["already_cited"]] == ["Already cited"]
+
+    def test_citations_are_read_without_parsing_the_project(self, tmp_path: Path) -> None:
+        """Rendering a stored run needs no manifests, so a broken one must not stop it."""
+        repo = self._repo(tmp_path, gate=False)
+        (repo / "pyproject.toml").write_text("not [toml", encoding="utf-8")
+        rendered = CliRunner().invoke(cli, ["digest", "--config", str(repo / ".reporadar.yml")])
+        assert rendered.exit_code == 0, rendered.output
+        assert "Already cited" in (repo / "digest.md").read_text(encoding="utf-8")
+
+    def test_rr_archive_counts_the_same_top_picks(self, tmp_path: Path) -> None:
+        repo = self._repo(tmp_path, gate=False)
+        archived = CliRunner().invoke(
+            cli,
+            [
+                *("archive", "--config", str(repo / ".reporadar.yml")),
+                *("--archive-dir", str(tmp_path / "archive")),
+            ],
+        )
+        assert archived.exit_code == 0, archived.output
+        manifest = json.loads((tmp_path / "archive" / MANIFEST_NAME).read_text(encoding="utf-8"))
+        assert [entry["top_picks"] for entry in manifest] == [len(self._issues(repo)[0])] == [3]
+
+    def test_top_takes_the_best_of_them(self, tmp_path: Path) -> None:
+        titles, _ = self._issues(self._repo(tmp_path), "--top", "1")
+        assert titles == ["Useful"]
+
+    def test_a_second_call_opens_nothing_weaker(self, tmp_path: Path) -> None:
+        """Skipping exported papers used to walk further down the ranking on every call."""
+        repo = self._repo(tmp_path)
+        self._issues(repo)
+        titles, output = self._issues(repo)
+        assert titles == []
+        assert "already been exported" in output
+
+    def test_a_new_version_of_a_paper_is_not_a_new_paper(self, tmp_path: Path) -> None:
+        repo = self._repo(tmp_path)
+        self._issues(repo)
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            self._store_run(store, version="v2")
+        titles, _ = self._issues(repo)
+        assert titles == []
+
+    def test_a_run_with_no_top_picks_opens_no_issues(self, tmp_path: Path) -> None:
+        """Without the gate too: the digest's own threshold decides, not "the best five"."""
+        repo = self._repo(tmp_path, gate=False)
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            run_id = store.record_run(["q"], papers_new=0, papers_seen=1)
+            store.save_scores(
+                run_id,
+                [
+                    {
+                        "arxiv_id": "2401.00001v1",
+                        "score_total": 0.45,
+                        "keyword_score": 0.45,
+                        "category_score": 0.0,
+                        "recency_score": 0.0,
+                        "matched_query": "q",
+                    }
+                ],
+            )
+        titles, output = self._issues(repo)
+        assert titles == []
+        assert "No Top Picks in this run" in output
+
+    def test_a_gate_that_never_ran_is_not_reported_as_a_verdict(self, tmp_path: Path) -> None:
+        repo = self._repo(tmp_path)
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            self._store_run(store, gate=False)
+        titles, output = self._issues(repo)
+        assert titles == []
+        assert "gate scored no papers" in output
+
+    def test_a_gate_that_rejected_everything_is(self, tmp_path: Path) -> None:
+        repo = self._repo(tmp_path)
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            self._store_run(store, gate=False)
+            last_run = store.get_last_run()
+            assert last_run is not None
+            store.save_llm_scores(
+                last_run["run_id"], {a: {"llm_score": 0} for a, *_ in self.PAPERS}
+            )
+        titles, output = self._issues(repo)
+        assert titles == []
+        assert "No Top Picks in this run" in output
 
 
 class TestNotifyCommand:

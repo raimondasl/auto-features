@@ -39,7 +39,7 @@ from reporadar.digest import gate_options, write_digest
 from reporadar.output import error, info, muted, setup_verbose_logging, success, warn
 from reporadar.paper_id import dedup_id
 from reporadar.pipeline import run_pipeline
-from reporadar.profiler import profile_repo
+from reporadar.profiler import RepoProfile, cited_arxiv_ids_of, profile_repo
 from reporadar.ranker import format_score_explanation, score_distribution
 from reporadar.store import PaperStore, StoreError
 
@@ -70,6 +70,20 @@ def _apply_foundational(
         replace(arxiv_cfg, sort_by="relevance", lookback_days=_FOUNDATIONAL_LOOKBACK),
         replace(ranking_cfg, w_recency=0.0),
     )
+
+
+def _profile_for_digest(cfg: RepoRadarConfig, repo_path: Path) -> RepoProfile:
+    """What rendering a stored run needs to know about the repository.
+
+    The papers it already cites are muted whatever the provider, and a file scan finds them.
+    Only an LLM provider's prompts need the rest, so only then is the full profile built. It
+    takes about four times as long as the scan (8 s against 2 s on 8 MB of docs), and a
+    malformed manifest stops it.
+    """
+    if cfg.suggestions.provider in LLM_PROVIDERS:
+        return profile_repo(repo_path, profiler_cfg=cfg.profiler)
+    cited = cited_arxiv_ids_of(repo_path)
+    return RepoProfile(keywords=[], anchors=[], domains=[], cited_arxiv_ids=cited)
 
 
 class ClickReporter:
@@ -520,12 +534,8 @@ def digest(
 
         dest = output_path or cfg.output.digest_path
 
-        # LLM-powered suggestions need the repo profile; only pay to compute it
-        # when an LLM provider is actually configured (templates don't need it).
-        repo_profile = None
         if cfg.suggestions.provider in LLM_PROVIDERS:
             info(f"Using LLM suggestions provider: {cfg.suggestions.provider}")
-            repo_profile = profile_repo(repo_path, profiler_cfg=cfg.profiler)
 
         since_days = _parse_since(since) if since else None
         out, summary = write_digest(
@@ -537,7 +547,7 @@ def digest(
             diff=diff,
             since_days=since_days,
             suggestions_config=cfg.suggestions,
-            profile=repo_profile,
+            profile=_profile_for_digest(cfg, repo_path),
             **gate_options(cfg, store.get_scores_for_run(run_id)),
         )
 
@@ -620,10 +630,6 @@ def archive(
                 raise SystemExit(1)
             run_id = last_run["run_id"]
 
-        repo_profile = None
-        if cfg.suggestions.provider in LLM_PROVIDERS:
-            repo_profile = profile_repo(repo_path, profiler_cfg=cfg.profiler)
-
         since_days = _parse_since(since) if since else None
         entry_path, index_path = archive_digest(
             store,
@@ -632,7 +638,7 @@ def archive(
             date_str=date_str,
             top_n=cfg.output.top_n,
             suggestions_config=cfg.suggestions,
-            profile=repo_profile,
+            profile=_profile_for_digest(cfg, repo_path),
             since_days=since_days,
             **gate_options(cfg, store.get_scores_for_run(run_id)),
         )
@@ -794,7 +800,6 @@ def notify(config_path: str | None, channel: str, run_id: int | None) -> None:
     """Send a notification about a digest run."""
     from reporadar.digest import categorize_papers, find_extends_starred
     from reporadar.notify import DigestSummary, dispatch_notification
-    from reporadar.profiler import cited_arxiv_ids_of
 
     cfg = _load_and_validate(config_path)
     repo_path = Path(cfg.repo_path).resolve()
@@ -1139,7 +1144,7 @@ def audit(config_path: str | None, as_json: bool, verbose: bool) -> None:
     "top_n",
     default=5,
     type=int,
-    help="Number of top papers to create issues for (default: 5).",
+    help="Open issues for at most this many Top Picks (default: 5).",
 )
 @click.option(
     "--run-id",
@@ -1162,13 +1167,16 @@ def gh_issues(
     labels: str,
     verbose: bool,
 ) -> None:
-    """Export top papers as GitHub Issues.
+    """Open GitHub issues for new Top Picks, one each, best first.
+
+    Papers that already have an issue are skipped. A run with no new Top Picks opens none.
 
     Requires the `gh` CLI to be installed and authenticated.
     """
     if verbose:
         setup_verbose_logging()
 
+    from reporadar.digest import categorize_papers
     from reporadar.gh_issues import check_gh_available, create_issues
     from reporadar.suggestions import enrich_papers_with_suggestions
 
@@ -1200,12 +1208,28 @@ def gh_issues(
             warn("No scored papers found.")
             return
 
-        # Filter out already-exported papers
-        exported = store.get_exported_ids("github_issue")
-        candidates = [s for s in scores if s["arxiv_id"] not in exported][:top_n]
+        # The Top Picks `rr notify` counts. The run's raw order would also bring in papers the
+        # gate rejected, withdrawn ones and those the repository already cites.
+        top_picks, _, _ = categorize_papers(
+            scores,
+            top_n=cfg.output.top_n,
+            cited_ids=cited_arxiv_ids_of(repo_path),
+            **gate_options(cfg, scores),
+        )
+        if not top_picks:
+            if cfg.triage.enabled and all(s["llm_score"] is None for s in scores):
+                # Not a verdict on the papers: a broken key must not read as "nothing good".
+                warn("The actionability gate scored no papers in this run, so it has no Top Picks.")
+            else:
+                info("No Top Picks in this run, so there are no issues to open.")
+            return
+
+        # Compared without versions: v2 of a paper that has an issue is the same paper.
+        exported = {dedup_id(arxiv_id) for arxiv_id in store.get_exported_ids("github_issue")}
+        candidates = [p for p in top_picks if dedup_id(p["arxiv_id"]) not in exported][:top_n]
 
         if not candidates:
-            info("All top papers have already been exported as issues.")
+            info("All Top Picks have already been exported as issues.")
             return
 
         # Enrich with suggestions
