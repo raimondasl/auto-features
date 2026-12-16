@@ -56,7 +56,15 @@ class TestTheWorkingDirectoryIsNeverSearched:
     ) -> None:
         monkeypatch.setenv("PATH", ".")
         assert delegate.uvx_executable() is None
-        assert scheduler._build_command("c.yml").startswith("rr update")
+        # The job runs in the repository, so not even the bare name may be left in its command.
+        python = repo.parent / "env" / "python"
+        monkeypatch.setattr(scheduler.sys, "executable", str(python))
+        with pytest.raises(FileNotFoundError):
+            scheduler._rr_executable()
+        assert scheduler.add_schedule("0 9 * * *", "c.yml", str(repo)) is False
+        python.parent.mkdir()
+        rr = _plant(python.parent, "rr.exe" if sys.platform == "win32" else "rr")
+        assert scheduler._rr_executable() == str(rr)
 
 
 class TestWhatIsFound:

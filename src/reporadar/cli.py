@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import contextlib
 import getpass
+import io
 import json
 import os
+import sys
 import webbrowser
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, replace
@@ -70,6 +72,15 @@ def _apply_foundational(
         replace(arxiv_cfg, sort_by="relevance", lookback_days=_FOUNDATIONAL_LOOKBACK),
         replace(ranking_cfg, w_recency=0.0),
     )
+
+
+def _say_no_top_picks(cfg: RepoRadarConfig, scores: list[dict[str, Any]], so: str) -> None:
+    """Explain a run without Top Picks. *so* is what follows from it, such as "nothing to open"."""
+    if cfg.triage.enabled and all(s["llm_score"] is None for s in scores):
+        # Not a verdict on the papers: a broken key must not read as "nothing good".
+        warn("The actionability gate scored no papers in this run, so it has no Top Picks.")
+    else:
+        info(f"No Top Picks in this run, so there is {so}.")
 
 
 def _profile_for_digest(cfg: RepoRadarConfig, repo_path: Path) -> RepoProfile:
@@ -185,7 +196,11 @@ def _load_and_validate(
 # falling back to the import package, but our floor is click>=8.0, where it raises.
 @click.version_option(package_name="reporadar-papers")
 def cli() -> None:
-    """RepoRadar — research papers your repo should act on, not just ones about its topic."""
+    """RepoRadar: research papers your repo should act on, not just ones about its topic."""
+    # Windows gives redirected output the legacy code page. A title with a Greek letter, or the
+    # minus sign in a help text, then ended the command with a traceback.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
 
 
 @cli.command()
@@ -239,6 +254,8 @@ def init(path: str, measured: bool) -> None:
     if already_there:
         # What follows describes the file this command writes, and it did not write one.
         info("It was left as it is. `rr doctor` checks it.")
+        if measured:
+            info("To switch to the measured configuration, move it aside and run this again.")
     elif measured:
         info("")
         info("This is the measured configuration with its rescore stage off, because OpenAI")
@@ -428,7 +445,9 @@ def update(
 
     top = scores[:5]
     if top:
-        info("\nTop papers:")
+        # This list is the ranking, which the gate does not change: it can name a paper the
+        # gate has just rejected.
+        info("\nHighest-ranked, before the gate:" if cfg.triage.enabled else "\nTop papers:")
         for i, s in enumerate(top, 1):
             # Find paper title from the collected papers
             title = next(
@@ -862,14 +881,19 @@ def notify(config_path: str | None, channel: str, run_id: int | None) -> None:
     "--top",
     "top_n",
     default=5,
-    type=int,
-    help="Number of top papers to open (default: 5).",
+    type=click.IntRange(min=1),
+    help="Open at most this many papers (default: 5).",
 )
 @click.option("-v", "--verbose", is_flag=True, help="Enable verbose logging.")
 def open_top(config_path: str | None, top_n: int, verbose: bool) -> None:
-    """Open top-scored papers in the default browser."""
+    """Open the latest digest's best papers in the default browser, and star them.
+
+    With the actionability gate on, only Top Picks are opened.
+    """
     if verbose:
         setup_verbose_logging()
+
+    from reporadar.digest import endorsed_papers
 
     cfg = _load_and_validate(config_path)
     repo_path = Path(cfg.repo_path).resolve()
@@ -891,13 +915,25 @@ def open_top(config_path: str | None, top_n: int, verbose: bool) -> None:
             warn("No scored papers found.")
             return
 
-        for s in scores[:top_n]:
+        # Not the run's raw order. Opening a paper stars it, and a star steers later runs, so
+        # this must not reach a paper the digest declined to recommend.
+        papers = endorsed_papers(
+            scores,
+            cfg.output.top_n,
+            cited_ids=cited_arxiv_ids_of(repo_path),
+            **gate_options(cfg, scores),
+        )[:top_n]
+        if not papers:
+            _say_no_top_picks(cfg, scores, "nothing to open")
+            return
+
+        for s in papers:
             url = s["url"]
             info(f"Opening: {s['title']}")
             webbrowser.open(url)
             store.star_paper(s["arxiv_id"])
 
-    success(f"\nOpened {min(top_n, len(scores))} papers in browser.")
+    success(f"\nOpened {len(papers)} papers in browser.")
 
 
 def _format_size(size_bytes: int) -> str:
@@ -1143,7 +1179,7 @@ def audit(config_path: str | None, as_json: bool, verbose: bool) -> None:
     "--top",
     "top_n",
     default=5,
-    type=int,
+    type=click.IntRange(min=1),
     help="Open issues for at most this many Top Picks (default: 5).",
 )
 @click.option(
@@ -1156,7 +1192,7 @@ def audit(config_path: str | None, as_json: bool, verbose: bool) -> None:
 @click.option(
     "--labels",
     default="reporadar",
-    help="Comma-separated labels to add (default: reporadar).",
+    help="Comma-separated labels to add, created if missing (default: reporadar).",
 )
 @click.option("-v", "--verbose", is_flag=True, help="Enable verbose logging.")
 def gh_issues(
@@ -1171,7 +1207,8 @@ def gh_issues(
 
     Papers that already have an issue are skipped. A run with no new Top Picks opens none.
 
-    Requires the `gh` CLI to be installed and authenticated.
+    Requires the `gh` CLI to be installed and authenticated. Exits non-zero when an issue could
+    not be created.
     """
     if verbose:
         setup_verbose_logging()
@@ -1217,11 +1254,7 @@ def gh_issues(
             **gate_options(cfg, scores),
         )
         if not top_picks:
-            if cfg.triage.enabled and all(s["llm_score"] is None for s in scores):
-                # Not a verdict on the papers: a broken key must not read as "nothing good".
-                warn("The actionability gate scored no papers in this run, so it has no Top Picks.")
-            else:
-                info("No Top Picks in this run, so there are no issues to open.")
+            _say_no_top_picks(cfg, scores, "no issue to open")
             return
 
         # Compared without versions: v2 of a paper that has an issue is the same paper.
@@ -1240,27 +1273,34 @@ def gh_issues(
         enrichments = store.get_enrichments(arxiv_ids)
 
         info(f"{'[DRY RUN] ' if dry_run else ''}Creating issues for {len(candidates)} papers...")
+
+        def record(arxiv_id: str, issue_url: str) -> None:
+            store.record_export(arxiv_id, "github_issue", issue_url)
+            success(f"  Created: {issue_url}")
+
         results = create_issues(
             candidates,
             enrichments=enrichments,
             labels=label_list,
             dry_run=dry_run,
+            on_created=record,
         )
 
         for r in results:
             if r["status"] == "dry_run":
                 info(f"  [DRY RUN] {r.get('title', r['arxiv_id'])}")
-            elif r["status"] == "created":
-                store.record_export(r["arxiv_id"], "github_issue", r["issue_url"])
-                success(f"  Created: {r['issue_url']}")
-            else:
-                warn(f"  Skipped: {r['arxiv_id']}")
+            elif r["status"] == "failed":
+                warn(f"  Not created: {r['arxiv_id']}")
 
     created = sum(1 for r in results if r["status"] == "created")
     if dry_run:
         info(f"\nDry run complete. {len(results)} issues would be created.")
-    elif created:
+        return
+    if created:
         success(f"\nCreated {created} GitHub issues.")
+    if created < len(results):
+        error(f"{len(results) - created} of {len(results)} issues could not be created.")
+        raise SystemExit(1)
 
 
 @cli.command(name="eval")
@@ -1710,7 +1750,10 @@ def history(config_path: str | None, limit: int) -> None:
 @click.option("--list", "list_flag", is_flag=True, help="Show registered schedules.")
 @click.option("--remove", is_flag=True, help="Remove the registered schedule.")
 def schedule(config_path: str | None, cron: str | None, list_flag: bool, remove: bool) -> None:
-    """Manage scheduled runs (via crontab or schtasks)."""
+    """Manage scheduled runs of `rr update` and `rr digest` (via crontab or schtasks).
+
+    The runs start in the directory you call this from, so call it in the repository.
+    """
     from reporadar.scheduler import add_schedule, list_schedules, remove_schedule
 
     if not cron and not list_flag and not remove:
@@ -1740,11 +1783,12 @@ def schedule(config_path: str | None, cron: str | None, list_flag: bool, remove:
         error(f"Invalid cron expression: expected 5 fields, got {len(fields)}.")
         raise SystemExit(1)
 
-    cfg = _load_and_validate(config_path)
-    config_file = config_path or str(Path(cfg.repo_path).resolve() / DEFAULT_CONFIG_NAME)
+    _load_and_validate(config_path)
+    config_file = str(Path(config_path or DEFAULT_CONFIG_NAME).resolve())
+    workdir = str(Path.cwd())
 
-    if add_schedule(cron, config_file):
-        success(f"Schedule registered: {cron}")
+    if add_schedule(cron, config_file, workdir):
+        success(f"Schedule registered: {cron}, in {workdir}")
     else:
         error("Failed to register schedule.")
         raise SystemExit(1)
@@ -2107,6 +2151,11 @@ def doctor(config_path: str | None) -> None:
     info("Keys")
     azure_ok = False
     gate = cfg.suggestions.provider
+    without_gate = (
+        "the gate is skipped, and without its verdict no paper is a Top Pick."
+        if cfg.triage.enabled
+        else "no gate can run; an ungated digest measured mean net@2 -8.12."
+    )
     # Resolved through `credentials`, exactly as `llm_client` resolves it. These used to be
     # two spellings of one rule, which is how this command could report a key present while
     # the pipeline found none -- and the report is the half a user believes.
@@ -2116,8 +2165,7 @@ def doctor(config_path: str | None) -> None:
         if gate == "openai" and openai_model_is_gone(cfg.suggestions.openai_model):
             gap(
                 f"gate: {cfg.suggestions.openai_model} — OpenAI has shut this model down",
-                "the gate is skipped, and the benchmark scores an ungated digest at mean net@2 "
-                f"-8.12. Set suggestions.openai_model: {OPENAI_GATE_MODEL} and "
+                f"{without_gate} Set suggestions.openai_model: {OPENAI_GATE_MODEL} and "
                 f'suggestions.openai_reasoning_effort: "{OPENAI_GATE_EFFORT}".',
             )
         elif key:
@@ -2131,7 +2179,7 @@ def doctor(config_path: str | None) -> None:
                 # Naming all three sources, concretely. "Export the variable" is not
                 # actionable without the variable, and this line is read by someone who has
                 # just been told something is wrong and wants to be told what to type.
-                f"the gate is skipped, and an ungated digest measured mean net@2 -11. Set "
+                f"{without_gate} Set "
                 f"suggestions.{credentials.PROVIDERS[gate][0]} in .reporadar.yml, export "
                 f"{credentials.PROVIDERS[gate][1]}, or run `rr auth --provider {gate}`.",
             )
@@ -2145,13 +2193,12 @@ def doctor(config_path: str | None) -> None:
             "suggestions",
             ok,
             gap,
-            "the gate is skipped, and an ungated digest measured mean net@2 -11.",
+            without_gate,
         )
     else:
         gap(
             f"gate: provider is {gate!r}, which runs no LLM",
-            "triage needs 'claude', 'openai', 'azure_openai' or 'ollama'; without it the 0.5 "
-            "heuristic threshold decides, measured mean net@2 -11.",
+            f"triage needs 'claude', 'openai', 'azure_openai' or 'ollama'; {without_gate}",
         )
     finescale = cfg.triage.finescale
     if finescale.enabled and finescale.provider == "azure_openai":

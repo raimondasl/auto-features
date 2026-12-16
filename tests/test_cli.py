@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -1227,6 +1230,70 @@ class TestOpenCommand:
         assert "No runs found" in result.output
 
 
+class TestOpenFollowsTheDigest:
+    """Opening a paper stars it, and a star steers later runs. The command took the run's raw
+    order, so it opened and starred papers the gate had rejected."""
+
+    @staticmethod
+    def _opened(repo: Path, *args: str) -> tuple[list[str], str, set[str]]:
+        with patch("reporadar.cli.webbrowser.open"):
+            result = CliRunner().invoke(
+                cli, ["open", "--config", str(repo / ".reporadar.yml"), *args]
+            )
+        assert result.exit_code == 0, result.output
+        titles = [
+            line.removeprefix("Opening: ")
+            for line in result.output.splitlines()
+            if line.startswith("Opening: ")
+        ]
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            starred = set(store.get_starred_papers())
+        return titles, result.output, starred
+
+    def test_with_the_gate_on_it_opens_top_picks(self, tmp_path: Path) -> None:
+        titles, output, starred = self._opened(TestGhIssuesAreTopPicks()._repo(tmp_path))
+        assert titles == ["Useful", "Cleared the rescore"]
+        assert starred == {"2401.00006v1", "2401.00005v1"}
+        assert "Opened 2 papers" in output
+
+    def test_top_is_a_limit(self, tmp_path: Path) -> None:
+        titles, _, _ = self._opened(TestGhIssuesAreTopPicks()._repo(tmp_path), "--top", "1")
+        assert titles == ["Useful"]
+
+    @pytest.mark.parametrize("top", ["0", "-1"])
+    def test_a_limit_below_one_is_refused(self, tmp_path: Path, top: str) -> None:
+        """Zero said that there were no Top Picks, and -1 opened all but the last."""
+        repo = TestGhIssuesAreTopPicks()._repo(tmp_path)
+        with patch("reporadar.cli.webbrowser.open") as browser:
+            result = CliRunner().invoke(
+                cli, ["open", "--config", str(repo / ".reporadar.yml"), "--top", top]
+            )
+        assert result.exit_code == 2
+        browser.assert_not_called()
+
+    def test_without_a_gate_the_lower_tiers_follow(self, tmp_path: Path) -> None:
+        """Only a lower score separates them then. Withdrawn and cited papers stay out."""
+        repo = TestGhIssuesAreTopPicks()._repo(tmp_path, gate=False)
+        config = repo / ".reporadar.yml"
+        config.write_text(
+            config.read_text(encoding="utf-8").replace("top_n: 4", "top_n: 15"), encoding="utf-8"
+        )
+        titles, _, _ = self._opened(repo, "--top", "15")
+        assert titles == [
+            *("Rejected", "Held back by the rescore", "Cleared the rescore"),
+            *("Useful", "Below the cut"),
+        ]
+
+    def test_a_gate_that_never_ran_opens_nothing_and_says_why(self, tmp_path: Path) -> None:
+        tests = TestGhIssuesAreTopPicks()
+        repo = tests._repo(tmp_path)
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            tests._store_run(store, gate=False)
+        titles, output, starred = self._opened(repo)
+        assert (titles, starred) == ([], set())
+        assert "gate scored no papers" in output
+
+
 class TestStatusCommand:
     def test_status_with_db_and_runs(self, tmp_path: Path) -> None:
         repo = _setup_repo(tmp_path)
@@ -1574,6 +1641,44 @@ class TestGhIssuesAreTopPicks:
         titles, _ = self._issues(repo)
         assert titles == []
 
+    def test_each_issue_is_recorded_as_it_opens(self, tmp_path: Path) -> None:
+        """Recording the batch at the end lost all of it when the run died partway, and the next
+        run opened the same issues again."""
+        repo = self._repo(tmp_path)
+        with (
+            patch("reporadar.gh_issues.check_gh_available", return_value=True),
+            patch(
+                "reporadar.gh_issues.create_issue",
+                side_effect=["https://example.test/1", KeyboardInterrupt],
+            ),
+        ):
+            CliRunner().invoke(cli, ["gh-issues", "--config", str(repo / ".reporadar.yml")])
+        titles, _ = self._issues(repo)
+        assert titles == ["Cleared the rescore"]
+
+    def test_an_issue_that_could_not_be_created_is_a_failure(self, tmp_path: Path) -> None:
+        repo = self._repo(tmp_path)
+        with (
+            patch("reporadar.gh_issues.check_gh_available", return_value=True),
+            patch("reporadar.gh_issues.create_issue", side_effect=["https://example.test/1", None]),
+        ):
+            result = CliRunner().invoke(
+                cli, ["gh-issues", "--config", str(repo / ".reporadar.yml")]
+            )
+        assert result.exit_code == 1
+        assert "1 of 2 issues could not be created" in result.output
+        titles, _ = self._issues(repo)
+        assert titles == ["Cleared the rescore"], "the next run tries it again, and only it"
+
+    @pytest.mark.parametrize("top", ["0", "-1"])
+    def test_top_must_be_positive(self, tmp_path: Path, top: str) -> None:
+        """-1 opened all but the last one."""
+        repo = self._repo(tmp_path)
+        result = CliRunner().invoke(
+            cli, ["gh-issues", "--config", str(repo / ".reporadar.yml"), "--dry-run", "--top", top]
+        )
+        assert result.exit_code == 2
+
     def test_a_run_with_no_top_picks_opens_no_issues(self, tmp_path: Path) -> None:
         """Without the gate too: the digest's own threshold decides, not "the best five"."""
         repo = self._repo(tmp_path, gate=False)
@@ -1676,6 +1781,32 @@ class TestNotifyCommand:
         assert "failed" in result.output
 
 
+class TestRedirectedOutput:
+    def test_a_character_the_code_page_lacks_does_not_end_the_command(self) -> None:
+        """Windows gives redirected output a legacy code page. `rr init --help` has a minus sign
+        outside it, and `rr update > log` died on the first Greek letter in a title."""
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+        done = subprocess.run(
+            [sys.executable, "-c", "from reporadar.cli import cli; cli()", "init", "--help"],
+            capture_output=True,
+            env=env,
+            timeout=120,
+        )
+        assert done.returncode == 0, done.stderr.decode("cp1252", "replace")
+        assert b"mean net@2 ?8.12" in b" ".join(done.stdout.split())
+
+    def test_the_commands_own_help_needs_no_replacement(self) -> None:
+        """Click prints it before the group's code runs, so nothing there can save it. The
+        Japanese code page has no long dash."""
+        done = subprocess.run(
+            [sys.executable, "-c", "from reporadar.cli import cli; cli()", "--help"],
+            capture_output=True,
+            env={**os.environ, "PYTHONIOENCODING": "cp932"},
+            timeout=120,
+        )
+        assert done.returncode == 0, done.stderr.decode("cp932", "replace")
+
+
 class TestScheduleCommand:
     @patch("reporadar.scheduler.add_schedule", return_value=True)
     def test_add_success(self, mock_add: MagicMock, tmp_path: Path) -> None:
@@ -1687,6 +1818,17 @@ class TestScheduleCommand:
         )
         assert result.exit_code == 0
         assert "Schedule registered" in result.output
+
+    @patch("reporadar.scheduler.add_schedule", return_value=True)
+    def test_it_runs_where_it_was_registered(
+        self, mock_add: MagicMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        repo = _setup_repo(tmp_path)
+        monkeypatch.chdir(repo)
+        for args in ([], ["--config", ".reporadar.yml"]):
+            CliRunner().invoke(cli, ["schedule", "--cron", "0 9 * * 1", *args])
+            _cron, config, workdir = mock_add.call_args.args
+            assert (Path(config), Path(workdir)) == (Path.cwd() / ".reporadar.yml", Path.cwd())
 
     @patch("reporadar.scheduler.add_schedule", return_value=False)
     def test_add_failure(self, mock_add: MagicMock, tmp_path: Path) -> None:

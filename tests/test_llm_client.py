@@ -747,6 +747,130 @@ class TestAStageStopsOnAFailureEveryPaperWouldRepeat:
             triage.triage_papers(self._papers(50), MagicMock(), SimpleNamespace(), top_k=50)
         assert len(calls) == 1
 
+    @pytest.mark.parametrize(
+        ("provider", "code", "error"),
+        [
+            ("claude", 401, {"type": "authentication_error", "message": "invalid x-api-key"}),
+            ("claude", 404, {"type": "not_found_error", "message": "model: claude-old"}),
+            # An empty balance is a 400 like any bad request. Only its text says what it is.
+            ("claude", 400, {"type": "x", "message": "Your credit balance is too low to access"}),
+            ("claude", 400, {"message": "You have reached your specified API usage limits."}),
+            ("claude", 402, {"type": "billing_error", "message": "Check your payment details"}),
+            ("openai", 403, {"code": "unsupported_country", "message": "Country not supported"}),
+            # OpenAI's empty balance has the status of a rate limit, and was reported as one.
+            ("openai", 429, {"type": "insufficient_quota", "message": "Check your billing"}),
+            ("openai", 429, {"code": "billing_not_active", "message": "Account is not active"}),
+            ("openai", 429, {"code": "credit_balance_exhausted", "message": "Add credit"}),
+            ("openai", 429, {"code": "project_spend_limit_exceeded", "message": "Raise it"}),
+            ("openai", 404, {"code": "model_not_found", "message": "The model does not exist"}),
+        ],
+    )
+    def test_a_refusal_of_the_account_or_the_model_stops_the_gate_and_is_quoted(
+        self, provider: str, code: int, error: dict
+    ) -> None:
+        """Each paper used to be tried, and the status came back without the API's reason."""
+        from reporadar import triage
+        from reporadar.config import SuggestionsConfig
+        from reporadar.llm_client import LLMUnavailable
+        from reporadar.profiler import RepoProfile
+
+        cfg = SuggestionsConfig(provider=provider, claude_api_key="k", openai_api_key="k")
+        with (
+            patch("urllib.request.urlopen", side_effect=_http(code, {"error": error})) as call,
+            pytest.raises(LLMUnavailable) as refused,
+        ):
+            triage.triage_papers(self._papers(50), RepoProfile([], [], []), cfg, top_k=50)
+        assert call.call_count == 1
+        assert str(code) in str(refused.value) and error["message"] in str(refused.value)
+
+    def test_a_refusal_in_the_middle_keeps_the_scores_before_it(self) -> None:
+        """Credit runs out in the middle of a run, and the verdicts before that are paid for."""
+        from reporadar import triage
+        from reporadar.config import SuggestionsConfig
+        from reporadar.llm_client import LLMUnavailable
+        from reporadar.profiler import RepoProfile
+
+        def answers() -> list[object]:
+            verdict = {"content": [{"type": "text", "text": '{"score": 3, "reason": "r"}'}]}
+            empty = {"error": {"type": "x", "message": "Your credit balance is too low"}}
+            return [_resp(verdict), _resp(verdict), _http(400, empty)]
+
+        cfg = SuggestionsConfig(provider="claude", claude_api_key="k")
+        profile = RepoProfile([], [], [])
+        errors: list[str] = []
+        with patch("urllib.request.urlopen", side_effect=answers()) as call:
+            out = triage.triage_papers(self._papers(9), profile, cfg, errors=errors)
+        assert sorted(out) == ["p0", "p1"] and call.call_count == 3
+        assert "credit balance is too low" in errors[-1]
+        # A caller that cannot see the reason must not take a part for the whole.
+        with (
+            patch("urllib.request.urlopen", side_effect=answers()),
+            pytest.raises(LLMUnavailable, match="credit balance"),
+        ):
+            triage.triage_papers(self._papers(9), profile, cfg)
+
+    @pytest.mark.parametrize("provider", ["openai", "claude"])
+    def test_a_key_broken_in_the_middle_is_refused_without_being_quoted(
+        self, provider: str
+    ) -> None:
+        """Python's own refusal quotes the header, and HyDE let it reach an agent's context."""
+        from reporadar.config import SuggestionsConfig
+        from reporadar.llm_client import LLMUnavailable
+
+        key = "sk-not-a\nreal-key"
+        cfg = SuggestionsConfig(provider=provider, claude_api_key=key, openai_api_key=key)
+        with (
+            patch("urllib.request.urlopen") as call,
+            pytest.raises(LLMUnavailable, match="line break") as refused,
+        ):
+            complete("p", cfg)
+        call.assert_not_called()
+        assert "real-key" not in str(refused.value)
+
+    @pytest.mark.parametrize("body", ['["no"]', "<html>", "", '{"error": null}'])
+    def test_a_refusal_without_a_readable_reason_is_still_a_refusal(self, body: str) -> None:
+        from reporadar.llm_client import LLMUnavailable, _refused
+
+        refusal = _refused(401, body, "LLM", "Unauthorized")
+        assert isinstance(refusal, LLMUnavailable) and "HTTP 401: " in str(refusal)
+
+    def test_the_rescore_stops_and_quotes_too(self) -> None:
+        from reporadar import finescale
+        from reporadar.config import FinescaleConfig
+        from reporadar.llm_client import LLMUnavailable
+        from reporadar.profiler import RepoProfile
+
+        gone = _http(404, {"error": {"code": "model_not_found", "message": "No such model"}})
+        with (
+            patch("urllib.request.urlopen", side_effect=gone) as call,
+            pytest.raises(LLMUnavailable, match="OpenAI HTTP 404: model_not_found: No such model"),
+        ):
+            finescale.score_papers(
+                self._papers(9), RepoProfile([], [], []), FinescaleConfig(openai_api_key="k")
+            )
+        assert call.call_count == 1
+
+    def test_a_bad_request_is_one_papers_problem(self) -> None:
+        """A prompt that is too long says nothing about the next paper's."""
+        from reporadar import triage
+        from reporadar.config import SuggestionsConfig
+        from reporadar.profiler import RepoProfile
+
+        errors: list[str] = []
+        with patch(
+            "urllib.request.urlopen",
+            side_effect=lambda *a, **k: (_ for _ in ()).throw(_400("prompt is too long")),
+        ) as call:
+            out = triage.triage_papers(
+                self._papers(4),
+                RepoProfile([], [], []),
+                SuggestionsConfig(provider="claude", claude_api_key="k"),
+                top_k=4,
+                errors=errors,
+            )
+        assert out == {} and call.call_count == 4
+        assert len(errors) == 4 and "prompt is too long" in errors[-1]
+
     def test_the_gate_stops_after_a_run_of_rate_limited_papers(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

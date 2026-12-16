@@ -204,7 +204,7 @@ rr update
 # 5. Generate a digest
 rr digest
 
-# 6. Open top papers in your browser
+# 6. Open the best papers in your browser
 rr open --top 5
 ```
 
@@ -247,7 +247,7 @@ Generates a digest from the latest (or specified) run. Options:
 
 ### `rr open [--config PATH] [-n N | --top N]`
 
-Opens the top N papers from the latest run in your default browser. Defaults to 5. Opening a paper also stars it, which counts as a weak positive signal.
+Opens up to N papers from the latest run's digest in your default browser, best first. Defaults to 5. With the actionability gate on it opens Top Picks only. Opening a paper also stars it, which counts as a weak positive signal.
 
 ### `rr rate ARXIV_ID RATING [--config PATH]`
 
@@ -470,7 +470,7 @@ The audit view is the honest layer; the filter is a convenience on top of it.
 Runs RepoRadar as an **MCP server** (stdio) so coding agents — Claude Code, Cursor, VS Code, Windsurf — can query your repo-aware paper store conversationally. Unlike generic arXiv MCP servers, its tools are grounded in *this repository's* profile and ranking. Tools exposed:
 
 - `get_repo_profile` — the repo's keywords / libraries / domains
-- `get_ranked_papers(limit)` — **what `rr digest` recommends** from the latest `rr update`, best-first: the same window, actionability gate, rerank and (for a run that was rescored) fine-scale bar the digest applies, with the second tier under `maybe_relevant` and withdrawn or already-cited papers under `muted`, each carrying the reason it was set aside. Every paper also carries `found_by` — the retrieval channel that contributed it (`dense_discovery` means keyword search never had it)
+- `get_ranked_papers()` — **what `rr digest` recommends** from the latest `rr update`, best-first: the same window, actionability gate, rerank and (for a run that was rescored) fine-scale bar the digest applies, with the second tier under `maybe_relevant` and withdrawn or already-cited papers under `muted`, each carrying the reason it was set aside. Every paper also carries `found_by` — the retrieval channel that contributed it (`dense_discovery` means keyword search never had it)
 - `explain_relevance(arxiv_id)` — score-component breakdown + LLM actionability reason + `found_by`
 - `rate_paper(arxiv_id, rating)` — record a 1–5 rating (feeds the feedback loop)
 - `search_papers(query, limit)` — free-text BM25 search over the whole stored corpus
@@ -493,13 +493,13 @@ Set `RR_MCP_CALL_LOG=/path/to/calls.jsonl` to append one JSON line per tool call
 
 | Command | What it does |
 |---|---|
-| `rr status` | Corpus size, last run, ratings/stars recorded |
+| `rr status` | Corpus size, last run and how many of its papers were new |
 | `rr history` | Past collection runs with counts |
 | `rr queries` | The auto-generated queries `rr update` would run, without running them |
 | `rr why ARXIV_ID` | Where one paper stopped in the pipeline and why — collection, ranking, the gate, the fine-scale rescore, the digest window, muting. Read-only, offline, free |
 | `rr watch --interval 6h` | Continuous update+digest cycles with a desktop notification |
 | `rr schedule` | Install/remove an OS-level scheduled run (crontab or schtasks) |
-| `rr gh-issues` | Open GitHub issues for new Top Picks, up to `--top` at a time (needs the `gh` CLI) |
+| `rr gh-issues` | Open GitHub issues for new Top Picks, up to `--top` at a time (needs the `gh` CLI). Creates its label if the repository lacks it |
 | `rr workspace` | Multi-repo workspaces: `init`, `add`, `list`, `remove`, `update`, `digest` — **reduced pipeline, see below** |
 
 Run any of them with `--help` for the full flag list.
@@ -528,6 +528,9 @@ pipeline on a schedule, use `rr update`:
 ```bash
 rr schedule --cron "0 9 * * 1"   # registers `rr update && rr digest` -- the full pipeline
 ```
+
+Run it in the repository: the scheduled commands start in the directory you call it from. They do
+not see a key you exported in your shell, so store one with `rr auth`.
 
 ## GitHub Action (scheduled digests + GitHub Pages)
 
@@ -575,10 +578,11 @@ Issue per top pick — also needs `issues: write` + `GH_TOKEN`), `cache-db` (`tr
 in the workflow (`env: { SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }} }`). Any
 `${VAR}` in `.reporadar.yml` is expanded from the environment at load time (unset → empty).
 
-**Run history** (the paper DB and ratings) is cached between runs via `actions/cache`.
-Caches unused for 7 days are evicted; for durable history, commit the `.reporadar/`
-directory to a branch instead of relying on the cache. If you set a non-default
-`repo_path` in `.reporadar.yml`, point the action's `cache-path` input at
+**Run history** (the paper DB and ratings) and the published archive are cached between runs via
+`actions/cache`. Caches unused for 7 days are evicted; for durable history, commit the `.reporadar/`
+and archive directories to a branch. With `.reporadar/` committed, also set `cache-db: 'false'`,
+because the cached copy overwrites the committed one. A committed archive is left alone. If you set
+a non-default `repo_path` in `.reporadar.yml`, point the action's `cache-path` input at
 `<repo_path>/.reporadar` so the cache tracks where the DB actually lives.
 
 ## Configuration
@@ -956,8 +960,8 @@ Two things to know before enabling it:
   so treat that as behaviour that could change.
 
 Cost is one gpt-4o-mini call per band paper (about 9 per run, well under a cent). If
-the stage fails for more than half the band — a bad key, an outage — the gate is skipped
-for that run with a warning, rather than demoting everything and looking like a
+the stage fails for more than half the band — a bad key, an outage — the rescore is not
+applied to that run, with a warning, rather than demoting everything and looking like a
 deliberate abstention.
 
 ### Action Suggestions
@@ -975,7 +979,9 @@ Top-scoring papers get up to 3 template-based suggestions, derived from pattern 
 | Modular/plug-in component | "Consider adding as a feature flag" |
 | New loss/optimizer | "Try swapping your optimizer/loss for {name}" |
 
-Suggestions are clearly labeled as auto-generated starting points.
+Suggestions are clearly labeled as auto-generated starting points. With an LLM as
+`suggestions.provider`, the model writes them instead: one call per Top Pick for each Markdown,
+HTML or JSON digest and each archive page.
 
 ## Development
 

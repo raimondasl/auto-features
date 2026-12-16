@@ -142,7 +142,7 @@ def stored(provider: str) -> str:
     if not isinstance(entry, dict):
         return ""
     value = entry.get("api_key", "")
-    return value if isinstance(value, str) else ""
+    return value.strip() if isinstance(value, str) else ""
 
 
 def fingerprint(api_key: str) -> str:
@@ -153,6 +153,12 @@ def fingerprint(api_key: str) -> str:
     if len(api_key) < 12:
         return "****"
     return f"{api_key[:3]}****{api_key[-4:]}"
+
+
+def _configured(provider: str, cfg: Any) -> str:
+    """The key written in *cfg*, stripped like the other two sources: Python's HTTP library
+    refuses one that ends in a line break, with a message that quotes the whole key."""
+    return str(getattr(cfg, PROVIDERS[provider][0], "") or "").strip()
 
 
 def resolve_api_key(provider: str, cfg: Any = None) -> str:
@@ -173,12 +179,9 @@ def resolve_api_key(provider: str, cfg: Any = None) -> str:
     """
     if provider not in PROVIDERS:
         return ""
-    attr, env_var, _ = PROVIDERS[provider]
-    if cfg is not None:
-        configured = getattr(cfg, attr, "") or ""
-        if configured:
-            return str(configured)
-    from_env = os.environ.get(env_var, "").strip()
+    if configured := _configured(provider, cfg):
+        return configured
+    from_env = os.environ.get(PROVIDERS[provider][1], "").strip()
     if from_env:
         return from_env
     return stored(provider)
@@ -193,12 +196,9 @@ def source_of(provider: str, cfg: Any = None) -> str:
     """
     if provider not in PROVIDERS:
         return "none"
-    attr, env_var, _ = PROVIDERS[provider]
-    if cfg is not None:
-        configured = getattr(cfg, attr, "") or ""
-        if configured:
-            return "config"
-    if os.environ.get(env_var, "").strip():
+    if _configured(provider, cfg):
+        return "config"
+    if os.environ.get(PROVIDERS[provider][1], "").strip():
         return "environment"
     if stored(provider):
         return "file"

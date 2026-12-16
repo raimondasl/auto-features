@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from collections.abc import Callable
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -82,31 +83,42 @@ def format_issue(
     return {"title": title, "body": "\n".join(lines)}
 
 
+def _gh(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["gh", *args],
+        capture_output=True,
+        # `gh` emits UTF-8; bare `text=True` decodes with the locale codec instead,
+        # and an undecodable byte leaves stdout/stderr unset rather than raising —
+        # so the `.strip()` calls below would fail with an AttributeError their except
+        # clause does not catch. Paper titles reach `gh` on both the argv and the error
+        # paths, and they are not ASCII.
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+    )
+
+
 def create_issue(
     issue: dict[str, str],
     labels: list[str] | None = None,
 ) -> str | None:
-    """Create a GitHub issue using the gh CLI.
+    """Create a GitHub issue using the gh CLI, and its labels if the repository lacks them.
 
     Returns the issue URL on success, or None on failure.
     """
-    cmd = ["gh", "issue", "create", "--title", issue["title"], "--body", issue["body"]]
+    cmd = ["issue", "create", "--title", issue["title"], "--body", issue["body"]]
     if labels:
         cmd.extend(["--label", ",".join(labels)])
 
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            # `gh` emits UTF-8; bare `text=True` decodes with the locale codec instead,
-            # and an undecodable byte leaves stdout/stderr unset rather than raising —
-            # so `.strip()` below would fail with an AttributeError this except clause
-            # does not catch. Paper titles reach `gh` on both the argv and the error
-            # paths, and they are not ASCII.
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-        )
+        result = _gh(*cmd)
+        if labels and result.returncode != 0 and "could not add label" in (result.stderr or ""):
+            # A new repository has no `reporadar` label, and `gh` refuses the whole issue for
+            # it. It looks labels up before it creates anything, so no issue exists yet and
+            # the second attempt cannot open a duplicate.
+            for label in labels:
+                _gh("label", "create", label)  # fails harmlessly if this one exists
+            result = _gh(*cmd)
         if result.returncode == 0:
             url = (result.stdout or "").strip()
             return url if url else None
@@ -122,11 +134,15 @@ def create_issues(
     enrichments: dict[str, dict[str, Any]] | None = None,
     labels: list[str] | None = None,
     dry_run: bool = False,
+    on_created: Callable[[str, str], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Create GitHub issues for a batch of papers.
 
+    *on_created* is called with the arXiv id and the issue URL as each issue opens, so that a
+    caller can record it at once: a batch that dies partway must not be opened again.
+
     Returns a list of ``{"arxiv_id": ..., "issue_url": ..., "status": ...}``
-    where status is ``"created"``, ``"skipped"``, or ``"dry_run"``.
+    where status is ``"created"``, ``"failed"``, or ``"dry_run"``.
     """
     results: list[dict[str, Any]] = []
     enrichments = enrichments or {}
@@ -149,6 +165,8 @@ def create_issues(
 
         url = create_issue(issue, labels=labels)
         if url:
+            if on_created is not None:
+                on_created(arxiv_id, url)
             results.append(
                 {
                     "arxiv_id": arxiv_id,
@@ -161,7 +179,7 @@ def create_issues(
                 {
                     "arxiv_id": arxiv_id,
                     "issue_url": None,
-                    "status": "skipped",
+                    "status": "failed",
                 }
             )
 

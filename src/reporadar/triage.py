@@ -19,7 +19,7 @@ import re
 from typing import Any
 
 from reporadar.evidence import partition_by_evidence
-from reporadar.llm_client import LLMError, RateLimitBreaker, complete
+from reporadar.llm_client import LLMError, LLMUnavailable, RateLimitBreaker, complete
 from reporadar.profiler import RepoProfile
 
 logger = logging.getLogger(__name__)
@@ -171,6 +171,7 @@ def triage_papers(
     *,
     top_k: int = 15,
     summary: Any = None,
+    errors: list[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Score the top-*top_k* papers. Returns ``{arxiv_id: {llm_score, llm_reason}}``.
 
@@ -189,9 +190,14 @@ def triage_papers(
     *summary* is passed to every paper's prompt, so the one repo-summarisation call is
     amortised across the whole batch rather than repeated per paper.
 
-    Raises :class:`~reporadar.llm_client.LLMUnavailable` instead of trying the next paper when
-    the failure would repeat for every one -- no credential, a refused Azure token, a quota -- so
-    the caller can say why no gate ran, after one call rather than fifty.
+    Each failure's message is appended to *errors*, so a caller left with no scores can say why.
+
+    Stops instead of trying the next paper when the failure would repeat for every one -- no
+    credential, a refused key, a retired model, a quota. With nothing scored yet that raises
+    :class:`~reporadar.llm_client.LLMUnavailable`, so the caller can say why no gate ran. With
+    papers already scored it returns them, because credit runs out in the middle of a run and the
+    verdicts before that are paid for. A caller that passes no *errors* could not tell that result
+    from a whole one, so for it the exception is raised either way.
     """
     out: dict[str, dict[str, Any]] = {}
     breaker = RateLimitBreaker()
@@ -213,8 +219,17 @@ def triage_papers(
         try:
             score, reason = score_actionability(paper, profile, llm_cfg, summary)
         except (LLMError, ValueError, KeyError, TypeError) as exc:
-            breaker.record(exc)
             logger.warning("Triage failed for %s: %s", arxiv_id, exc)
+            if errors is not None:
+                # Only an LLMError is worded to be shown. Python's HTTP library quotes a
+                # header it refuses, and that header is the API key.
+                errors.append(str(exc) if isinstance(exc, LLMError) else type(exc).__name__)
+            try:
+                breaker.record(exc)
+            except LLMUnavailable:
+                if errors is None or not out:
+                    raise
+                break
             continue
         breaker.record(None)
         out[arxiv_id] = {"llm_score": score, "llm_reason": reason}

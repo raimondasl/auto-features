@@ -213,8 +213,8 @@ def categorize_papers(
     paper is judged genuinely applicable. A paper the gate did **not** score reaches
     Maybe at best: it is unproven, not endorsed. That rule used to be a fall-back to the
     heuristic ``score_total`` thresholds, which meant an ungated paper could enter Top
-    Picks on the 0.5 threshold — the very threshold Feature 6 replaced after it measured
-    net@2 −11. It bites whenever ``output.top_n`` exceeds ``triage.top_k`` (papers past
+    Picks on the 0.5 threshold — the very threshold Feature 6 replaced, which
+    measures net@2 −8.12. It bites whenever ``output.top_n`` exceeds ``triage.top_k`` (papers past
     the gate's window fill the digest ungated) or a gate call fails. The benchmark has
     always scored the stricter rule, and `evals/audit_product_divergence.py` is what
     found the two disagreeing.
@@ -296,6 +296,36 @@ def categorize_papers(
             muted.append(paper)
 
     return top_picks, maybe_relevant, muted
+
+
+def endorsed_papers(
+    scored_papers: list[dict[str, Any]],
+    top_n: int | None = None,
+    *,
+    triage_threshold: int | None = None,
+    rerank: bool = False,
+    finescale_threshold: float | None = None,
+    cited_ids: Collection[str] | None = None,
+) -> list[dict[str, Any]]:
+    """The papers a digest may hold up to the user, best tier first.
+
+    With the gate on these are the Top Picks, because the gate has declined every other paper.
+    Without it the lower tiers follow them, since only a lower score separates those, but never
+    a withdrawn paper or one the repository already cites. *top_n* of ``None`` drops the
+    digest's width and keeps its rules.
+    """
+    top_picks, maybe_relevant, muted = categorize_papers(
+        scored_papers,
+        top_n=len(scored_papers) if top_n is None else top_n,
+        triage_threshold=triage_threshold,
+        rerank=rerank,
+        finescale_threshold=finescale_threshold,
+        cited_ids=cited_ids,
+    )
+    if triage_threshold is not None:
+        return top_picks
+    low = [p for p in muted if not p.get("withdrawn_in") and not p.get("already_cited")]
+    return top_picks + maybe_relevant + low
 
 
 def annotate_signals(store: PaperStore, papers: list[dict[str, Any]]) -> None:
@@ -409,9 +439,19 @@ def _build_digest_context(
     # and the keyword-overlap recommender takes over instead. Drawn from the
     # unfiltered scores because recommendations are a user-seeded feed, not a
     # publication-window one (`--since` shouldn't silently empty the section).
+    #
+    # Either way only from papers this digest endorses. The section sits above Top Picks, and
+    # it used to fill with papers the gate had rejected or never read.
+    endorsed = endorsed_papers(
+        all_scored,
+        triage_threshold=triage_threshold,
+        rerank=rerank,
+        finescale_threshold=finescale_threshold,
+        cited_ids=cited_ids_from(profile),
+    )
     recommended: list[dict[str, Any]] = [
         p
-        for p in all_scored
+        for p in endorsed
         if p.get("matched_query") == "recommendation"
         and (p.get("score_total") or 0.0) >= MAYBE_THRESHOLD
     ][:3]
@@ -426,7 +466,9 @@ def _build_digest_context(
                 if p:
                     rated_papers[arxiv_id] = {**p, "rating": rating}
             if rated_papers:
-                recommended = find_similar_to_highly_rated(scored, rated_papers)
+                recommended = find_similar_to_highly_rated(
+                    filter_since(endorsed, since_days), rated_papers
+                )
     except Exception:
         pass
 

@@ -19,7 +19,7 @@ inputs:
     required: false
     default: '.reporadar'
   cache-db:
-    description: 'Cache the paper DB across runs via actions/cache.'
+    description: 'Cache the paper DB across runs via actions/cache. Set this false if you commit it, because the cached copy overwrites the committed one.'
     required: false
     default: 'true'
   archive:
@@ -43,7 +43,7 @@ inputs:
     required: false
     default: 'false'
   issue-labels:
-    description: 'Comma-separated labels applied to created issues.'
+    description: 'Comma-separated labels applied to created issues. Missing ones are created.'
     required: false
     default: 'reporadar'
   issue-top:
@@ -77,6 +77,18 @@ runs:
         key: reporadar-db-${{ github.repository }}-${{ github.run_id }}
         restore-keys: |
           reporadar-db-${{ github.repository }}-
+
+    # The archive is the published site, and a runner starts empty: without this each deployment
+    # replaced the site with one holding only that run's edition. Not for a repository that commits
+    # its archive: a cache is unpacked over the checkout, and last week's copy would replace it.
+    - name: Restore the digest archive
+      if: ${{ inputs.archive == 'true' && hashFiles(format('{0}/manifest.json', inputs.archive-dir)) == '' }}
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.archive-dir }}
+        key: reporadar-archive-${{ github.repository }}-${{ github.run_id }}
+        restore-keys: |
+          reporadar-archive-${{ github.repository }}-
 
     - name: Set up uv
       uses: astral-sh/setup-uv@v5
@@ -169,4 +181,8 @@ runs:
         CONFIG: ${{ inputs.config }}
         ISSUE_LABELS: ${{ inputs.issue-labels }}
         ISSUE_TOP: ${{ inputs.issue-top }}
-      run: rr gh-issues --config "$CONFIG" --labels "$ISSUE_LABELS" --top "$ISSUE_TOP"
+      # A warning and not a failed job: failing here would skip the Pages deployment and the
+      # cache save, and that cache holds the record of the issues that were opened.
+      run: |
+        rr gh-issues --config "$CONFIG" --labels "$ISSUE_LABELS" --top "$ISSUE_TOP" ||
+          echo "::warning title=RepoRadar::rr gh-issues did not finish. This step's log says why."

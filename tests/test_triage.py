@@ -128,6 +128,15 @@ class TestTriagePapers:
         assert set(out) == {"2401.00001"}
         assert out["2401.00001"] == {"llm_score": 3, "llm_reason": "great"}
 
+    def test_only_a_message_meant_to_be_shown_is_passed_on(self) -> None:
+        """`http.client` quotes the header it refuses, key included, and these messages reach
+        an agent's context."""
+        errors: list[str] = []
+        refusal = ValueError("Invalid header value b'Bearer sk-not-a-real-key'")
+        with patch("reporadar.triage.complete", side_effect=refusal):
+            triage_papers([_PAPER], _PROFILE, SimpleNamespace(), errors=errors)
+        assert errors == ["ValueError"]
+
     def test_respects_top_k(self) -> None:
         papers = [{**_PAPER, "arxiv_id": f"2401.{i:05d}"} for i in range(10)]
         with patch("reporadar.triage.complete", return_value='{"score": 2, "reason": "x"}'):

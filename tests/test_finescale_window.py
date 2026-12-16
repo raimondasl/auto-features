@@ -19,15 +19,28 @@ from __future__ import annotations
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from reporadar.cli import cli
 from reporadar.digest import categorize_papers, digest_window
+from reporadar.llm_client import LLMError, LLMUnavailable
+from reporadar.pipeline import _finescale_model_is_gone
 from reporadar.store import PaperStore
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _before_the_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default rescore model is skipped from 2027-01-14, so the tests that run it need a
+    date before that."""
+    clock = MagicMock()
+    clock.today.return_value.isoformat.return_value = "2026-12-16"
+    monkeypatch.setattr("reporadar.config.date", clock)
 
 
 def _rec(arxiv_id: str, score: float, llm: int | None = None, withdrawn: str | None = None):
@@ -137,6 +150,106 @@ def _papers(n: int) -> list[dict]:
         }
         for i in range(n)
     ]
+
+
+class TestARescoreThatCannotRun:
+    """The gate's verdicts stand without the rescore, and the messages have to say that. They
+    said "skipping the gate", which is the other stage, and an agent told the gate did not run is
+    told to report an ungated digest."""
+
+    @staticmethod
+    def _update(tmp_path: Path, score: object, **after: str) -> tuple[str, MagicMock, int]:
+        repo = _repo_with_gate(tmp_path, top_n=3, top_k=3)
+        papers = _papers(3)
+        verdicts = {p["arxiv_id"]: {"llm_score": 2, "llm_reason": "r"} for p in papers}
+        with (
+            patch("reporadar.pipeline.collect_papers", return_value=papers),
+            patch("reporadar.triage.triage_papers", return_value=verdicts),
+            patch("reporadar.finescale.score_papers", **{"side_effect": score}) as rescore,
+            patch("reporadar.config.date") as clock,
+        ):
+            clock.today.return_value.isoformat.return_value = after.get("today", "2026-12-16")
+            result = CliRunner().invoke(cli, ["update", "--config", str(repo / ".reporadar.yml")])
+        assert result.exit_code == 0, result.output
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            scored = store.get_scores_for_run(store.get_last_run()["run_id"])
+        assert all(p["finescale_p"] is None for p in scored)
+        return result.output, rescore, len(scored)
+
+    def test_after_the_shutdown_it_is_not_called(self, tmp_path: Path) -> None:
+        output, rescore, _ = self._update(tmp_path, None, today="2027-01-14")
+        rescore.assert_not_called()
+        assert "Rescore skipped: OpenAI has shut gpt-4o-mini down. The gate ran." in output
+        assert "triage.finescale.enabled: false" in output  # the setting to change, from the config
+        assert "API key" not in output and "NO gate ran" not in output
+
+    def test_the_shutdown_is_openais_and_not_azures(self) -> None:
+        """An Azure rescore keeps the default model name in its config and never reads it."""
+        with patch("reporadar.config.date") as clock:
+            clock.today.return_value.isoformat.return_value = "2027-01-14"
+            gone = {
+                provider: _finescale_model_is_gone(
+                    SimpleNamespace(provider=provider, openai_model="gpt-4o-mini")
+                )
+                for provider in ("openai", "azure_openai")
+            }
+        assert gone == {"openai": True, "azure_openai": False}
+
+    def test_a_refusal_is_reported_once_with_its_reason(self, tmp_path: Path) -> None:
+        output, _, _ = self._update(tmp_path, LLMUnavailable("OpenAI HTTP 401: bad key"))
+        assert output.count("OpenAI HTTP 401: bad key") == 1
+        assert "the gate's Top Picks are shown without it" in output
+        assert "Fine-scale scored only" not in output and "NO gate ran" not in output
+
+    def test_too_few_scores_is_not_called_skipping_the_gate(self, tmp_path: Path) -> None:
+        output, _, _ = self._update(tmp_path, lambda *a, **k: {})
+        assert "Fine-scale scored only 0/3 papers" in output
+        assert "The gate did run." in output and "skipping the gate" not in output
+
+
+class TestAGateThatFailed:
+    @staticmethod
+    def _update(tmp_path: Path, outcome: object) -> tuple[str, list[int | None]]:
+        repo = _repo_with_gate(tmp_path, top_n=3, top_k=3)
+        with (
+            patch("reporadar.pipeline.collect_papers", return_value=_papers(3)),
+            patch("reporadar.triage.score_actionability", side_effect=outcome),
+            patch("reporadar.finescale.score_papers", return_value={}),
+        ):
+            result = CliRunner().invoke(cli, ["update", "--config", str(repo / ".reporadar.yml")])
+        assert result.exit_code == 0, result.output
+        with PaperStore(repo / ".reporadar" / "papers.db") as store:
+            stored = store.get_scores_for_run(store.get_last_run()["run_id"])
+        return result.output, [p["llm_score"] for p in stored]
+
+    def test_the_warning_carries_the_cause(self, tmp_path: Path) -> None:
+        """ "All calls failed" alone sends the user looking, and an MCP client sees only this."""
+        output, _ = self._update(tmp_path, LLMError("LLM HTTP 400: odd one"))
+        warning = next(line for line in output.splitlines() if "NO gate ran" in line)
+        assert "LLM HTTP 400: odd one" in warning
+
+    def test_it_is_not_reported_as_run_after_the_shutdown(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        clock = MagicMock()
+        clock.today.return_value.isoformat.return_value = "2027-01-14"
+        monkeypatch.setattr("reporadar.config.date", clock)
+        output, _ = self._update(tmp_path, LLMError("LLM HTTP 400: odd one"))
+        assert "NO gate ran" in output and "The gate ran" not in output
+
+    def test_a_gate_that_stops_half_way_keeps_its_verdicts(self, tmp_path: Path) -> None:
+        """They were thrown away with "NO gate ran", and the digest lost every Top Pick."""
+        refusal = LLMUnavailable("LLM HTTP 400: Your credit balance is too low")
+        output, stored = self._update(tmp_path, [(3, "r"), refusal])
+        assert stored.count(3) == 1 and stored.count(None) == 2
+        assert "scored only 1 of 3 papers" in output
+        assert "credit balance is too low" in output and "NO gate ran" not in output
+
+    def test_one_lost_paper_is_reported_too(self, tmp_path: Path) -> None:
+        """Credit that ran out at the last paper went unsaid, because none was left untried."""
+        refusal = LLMUnavailable("LLM HTTP 400: Your credit balance is too low")
+        output, _ = self._update(tmp_path, [(3, "r"), (3, "r"), refusal])
+        assert "scored only 2 of 3 papers" in output and "credit balance is too low" in output
 
 
 class TestUpdateScopesTheBandToTheWindow:
