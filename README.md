@@ -21,13 +21,13 @@ RepoRadar automatically profiles your repository (README, dependencies, docs), q
 - **SPECTER2 similarity** — citation-trained scientific embeddings (served free by Semantic Scholar, no local model) score how close each paper is to the work you starred/rated (`ranking.w_specter`)
 - **Community attention** — optionally rank on Hugging Face Papers upvotes, log-scaled against the run's own maximum (`ranking.w_community`)
 - **HyDE dense discovery** — queries built from a repository describe what it *has*; the paper that would improve it describes what it should *adopt*. Across nine benchmark repos, keyword search fetched 2,030 papers and reached **0** of 24 known-good ones. HyDE sidesteps that: an LLM writes the *abstract of the paper it wishes existed*, which is in the literature's register by construction, and that is matched against a local 3.1M-vector index of all arXiv. Measured end to end on the 22-repo benchmark it is worth **+1.36 mean net@2**, and it takes the system to **+4.55 vs the Opus 4.8 baseline's +1.82** — 15 wins to 3, p = 0.0075, the first result here that clears p < 0.05 against the baseline. Once synced, matching is fully offline (`hyde.enabled` + `rr sync-index`, opt-in, ~1.1 GB local)
-- **Fine-scale rescore** — the 0-3 actionability gate is near-binary, and its score-2 band ran anywhere from 0% to 100% useful depending on the repo. A second pass rescores that band on a 0-9 scale, reads the *distribution* over the answer token rather than the sampled digit, and admits a paper only above a calibrated P ≥ 2/3. Worth **+1.86 → +3.18 mean net@2** on a live 22-repo development testbed, with every net-negative repo eliminated. Over all 37 benchmark repositories the gain depends on the judge. Under GPT-5.5 the stage does no better than showing the whole band. Under Claude Sonnet 5 it beats showing the band, but withholding the band scores higher still [NR-66]. A registered test on held-out repositories, with no LLM judge in the label, was a null: the stage did not demonstrably score the papers a repository adopted, other than its contributors' own, above their matched controls [NR-72]. The stage runs on gpt-4o-mini, which OpenAI shuts down on 2027-01-14; after that it is skipped with a warning (`triage.finescale`, opt-in, needs `OPENAI_API_KEY`)
+- **Fine-scale rescore** — the 0-3 actionability gate is near-binary, and its score-2 band ran anywhere from 0% to 100% useful depending on the repo. A second pass rescores that band on a 0-9 scale, reads the *distribution* over the answer token rather than the sampled digit, and admits a paper only above a calibrated P ≥ 2/3. Worth **+1.86 → +3.18 mean net@2** on a live 22-repo development testbed, with every net-negative repo eliminated. Over all 37 benchmark repositories the gain depends on the judge. Under GPT-5.5 the stage does no better than showing the whole band. Under Claude Sonnet 5 it beats showing the band, but withholding the band scores higher still [NR-66]. A registered test on held-out repositories, with no LLM judge in the label, was a null: the stage did not demonstrably score the papers a repository adopted, other than its contributors' own, above their matched controls [NR-72]. The stage runs on gpt-4o-mini, which OpenAI shuts down on 2027-01-14, so `rr init --measured` writes it off. After that date a config that still enables it skips the stage with a warning (`triage.finescale`, opt-in, needs `OPENAI_API_KEY`)
 - **Withdrawal detection** — flags papers their own authors withdrew and demotes them out of Top Picks, so you never act on retracted work (on by default)
 - **Hacker News attention** — badges papers that were discussed, with points and a link to the thread (`signals.hackernews`)
 - **Ranking eval** — `rr eval` scores the ranker against your own ratings, and `--compare a.yml b.yml` A/Bs two configs with a bootstrap interval, so "did that change help?" has an answer
 - **Privacy audit** — `rr audit` prints every network destination and the exact query strings your profile would transmit, without sending any of them; `privacy.redact` strips internal codenames from queries and LLM prompts
 - **Polite by design** — every arXiv request in the process passes one shared gate at arXiv's stated ceiling of 1 request / 3 s, identifies itself with a RepoRadar User-Agent, and backs off for 30 s (not 2 s) on a 429. One clock, not one per module
-- **No API keys required** for the default arXiv pipeline — every core source is free and keyless. That default is also the configuration this project's own benchmark scores at mean net@2 **−8.12**, against **+5.72** with the LLM stages on, so "keyless" and "good" are not the same setting and we do not present them as one: see [The measured configuration](#the-measured-configuration). Three opt-in features need a key: OpenAlex (`openalex.api_key`, since 2026-02-13 it throttles keyless callers), LLM triage (`ANTHROPIC_API_KEY` or a local Ollama), and the fine-scale rescore (`OPENAI_API_KEY` — it is the only feature that needs a *second* vendor, because it reads token logprobs and Anthropic does not expose them)
+- **No API keys required** for the default arXiv pipeline — every core source is free and keyless. That default is also the configuration this project's own benchmark scores at mean net@2 **−8.12**, against **+4.20** for `rr init --measured` and **+5.72** with the retired rescore stage as well, so "keyless" and "good" are not the same setting and we do not present them as one: see [The measured configuration](#the-measured-configuration). Three opt-in features need a key: OpenAlex (`openalex.api_key`, since 2026-02-13 it throttles keyless callers), LLM triage (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or a local Ollama), and the fine-scale rescore (`OPENAI_API_KEY`, because it reads token logprobs and Anthropic does not expose them)
 
 ## Installation
 
@@ -55,27 +55,33 @@ uv pip install -e ".[dev]"
 **Read this before the quick start.** RepoRadar ships two configurations, and the default is
 the weak one.
 
-| | `rr init` (default) | `rr init --measured` |
-|---|---|---|
-| how papers are ordered | keyword overlap | keyword + BM25 fusion, LLM actionability gate, fine-scale rescore |
-| where papers come from | arXiv keyword queries | the same, plus HyDE dense discovery over 3.1M arXiv abstracts |
-| **mean net@2 on the 25-repo benchmark** | **−8.12** | **+5.72** |
-| papers shown / of those actionable | 235 / 89 | **212 / 189** |
-| precision | 0.379 | **0.892** |
-| repositories where it scores negative | **19 of 25** | 0 of 25 *(this draw; see below)* |
-| against Claude Opus 5 with web search, all 37 repositories | — | depends on the judge: **+0.32** [−1.78, +2.51] under GPT-5.5, **−3.41** [−7.00, +0.54] under Claude Sonnet 5, **−2.27** [−6.59, +2.35] under Gemini 3.8 Flash |
-| against the superseded Opus 4.8 baseline, 25 repositories | — | +1.84; paired +3.88, 95% CI [+2.24, +5.60] (restated, C-25) |
-| API keys | none | Anthropic **and** OpenAI |
-| disk | none | ~1.1 GB (one time) |
-| cost per repo per run | $0 | **~$0.05**, measured |
+The middle column is what `rr init --measured` writes. The last column is the same configuration
+with the fine-scale rescore on. That is how the published numbers were measured, and it stops
+working on 2027-01-14.
 
-> **The rescore's model is being retired.** OpenAI shuts down `gpt-4o-mini`, the fine-scale rescore's model, on 2027-01-14. From that date every rescore call fails, `rr update` warns and skips the stage, and the gate's score-2 band is shown unrescored. The probability map and threshold were fitted to `gpt-4o-mini`, so pointing `triage.finescale.openai_model` at another model runs the stage uncalibrated until it is re-measured (PLANS.md, Azure section).
+| | `rr init` (default) | `rr init --measured` | the same, with the rescore |
+|---|---|---|---|
+| how papers are ordered | keyword overlap | keyword + BM25 fusion, LLM actionability gate | the same, plus the fine-scale rescore |
+| where papers come from | arXiv keyword queries | the same, plus HyDE dense discovery over 3.1M arXiv abstracts | as `--measured` |
+| **mean net@2 on the 25-repo benchmark** | **−8.12** | **+4.20** | **+5.72** |
+| papers shown / of those actionable | 235 / 89 | 264 / 211 | 212 / 189 |
+| precision | 0.379 | 0.799 | 0.892 |
+| repositories where it scores negative | 19 of 25 | 9 of 25 | 0 of 25 *(this draw; see below)* |
+| against Claude Opus 5 with web search, all 37 repositories | — | **+0.30** [−2.03, +2.59] under GPT-5.5, **−7.24** [−11.24, −2.70] under Claude Sonnet 5; not measured under Gemini 3.8 Flash | depends on the judge: **+0.32** [−1.78, +2.51] under GPT-5.5, **−3.41** [−7.00, +0.54] under Claude Sonnet 5, **−2.27** [−6.59, +2.35] under Gemini 3.8 Flash |
+| against the superseded Opus 4.8 baseline, 25 repositories | — | — | +1.84; paired +3.88, 95% CI [+2.24, +5.60] (restated, C-25) |
+| API keys | none | one: Anthropic (or OpenAI, see below) | Anthropic and OpenAI |
+| disk | none | ~1.1 GB (one time) | ~1.1 GB (one time) |
+| cost per repo per run | $0 | ~$0.05, measured | ~$0.05, measured |
+
+> **The rescore is off because its model is being retired.** OpenAI shuts down `gpt-4o-mini` on 2027-01-14, together with `gpt-4o`, `gpt-4.1` and `gpt-4.1-mini`. The rescore's probability map and threshold were fitted to `gpt-4o-mini`, so no other model is a drop-in. Without the stage, every paper in the 15-paper digest that the gate scores 2 or 3 is a Top Pick, two to three more per repository. What that costs depends on the judge and on the run. Under GPT-5.5 it is 1.52 net@2 per repository [+0.56, +2.60] in the run above. Four other runs from 15 to 17 August put it between 0.96 and 1.44 on the same 25 repositories. Six later runs put it between 0.04 and 0.68 there, and none of those six shows a measurable cost. Claude Sonnet 5 and Gemini 3.8 Flash score the digest about 3 lower per repository without it. Under Claude Sonnet 5 that leaves this setup clearly behind Claude Opus 5 [NR-66, NR-69, NR-73].
+>
+> If your config was written by an earlier version, set `triage.finescale.enabled: false`. Otherwise the stage fails and is skipped on every run from that date, with a warning.
 
 > **Restated 2026-08-25 [C-25].** The baseline's +1.56 is understated by **0.28/case**: three cases (`compiler`, `graph`, `storage`) whose cached transcripts were replaced by a restoration note in 2026-08-09 replayed as abstentions, forfeiting seven of the baseline's own picks — all judged actionable. Corrected, the comparator is **+1.84** (58 shown / 54 actionable, precision 0.931) and the paired margin **+3.88**, 95% CI [+2.24, +5.60], 17 w / 2 l / 6 t, sign *p* = 0.0007. RepoRadar's own +5.72 does not move: net@2 reads a system's own returned papers. The figures below are the run files as measured; `uv run python evals/restate_c25.py` prints both columns. See evals/RESULTS.md → **[P13, C-25]**.
 
-> **The current comparison [NR-52, NR-68, NR-69].** Against Claude Opus 5 with web search over all 37 repositories, the margin depends on the judge, and no interval excludes zero. Under GPT-5.5 it is +0.32 (17 w / 17 l / 3 t), and +11 of its +12 comes from the three negative controls, where RepoRadar shows nothing. Without them it is +0.03 under GPT-5.5 and negative under Claude Sonnet 5 and Gemini 3.8 Flash. The cost difference does not depend on the judge: about $0.05 per repository against about $9.50 for Opus 5 at list prices. The history below is kept as measured.
+> **The current comparison [NR-52, NR-68, NR-69].** Measured with the rescore on. Against Claude Opus 5 with web search over all 37 repositories, the margin depends on the judge, and no interval excludes zero. Under GPT-5.5 it is +0.32 (17 w / 17 l / 3 t), and +11 of its +12 comes from the three negative controls, where RepoRadar shows nothing. Without them it is +0.03 under GPT-5.5 and negative under Claude Sonnet 5 and Gemini 3.8 Flash. The cost difference does not depend on the judge: about $0.05 per repository against about $9.50 for Opus 5 at list prices. The history below is kept as measured.
 
-> **The margin depends on which model you compare against [P26].** The Opus 4.8 row above names Claude Opus 4.8 at the v1 prompt and a 12-turn cap. Against two stronger comparators on the same 25 repositories:
+> **The margin depends on which model you compare against [P26].** Every RepoRadar figure in this block was measured with the rescore on. The Opus 4.8 row above names Claude Opus 4.8 at the v1 prompt and a 12-turn cap. Against two stronger comparators on the same 25 repositories:
 >
 > | comparator | its net@2 | papers/case | RepoRadar's margin |
 > |---|---|---|---|
@@ -83,7 +89,7 @@ the weak one.
 > | Opus 4.8, v2 prompt, 30 turns | +2.16 | 4.2 | +3.56, CI [+1.64, +5.52], *p* = 0.019 |
 > | **Claude Opus 5**, v2 prompt, 30 turns | **+4.20** | 9.1 | **+1.52**, CI [−1.04, +4.16], 12 w / **13 l**, *p* = 1.00 |
 >
-> **The margin survives a harness upgrade and does not survive a model upgrade.** Giving the *same* model the better prompt and the longer budget is worth +0.32 to it; swapping Opus 4.8 for Opus 5 is worth +2.04 — so the published comparator was a fair instantiation of the model it names, not an under-resourced one. Against Opus 5 the mean is still ahead but the case count is not, and over all 37 repositories the shipped configuration is a dead heat: **18 w / 18 l / 1 t**. Most of what margin remains is abstention discipline — on the 32 of 37 repositories where Opus 5 does not over-answer, the two systems are level (−0.06). Run `uv run python evals/restate_comparator.py` for the full table; see evals/RESULTS.md → **[P26]**.
+> **The margin survives a harness upgrade and does not survive a model upgrade.** Giving the *same* model the better prompt and the longer budget is worth +0.32 to it; swapping Opus 4.8 for Opus 5 is worth +2.04 — so the published comparator was a fair instantiation of the model it names, not an under-resourced one. Against Opus 5 the mean is still ahead but the case count is not, and over all 37 repositories, in an earlier run than the one above, the case count is even under GPT-5.5: **18 w / 18 l / 1 t**, margin +0.54 [−1.54, +2.70]. Most of what margin remains is abstention discipline — on the 32 of 37 repositories where Opus 5 does not over-answer, the two systems are level (−0.06). Run `uv run python evals/restate_comparator.py` for the full table; see evals/RESULTS.md → **[P26]**.
 
 **"0 of 25" is this draw's value, not a property of the method.** The same configuration has
 produced 1 and 2 net-negative repositories on other draws; a run that happens to have none
@@ -114,7 +120,6 @@ that justifies it. Then, before the first run:
 
 ```bash
 export ANTHROPIC_API_KEY=...     # actionability gate + HyDE hypotheses (Claude Haiku)
-export OPENAI_API_KEY=...        # fine-scale rescore -- see "a second vendor" below
 uv pip install "reporadar-papers[hyde]"   # sentence-transformers + pyarrow
 rr sync-index                    # one time: 432 MB index + ~670 MB model weights
 ```
@@ -127,17 +132,22 @@ downstream.
 
 | stage | needs | cost per repo per run | measured worth |
 |---|---|---|---|
-| actionability gate (`triage`) | `ANTHROPIC_API_KEY` or local Ollama | ~$0.05 (Haiku over 50 papers, measured $0.050) | most of the −8.12 → +5.72 gap; it is what declines to show a paper |
-| fine-scale rescore (`triage.finescale`) | `OPENAI_API_KEY` | <$0.01 (one call per band paper) | +1.36 mean net@2; eliminates net-negative repos |
+| actionability gate (`triage`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or local Ollama | ~$0.05 (Haiku over 50 papers, measured $0.050) | most of the gap from −8.12; it is what declines to show a paper |
+| fine-scale rescore (`triage.finescale`), off | `OPENAI_API_KEY` | <$0.01 (one call per band paper) | depends on the judge; its model stops on 2027-01-14 (above) |
 | HyDE discovery (`hyde`) | `.[hyde]` + `rr sync-index`, ~1.1 GB | <$0.01 (4 Haiku hypotheses/run) | +1.36 mean net@2; keyword search alone reached **0 of 24** targets |
-| hybrid fusion (`ranking.hybrid`) | nothing — plain Python | $0 | better nDCG; keep it **with** the gate, see NR-11 |
+| hybrid fusion (`ranking.hybrid`) | nothing — plain Python | $0 | better nDCG; no measured gain in net@2 [NR-11, NR-35] |
 | | | **~$0.05 total**, measured | vs **~$9.50/repo** at list prices for the current agentic baseline, Opus 5; the quality comparison depends on the judge (above) |
 
-**Why a second vendor.** The rescore reads the *token probability distribution* over the
-score digit, not the sampled digit — that is the mechanism that works — and of the major
-APIs only OpenAI exposes logprobs. It is structural, not a preference. Without an OpenAI
-key, drop the `finescale` block: you keep the gate and HyDE and lose roughly the +1.36 that
-stage is worth.
+The HyDE figure, and the `w_embedding` one above, were measured with the rescore on.
+
+**With an OpenAI key instead.** Set `suggestions.provider: openai` and the gate runs on
+gpt-5.6-luna. Every published number used the Haiku gate. In a paired test over 37 repositories
+with the rescore on, there was no measurable difference between the two: +0.08 [−0.86, +1.02] under
+GPT-5.5. The rescore removed the extra papers the OpenAI gate lets through [NR-63]. With the rescore
+off, that gate shows more papers than Haiku does. Under GPT-5.5 the score is 0.78 lower per repository, and the interval
+includes zero [−2.09, +0.52]. Under Claude Sonnet 5 the rescore was worth more behind the OpenAI
+gate than behind Haiku, 5.97 against 3.22 per repository [NR-66], so its absence costs more there.
+If you have both keys, use Anthropic's.
 
 **Degrading honestly.** Each stage can be dropped independently and the ones below it still
 work. What you cannot do is enable the gate halfway: `triage.enabled: true` with
@@ -145,30 +155,35 @@ work. What you cannot do is enable the gate halfway: `triage.enabled: true` with
 update` says so loudly if only one is set, and the measured config sets both.
 
 **How this was measured.** 25 repositories, papers pooled across systems and judged blind
-to source by GPT-5.5 under a fixed rubric, `net@2 = #actionable − 2·#non-actionable`. **Both
-columns are runs of the actual configurations, at the same digest width, on the same 25
-repositories** — the default arm on 2026-08-16 specifically to replace an earlier figure
+to source by GPT-5.5 under a fixed rubric, `net@2 = #actionable − 2·#non-actionable`. The first
+and last columns are runs of the actual configurations, at the same digest width, on the same 25
+repositories. For those 25, the middle column is read from the last column's run: the rescore only
+holds back papers that were already in the digest and already judged, so leaving it out needs no new
+run (`evals/rescore_off.py`) [NR-73]. The Opus 5 row mixes two runs. Its middle cell comes from a
+later one, where the margin with the rescore on was +0.19 [−1.89, +2.32] under GPT-5.5 and −3.86
+[−7.46, +0.14] under Claude Sonnet 5. The default arm was run on 2026-08-16 specifically to replace an
+earlier figure
 (−11) that had been measured on *four* repositories in July, one of them a negative
 control, and had no business being quoted against a 25-repository number. That row was
 wrong when first published here and is corrected now.
 
-Why the gate is worth 13 points: the ungated arm is not bad at *finding* papers — it
+Why the gate is worth most of the 12 points: the ungated arm is not bad at *finding* papers — it
 surfaces 89 actionable ones — but `net@2` pays `3p − 2` per paper shown, so at precision
 0.379 **every paper displayed costs 0.86 on average**, and the keyword tiering has no way
-to decline: it filled all 15 slots in 17 of the 25 repositories. The measured configuration
-shows *fewer* papers (197 vs 235) and delivers nearly twice as many actionable ones. The
-expensive stage is the one that says no.
+to decline: it filled all 15 slots in 17 of the 25 repositories. With the gate the digest
+holds more than twice as many actionable papers (211 against 89) for a similar number shown
+(264 against 235). The expensive stage is the one that says no.
 
-Caveats: a single draw of this benchmark carries a ±0.6 spread, so the 13-point gap is far
-outside the noise but the individual levels are not precise to the decimal; the two arms
+Caveats: a single draw of this benchmark carries a ±0.6 spread (measured with the rescore on), so
+the 12-point gap is far outside the noise but the individual levels are not precise to the decimal; the two arms
 come from different sessions and pool provenances, so this compares levels rather than a
-paired delta; the system wins over the *agentic baseline* on volume at slightly lower
-precision (0.888 vs 0.938); and the default arm was measured without the `embeddings`
+paired delta; with the rescore on, the system shows more papers than the superseded Opus 4.8
+baseline at slightly lower precision (0.892 vs 0.931), and without it precision is 0.799; and the default arm was measured without the `embeddings`
 extra, which the harness cannot reproduce. All of this is in
 [evals/RESULTS.md](evals/RESULTS.md) and `paper/DRAFT.md` §8.7. The configuration written
 by `rr init --measured` is asserted field-by-field against the benchmark's own
-configuration by `evals/audit_product_divergence.py`, so this recommendation cannot
-silently drift from the run it cites.
+configuration by `evals/audit_product_divergence.py`, apart from the rescore switch, so this
+recommendation cannot silently drift from the run it cites.
 
 ## Quick Start
 
@@ -176,7 +191,7 @@ silently drift from the run it cites.
 # 1. Initialize RepoRadar in your repo
 cd /path/to/your/repo
 rr init                  # keyword-only; see "The measured configuration" above
-# rr init --measured     # the configuration behind +5.72 (needs 2 API keys + ~1.1 GB)
+# rr init --measured     # +4.20 net@2 against -8.12 (needs an API key + ~1.1 GB)
 
 # 2. (Optional) Edit .reporadar.yml to add seed queries and categories
 
@@ -199,7 +214,7 @@ rr open --top 5
 
 Creates `.reporadar.yml` config and `.reporadar/` storage directory. Safe to run multiple times — skips files that already exist.
 
-`--measured` writes the configuration every published number in this project was measured under (mean net@2 **+5.72** on the 25-repository benchmark) instead of the keyword-only default (**−8.12**). It needs an Anthropic key, an OpenAI key and `rr sync-index`, and costs about $0.05 per repository per run, measured — see [The measured configuration](#the-measured-configuration). Without the flag, `rr init` prints what the default gives up.
+`--measured` writes the configuration the published numbers were measured under, with the fine-scale rescore off because its model is being retired. It scores mean net@2 **+4.20** on the 25-repository benchmark (**+5.72** with the rescore), against **−8.12** for the keyword-only default. It needs an Anthropic or an OpenAI key and `rr sync-index`, and costs about $0.05 per repository per run, measured — see [The measured configuration](#the-measured-configuration). Without the flag, `rr init` prints what the default gives up.
 
 ### `rr profile [--config PATH]`
 
@@ -455,7 +470,7 @@ The audit view is the honest layer; the filter is a convenience on top of it.
 Runs RepoRadar as an **MCP server** (stdio) so coding agents — Claude Code, Cursor, VS Code, Windsurf — can query your repo-aware paper store conversationally. Unlike generic arXiv MCP servers, its tools are grounded in *this repository's* profile and ranking. Tools exposed:
 
 - `get_repo_profile` — the repo's keywords / libraries / domains
-- `get_ranked_papers(limit)` — **what `rr digest` recommends** from the latest `rr update`, best-first: the same window, actionability gate, fine-scale bar and rerank the digest applies, with the second tier under `maybe_relevant` and withdrawn or already-cited papers under `muted`, each carrying the reason it was set aside. Every paper also carries `found_by` — the retrieval channel that contributed it (`dense_discovery` means keyword search never had it)
+- `get_ranked_papers(limit)` — **what `rr digest` recommends** from the latest `rr update`, best-first: the same window, actionability gate, rerank and (for a run that was rescored) fine-scale bar the digest applies, with the second tier under `maybe_relevant` and withdrawn or already-cited papers under `muted`, each carrying the reason it was set aside. Every paper also carries `found_by` — the retrieval channel that contributed it (`dense_discovery` means keyword search never had it)
 - `explain_relevance(arxiv_id)` — score-component breakdown + LLM actionability reason + `found_by`
 - `rate_paper(arxiv_id, rating)` — record a 1–5 rating (feeds the feedback loop)
 - `search_papers(query, limit)` — free-text BM25 search over the whole stored corpus
@@ -495,7 +510,7 @@ It collects across member repos and ranks, but stops before the rest: **no actio
 no fine-scale rescore, no HyDE, no fusion, no embeddings, and no source beyond arXiv** —
 whatever your config says. The gate is the stage that *declines to show* a paper, so a config
 reading `triage.enabled: true` still produces an ungated digest there: closer to the **−8.12**
-configuration than the **+5.72** one. It lists the stages it is skipping, per member, before
+configuration than the **+4.20** one. It lists the stages it is skipping, per member, before
 it starts.
 
 **`rr watch` used to have the same gap and no longer does** — it runs the identical
@@ -607,7 +622,7 @@ sources: [arxiv]                      # add: semantic_scholar, openalex, europep
 ranking:
   w_keyword: 1.0                      # Weight for keyword overlap score
   w_category: 0.5                     # Weight for category match score
-  w_recency: 0.3                      # Weight for recency score
+  w_recency: 0.0                      # Weight for recency score
   w_embedding: 0.0                    # `rr init` writes 1.5; needs the `embeddings` extra or it does nothing
   w_citations: 0.0                    # >0: rank on citation counts (fetched at digest time)
   w_citation_proximity: 0.0           # >0: fetch references + boost papers that cite work you starred/rated
@@ -631,13 +646,14 @@ triage:
   finescale:                          # second-stage rescore of the score-2 band (see below)
     enabled: false                    # true: needs logprobs — OpenAI, or Azure OpenAI
     provider: ""                      # openai | azure_openai; empty follows the gate
-    openai_model: gpt-4o-mini
+    openai_model: gpt-4o-mini         # the model it was fitted to; OpenAI stops it on 2027-01-14
     azure_deployment: ""              # provider azure_openai: a deployment returning logprobs
     reasoning_effort: ""              # "none" for a reasoning deployment such as gpt-5.6-luna
     threshold: 0.667                  # P(actionable) a band paper must clear
 
 suggestions:
   provider: template                  # template | ollama | claude | openai | azure_openai
+  openai_model: gpt-5.6-luna          # provider openai, the gate; run at reasoning effort `none`
   azure_deployment: ""                # provider azure_openai: the DEPLOYMENT name, not the model
 
 azure_openai:                         # keyless: tokens from `az login`, no API key anywhere
@@ -884,6 +900,9 @@ hypotheses, and a few seconds of CPU. Install with `uv pip install "reporadar-pa
 
 ### Fine-scale rescore (`triage.finescale`)
 
+This stage is off in what `rr init --measured` writes. Its model, gpt-4o-mini, stops on 2027-01-14.
+What follows describes how it works and what it was measured to do.
+
 The 0-3 triage gate turns out to be near-binary: almost everything it admits scores 2,
 score 3 is rare, and **within that score-2 band** the share of genuinely useful papers
 ranged from 0% to 100% across a 22-repo benchmark. Two repos could each admit ten papers
@@ -934,7 +953,7 @@ Two things to know before enabling it:
   that gpt-5.6-luna does too at `reasoning_effort: none` — contrary to Azure's documentation,
   so treat that as behaviour that could change.
 
-Cost is roughly one gpt-4o-mini call per band paper (~15 per run, well under a cent). If
+Cost is one gpt-4o-mini call per band paper (about 9 per run, well under a cent). If
 the stage fails for more than half the band — a bad key, an outage — the gate is skipped
 for that run with a warning, rather than demoting everything and looking like a
 deliberate abstention.

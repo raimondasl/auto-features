@@ -399,7 +399,9 @@ class TestTheOpenAITransport:
         resp.__enter__ = lambda s: s
         resp.__exit__ = lambda *a: None
         with patch("urllib.request.urlopen", return_value=resp):
-            got = top_logprobs("p", SimpleNamespace(openai_api_key="k", timeout=5))
+            got = top_logprobs(
+                "p", SimpleNamespace(openai_api_key="k", openai_model="m", timeout=5)
+            )
         assert [t for t, _ in got] == ["7", "8"]
         assert got[0][1] == pytest.approx(0.7)
 
@@ -412,7 +414,7 @@ class TestTheOpenAITransport:
             patch("urllib.request.urlopen", return_value=resp),
             pytest.raises(LLMError, match="no logprobs"),
         ):
-            top_logprobs("p", SimpleNamespace(openai_api_key="k", timeout=5))
+            top_logprobs("p", SimpleNamespace(openai_api_key="k", openai_model="m", timeout=5))
 
     def test_redaction_applies_before_the_prompt_leaves(self) -> None:
         seen: list[str] = []
@@ -423,7 +425,9 @@ class TestTheOpenAITransport:
         ):
             top_logprobs(
                 "secret-project is great",
-                SimpleNamespace(openai_api_key="k", timeout=5, redact=["secret-project"]),
+                SimpleNamespace(
+                    openai_api_key="k", openai_model="m", timeout=5, redact=["secret-project"]
+                ),
             )
         assert "secret-project" not in seen[0]
 

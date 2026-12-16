@@ -462,7 +462,7 @@ def template_values() -> dict[str, Any]:
 
 
 def measured_preset() -> dict[str, Any]:
-    """What `rr init --measured` writes: the configuration we tell users reaches +5.42.
+    """What `rr init --measured` writes: the configuration behind the headline, rescore off.
 
     Kept honest by :func:`preset_divergences` below rather than by intent. A recommended
     configuration is a claim about a measurement, and claims in this project decay the
@@ -567,12 +567,10 @@ NOT_UNDER_TEST: dict[str, str] = {
     "openalex.api_key": "credential",
     "suggestions.claude_api_key": "credential",
     "suggestions.openai_api_key": "credential",
-    # The gate can now run on OpenAI, so one account covers the whole pipeline — the
-    # fine-scale rescore is OpenAI-only because no other vendor exposes logprobs. Every
-    # published number was measured with the gate on claude-haiku-4-5, so this model is
-    # NOT the benchmark configuration and is listed here rather than in
-    # BENCHMARK_HEADLINE: choosing it is a divergence from what was measured, and an
-    # OpenAI-gated run is an unmeasured configuration until somebody benchmarks it.
+    # The gate can run on OpenAI. Every published number was measured with it on
+    # claude-haiku-4-5, so this model is NOT the benchmark configuration and is listed here
+    # rather than in BENCHMARK_HEADLINE: choosing it is a divergence from what was measured.
+    # gpt-5.6-luna was measured beside Haiku in NR-63, with the rescore on.
     "suggestions.openai_model": "the benchmark's gate is provider='claude'",
     "suggestions.openai_reasoning_effort": "the benchmark's gate is provider='claude'",
     "triage.finescale.openai_api_key": "credential",
@@ -666,8 +664,8 @@ DECLARED: dict[str, str] = {
         "info line. Enabling the gate takes TWO fields, which is worth knowing"
     ),
     "triage.finescale.enabled": (
-        "needs a SECOND vendor's key (OpenAI, for token logprobs Anthropic does not "
-        "expose). Cannot be a default at any price"
+        "needs an OpenAI key or an Azure deployment, for token logprobs Anthropic does not "
+        "expose, and OpenAI shuts down the model it was fitted to on 2027-01-14"
     ),
     "hyde.enabled": (
         "needs `rr sync-index` and ~1.1 GB on disk plus the `hyde` extra. Opt-in is right; "
@@ -786,18 +784,25 @@ def surface_divergences() -> list[Divergence]:
     return out
 
 
+# The one thing the preset no longer reproduces, and what it must hold instead. This is not a
+# place for a difference somebody finds convenient: it is here because the measured value cannot
+# be run any more. The rescore's model, gpt-4o-mini, is switched off on 2027-01-14. The preset is
+# checked against the value here as strictly as against the benchmark, so turning the stage back
+# on fails too. `evals/rescore_off.py` holds the score of the configuration that results.
+PRESET_RETIRED: dict[str, Any] = {"triage.finescale.enabled": False}
+
+
 def preset_divergences() -> list[Divergence]:
     """Fields where `rr init --measured` does NOT reproduce the measured configuration.
 
-    Exact, with **no exemption mechanism at all** — unlike the default template, which is
-    allowed to differ from the benchmark for reasons it declares. This one is not: its
-    entire purpose is to be the configuration behind the published number, so any
-    difference is a documentation defect by definition. Told a user "this gets you
-    +5.42", we owe them the actual arms of that run.
+    Exact, and unlike the default template it has no way to excuse a difference — that one is
+    allowed to differ from the benchmark for reasons it declares. This one's entire purpose is
+    to be the measured configuration, so a difference is a documentation defect by definition.
+    The one stage that can no longer be run is held to `PRESET_RETIRED` instead.
     """
     effective = {**config_leaves(), **measured_preset()}
     out = []
-    for key, measured in sorted(BENCHMARK_HEADLINE.items()):
+    for key, measured in sorted({**BENCHMARK_HEADLINE, **PRESET_RETIRED}.items()):
         if key in effective and _same(effective[key], measured):
             continue
         out.append(
@@ -866,8 +871,9 @@ def pass_config() -> list[Divergence]:
     _print_table("d) `rr init --measured` — preset vs benchmark", preset, "preset", "measured")
     if not preset:
         print(
-            f"        all {len(BENCHMARK_HEADLINE)} measured fields reproduced — the "
-            "configuration we recommend is the one we measured."
+            f"        {len(BENCHMARK_HEADLINE) - len(PRESET_RETIRED)} of "
+            f"{len(BENCHMARK_HEADLINE)} measured fields reproduced. Off because it can no "
+            f"longer be run: {', '.join(PRESET_RETIRED)}."
         )
 
     findings = [d for d in gaps + surfaces + divs + preset if d.status != "declared"]

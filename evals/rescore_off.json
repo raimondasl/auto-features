@@ -1,0 +1,2432 @@
+{
+ "runs": {
+  "headline25": "judge-gpt-5.5-frozenpool-bigrams_verified-wemb1.5-20260815T225831Z.json",
+  "all37": "judge-gpt-5.5-frozenpool-bigrams_verified-wemb1.5-20260908T063132Z.json"
+ },
+ "summary": {
+  "other_runs": {
+   "20260815T170226Z": {
+    "mean": 1.32,
+    "ci95": [
+     0.44,
+     2.28
+    ],
+    "wins": 13,
+    "losses": 5
+   },
+   "20260815T184616Z": {
+    "mean": 1.16,
+    "ci95": [
+     0.24,
+     2.16
+    ],
+    "wins": 12,
+    "losses": 5
+   },
+   "20260817T052517Z": {
+    "mean": 1.44,
+    "ci95": [
+     0.32,
+     2.68
+    ],
+    "wins": 13,
+    "losses": 5
+   },
+   "20260817T064457Z": {
+    "mean": 0.96,
+    "ci95": [
+     0.12,
+     1.8
+    ],
+    "wins": 12,
+    "losses": 8
+   },
+   "20260827T213701Z": {
+    "mean": 0.68,
+    "ci95": [
+     -0.4,
+     1.8
+    ],
+    "wins": 11,
+    "losses": 7
+   },
+   "20260830T034455Z": {
+    "mean": 0.12,
+    "ci95": [
+     -0.96,
+     1.24
+    ],
+    "wins": 7,
+    "losses": 9
+   },
+   "20260901T040926Z": {
+    "mean": 0.28,
+    "ci95": [
+     -0.8,
+     1.32
+    ],
+    "wins": 10,
+    "losses": 7
+   },
+   "20260901T062305Z": {
+    "mean": 0.04,
+    "ci95": [
+     -1.12,
+     1.2
+    ],
+    "wins": 7,
+    "losses": 9
+   },
+   "20260901T072059Z": {
+    "mean": 0.04,
+    "ci95": [
+     -1.12,
+     1.2
+    ],
+    "wins": 7,
+    "losses": 9
+   }
+  },
+  "headline25": {
+   "cases": 25,
+   "on": {
+    "shown": 212,
+    "useful": 189,
+    "precision": 0.8915094339622641,
+    "mean_net2": 5.72,
+    "negative_cases": 0
+   },
+   "off": {
+    "shown": 264,
+    "useful": 211,
+    "precision": 0.7992424242424242,
+    "mean_net2": 4.2,
+    "negative_cases": 9
+   },
+   "on_minus_off": {
+    "mean": 1.52,
+    "ci95": [
+     0.56,
+     2.6
+    ],
+    "wins": 13,
+    "losses": 4
+   }
+  },
+  "all37": {
+   "cases": 37,
+   "on": {
+    "shown": 304,
+    "useful": 269,
+    "precision": 0.8848684210526315,
+    "mean_net2": 5.378378378378378,
+    "negative_cases": 2,
+    "minus_agent": {
+     "mean": 0.1891891891891892,
+     "ci95": [
+      -1.8918918918918919,
+      2.324324324324324
+     ],
+     "wins": 15,
+     "losses": 18
+    }
+   },
+   "off": {
+    "shown": 404,
+    "useful": 337,
+    "precision": 0.8341584158415841,
+    "mean_net2": 5.486486486486487,
+    "negative_cases": 5,
+    "minus_agent": {
+     "mean": 0.2972972972972973,
+     "ci95": [
+      -2.027027027027027,
+      2.5945945945945947
+     ],
+     "wins": 16,
+     "losses": 18
+    }
+   },
+   "on_minus_off": {
+    "mean": -0.10810810810810811,
+    "ci95": [
+     -1.054054054054054,
+     0.8378378378378378
+    ],
+    "wins": 12,
+    "losses": 15
+   }
+  },
+  "all37_sonnet": {
+   "cases": 37,
+   "on": {
+    "shown": 304,
+    "useful": 172,
+    "precision": 0.5657894736842105,
+    "mean_net2": -2.4864864864864864,
+    "negative_cases": 23,
+    "minus_agent": {
+     "mean": -3.864864864864865,
+     "ci95": [
+      -7.45945945945946,
+      0.13513513513513514
+     ],
+     "wins": 10,
+     "losses": 25
+    }
+   },
+   "off": {
+    "shown": 404,
+    "useful": 197,
+    "precision": 0.4876237623762376,
+    "mean_net2": -5.864864864864865,
+    "negative_cases": 26,
+    "minus_agent": {
+     "mean": -7.243243243243243,
+     "ci95": [
+      -11.243243243243244,
+      -2.7027027027027026
+     ],
+     "wins": 9,
+     "losses": 28
+    }
+   },
+   "on_minus_off": {
+    "mean": 3.3783783783783785,
+    "ci95": [
+     2.081081081081081,
+     4.72972972972973
+    ],
+    "wins": 24,
+    "losses": 4
+   }
+  },
+  "same25": {
+   "cases": 25,
+   "on": {
+    "shown": 196,
+    "useful": 178,
+    "precision": 0.9081632653061225,
+    "mean_net2": 5.68,
+    "negative_cases": 1,
+    "minus_agent": {
+     "mean": 1.48,
+     "ci95": [
+      -1.04,
+      4.16
+     ],
+     "wins": 12,
+     "losses": 11
+    }
+   },
+   "off": {
+    "shown": 260,
+    "useful": 220,
+    "precision": 0.8461538461538461,
+    "mean_net2": 5.6,
+    "negative_cases": 4,
+    "minus_agent": {
+     "mean": 1.4,
+     "ci95": [
+      -1.48,
+      4.28
+     ],
+     "wins": 12,
+     "losses": 12
+    }
+   },
+   "on_minus_off": {
+    "mean": 0.08,
+    "ci95": [
+     -1.12,
+     1.28
+    ],
+    "wins": 7,
+    "losses": 9
+   }
+  }
+ },
+ "rows": {
+  "headline25": [
+   {
+    "case": "rag",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "cv",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "crypto",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 9,
+    "useful_off": 5
+   },
+   {
+    "case": "systems",
+    "shown_on": 6,
+    "useful_on": 5,
+    "shown_off": 6,
+    "useful_off": 5
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 8,
+    "useful_off": 5
+   },
+   {
+    "case": "compiler",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 9
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "columnar",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 10,
+    "useful_off": 9
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 5,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 12,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 11,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 10
+   }
+  ],
+  "all37": [
+   {
+    "case": "rag",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 13,
+    "sonnet_useful_on": 10,
+    "sonnet_useful_off": 13,
+    "agent_gpt": 12,
+    "agent_sonnet": 12
+   },
+   {
+    "case": "cv",
+    "shown_on": 8,
+    "useful_on": 7,
+    "shown_off": 9,
+    "useful_off": 8,
+    "sonnet_useful_on": 3,
+    "sonnet_useful_off": 3,
+    "agent_gpt": 12,
+    "agent_sonnet": 9
+   },
+   {
+    "case": "rl",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 14,
+    "sonnet_useful_on": 4,
+    "sonnet_useful_off": 4,
+    "agent_gpt": 5,
+    "agent_sonnet": 2
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 2,
+    "useful_off": 1,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 1,
+    "agent_gpt": -4,
+    "agent_sonnet": -7
+   },
+   {
+    "case": "peft",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14,
+    "sonnet_useful_on": 11,
+    "sonnet_useful_off": 12,
+    "agent_gpt": 5,
+    "agent_sonnet": 5
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15,
+    "sonnet_useful_on": 8,
+    "sonnet_useful_off": 8,
+    "agent_gpt": 5,
+    "agent_sonnet": 2
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15,
+    "sonnet_useful_on": 8,
+    "sonnet_useful_off": 8,
+    "agent_gpt": 7,
+    "agent_sonnet": 7
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12,
+    "sonnet_useful_on": 7,
+    "sonnet_useful_off": 7,
+    "agent_gpt": 9,
+    "agent_sonnet": 9
+   },
+   {
+    "case": "crypto",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 5,
+    "useful_off": 4,
+    "sonnet_useful_on": 1,
+    "sonnet_useful_off": 1,
+    "agent_gpt": 5,
+    "agent_sonnet": 2
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 6,
+    "useful_off": 4,
+    "sonnet_useful_on": 2,
+    "sonnet_useful_off": 2,
+    "agent_gpt": -10,
+    "agent_sonnet": -10
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 0,
+    "agent_gpt": 3,
+    "agent_sonnet": -12
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 0,
+    "agent_gpt": -10,
+    "agent_sonnet": -37
+   },
+   {
+    "case": "db",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15,
+    "sonnet_useful_on": 10,
+    "sonnet_useful_off": 11,
+    "agent_gpt": 7,
+    "agent_sonnet": 7
+   },
+   {
+    "case": "storage",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15,
+    "sonnet_useful_on": 10,
+    "sonnet_useful_off": 11,
+    "agent_gpt": 7,
+    "agent_sonnet": 4
+   },
+   {
+    "case": "numerics",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 15,
+    "useful_off": 14,
+    "sonnet_useful_on": 3,
+    "sonnet_useful_off": 7,
+    "agent_gpt": 13,
+    "agent_sonnet": 10
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 9,
+    "useful_off": 4,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 0,
+    "agent_gpt": 4,
+    "agent_sonnet": -5
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11,
+    "sonnet_useful_on": 5,
+    "sonnet_useful_off": 5,
+    "agent_gpt": 15,
+    "agent_sonnet": 15
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11,
+    "sonnet_useful_on": 10,
+    "sonnet_useful_off": 10,
+    "agent_gpt": 8,
+    "agent_sonnet": 11
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 0,
+    "agent_gpt": -17,
+    "agent_sonnet": -20
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1,
+    "sonnet_useful_on": 1,
+    "sonnet_useful_off": 1,
+    "agent_gpt": 2,
+    "agent_sonnet": -1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14,
+    "sonnet_useful_on": 6,
+    "sonnet_useful_off": 8,
+    "agent_gpt": 8,
+    "agent_sonnet": 8
+   },
+   {
+    "case": "columnar",
+    "shown_on": 7,
+    "useful_on": 6,
+    "shown_off": 12,
+    "useful_off": 11,
+    "sonnet_useful_on": 1,
+    "sonnet_useful_off": 1,
+    "agent_gpt": 4,
+    "agent_sonnet": 1
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 0,
+    "shown_off": 4,
+    "useful_off": 2,
+    "sonnet_useful_on": 0,
+    "sonnet_useful_off": 1,
+    "agent_gpt": 4,
+    "agent_sonnet": 4
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 9,
+    "useful_on": 7,
+    "shown_off": 15,
+    "useful_off": 10,
+    "sonnet_useful_on": 4,
+    "sonnet_useful_off": 5,
+    "agent_gpt": 5,
+    "agent_sonnet": 8
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12,
+    "sonnet_useful_on": 7,
+    "sonnet_useful_off": 7,
+    "agent_gpt": 6,
+    "agent_sonnet": 0
+   },
+   {
+    "case": "bio-align",
+    "shown_on": 10,
+    "useful_on": 8,
+    "shown_off": 11,
+    "useful_off": 9,
+    "sonnet_useful_on": 8,
+    "sonnet_useful_off": 9,
+    "agent_gpt": 7,
+    "agent_sonnet": 4
+   },
+   {
+    "case": "bio-singlecell",
+    "shown_on": 6,
+    "useful_on": 5,
+    "shown_off": 7,
+    "useful_off": 5,
+    "sonnet_useful_on": 3,
+    "sonnet_useful_off": 3,
+    "agent_gpt": 4,
+    "agent_sonnet": 1
+   },
+   {
+    "case": "bio-scvi",
+    "shown_on": 10,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 14,
+    "sonnet_useful_on": 10,
+    "sonnet_useful_off": 11,
+    "agent_gpt": 12,
+    "agent_sonnet": -3
+   },
+   {
+    "case": "bio-mdsim",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 12,
+    "sonnet_useful_on": 5,
+    "sonnet_useful_off": 5,
+    "agent_gpt": 6,
+    "agent_sonnet": -3
+   },
+   {
+    "case": "bio-mdtraj",
+    "shown_on": 4,
+    "useful_on": 3,
+    "shown_off": 7,
+    "useful_off": 6,
+    "sonnet_useful_on": 3,
+    "sonnet_useful_off": 5,
+    "agent_gpt": 0,
+    "agent_sonnet": 0
+   },
+   {
+    "case": "bio-kmer",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 5,
+    "useful_off": 5,
+    "sonnet_useful_on": 1,
+    "sonnet_useful_off": 2,
+    "agent_gpt": 6,
+    "agent_sonnet": 3
+   },
+   {
+    "case": "mat-mlip",
+    "shown_on": 13,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 11,
+    "sonnet_useful_on": 5,
+    "sonnet_useful_off": 5,
+    "agent_gpt": 18,
+    "agent_sonnet": 18
+   },
+   {
+    "case": "mat-chgpot",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 12,
+    "sonnet_useful_on": 5,
+    "sonnet_useful_off": 6,
+    "agent_gpt": 21,
+    "agent_sonnet": 6
+   },
+   {
+    "case": "mat-descriptors",
+    "shown_on": 12,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12,
+    "sonnet_useful_on": 6,
+    "sonnet_useful_off": 6,
+    "agent_gpt": 1,
+    "agent_sonnet": 4
+   },
+   {
+    "case": "mat-toolkit",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 9,
+    "useful_off": 9,
+    "sonnet_useful_on": 2,
+    "sonnet_useful_off": 4,
+    "agent_gpt": 8,
+    "agent_sonnet": -1
+   },
+   {
+    "case": "mat-featurize",
+    "shown_on": 10,
+    "useful_on": 6,
+    "shown_off": 15,
+    "useful_off": 9,
+    "sonnet_useful_on": 6,
+    "sonnet_useful_off": 6,
+    "agent_gpt": -2,
+    "agent_sonnet": -5
+   },
+   {
+    "case": "mat-phonon",
+    "shown_on": 12,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 13,
+    "sonnet_useful_on": 7,
+    "sonnet_useful_off": 9,
+    "agent_gpt": 6,
+    "agent_sonnet": 3
+   }
+  ]
+ },
+ "other_rows": {
+  "20260815T170226Z": [
+   {
+    "case": "rag",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "cv",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "rl",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "crypto",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 8,
+    "useful_off": 5
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 7,
+    "useful_off": 6
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 7,
+    "useful_off": 4
+   },
+   {
+    "case": "compiler",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "columnar",
+    "shown_on": 11,
+    "useful_on": 9,
+    "shown_off": 11,
+    "useful_off": 9
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 10,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 11,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 10
+   }
+  ],
+  "20260815T184616Z": [
+   {
+    "case": "rag",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "cv",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "crypto",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 9,
+    "useful_off": 5
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 7,
+    "useful_off": 5
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "storage",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 6,
+    "useful_off": 4
+   },
+   {
+    "case": "compiler",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "columnar",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 10,
+    "useful_off": 9
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 4,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 11,
+    "useful_on": 9,
+    "shown_off": 14,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 11,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 10
+   }
+  ],
+  "20260817T052517Z": [
+   {
+    "case": "rag",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 9,
+    "useful_on": 8,
+    "shown_off": 11,
+    "useful_off": 10
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 6,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "storage",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 6,
+    "useful_off": 4
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 9,
+    "useful_off": 3
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 1,
+    "useful_off": 0
+   },
+   {
+    "case": "ann",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "columnar",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 10,
+    "useful_off": 9
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 13,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   }
+  ],
+  "20260817T064457Z": [
+   {
+    "case": "rag",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "cv",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 14,
+    "useful_off": 13
+   },
+   {
+    "case": "rl",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "graph",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 8,
+    "useful_off": 5
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 6,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "storage",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 6,
+    "useful_on": 5,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "compiler",
+    "shown_on": 3,
+    "useful_on": 2,
+    "shown_off": 8,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 11,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "columnar",
+    "shown_on": 9,
+    "useful_on": 8,
+    "shown_off": 11,
+    "useful_off": 10
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 4,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 13,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 9
+   }
+  ],
+  "20260827T213701Z": [
+   {
+    "case": "rag",
+    "shown_on": 14,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 9,
+    "useful_on": 7,
+    "shown_off": 10,
+    "useful_off": 8
+   },
+   {
+    "case": "rl",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "graph",
+    "shown_on": 14,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 7,
+    "useful_off": 5
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "numerics",
+    "shown_on": 7,
+    "useful_on": 7,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "compiler",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 9,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 12,
+    "useful_on": 10,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "columnar",
+    "shown_on": 6,
+    "useful_on": 6,
+    "shown_off": 10,
+    "useful_off": 10
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 5,
+    "useful_off": 3
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 8,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 14,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   }
+  ],
+  "20260830T034455Z": [
+   {
+    "case": "rag",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 8,
+    "useful_on": 7,
+    "shown_off": 9,
+    "useful_off": 8
+   },
+   {
+    "case": "rl",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 6,
+    "useful_off": 4
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "numerics",
+    "shown_on": 6,
+    "useful_on": 6,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "columnar",
+    "shown_on": 7,
+    "useful_on": 7,
+    "shown_off": 11,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 0,
+    "shown_off": 4,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 10,
+    "useful_on": 8,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   }
+  ],
+  "20260901T040926Z": [
+   {
+    "case": "rag",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 7,
+    "useful_on": 6,
+    "shown_off": 8,
+    "useful_off": 7
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 14,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "crypto",
+    "shown_on": 3,
+    "useful_on": 3,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 12,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "numerics",
+    "shown_on": 5,
+    "useful_on": 5,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 11,
+    "useful_off": 6
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 12,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 13
+   },
+   {
+    "case": "columnar",
+    "shown_on": 8,
+    "useful_on": 7,
+    "shown_off": 12,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 9,
+    "useful_on": 7,
+    "shown_off": 15,
+    "useful_off": 10
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   }
+  ],
+  "20260901T062305Z": [
+   {
+    "case": "rag",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 14,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 7,
+    "useful_on": 6,
+    "shown_off": 9,
+    "useful_off": 8
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 3,
+    "useful_off": 3
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "numerics",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "columnar",
+    "shown_on": 9,
+    "useful_on": 8,
+    "shown_off": 12,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 1,
+    "useful_on": 0,
+    "shown_off": 4,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 9,
+    "useful_on": 7,
+    "shown_off": 14,
+    "useful_off": 9
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 14,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 12
+   }
+  ],
+  "20260901T072059Z": [
+   {
+    "case": "rag",
+    "shown_on": 11,
+    "useful_on": 10,
+    "shown_off": 14,
+    "useful_off": 13
+   },
+   {
+    "case": "cv",
+    "shown_on": 7,
+    "useful_on": 6,
+    "shown_off": 9,
+    "useful_off": 8
+   },
+   {
+    "case": "rl",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "webdev",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 2,
+    "useful_off": 1
+   },
+   {
+    "case": "peft",
+    "shown_on": 15,
+    "useful_on": 14,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "diffusion",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "graph",
+    "shown_on": 15,
+    "useful_on": 15,
+    "shown_off": 15,
+    "useful_off": 15
+   },
+   {
+    "case": "speech",
+    "shown_on": 15,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "crypto",
+    "shown_on": 2,
+    "useful_on": 2,
+    "shown_off": 3,
+    "useful_off": 3
+   },
+   {
+    "case": "systems",
+    "shown_on": 5,
+    "useful_on": 4,
+    "shown_off": 5,
+    "useful_off": 4
+   },
+   {
+    "case": "cli",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "http",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "db",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "storage",
+    "shown_on": 13,
+    "useful_on": 13,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "numerics",
+    "shown_on": 4,
+    "useful_on": 4,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "compiler",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 9,
+    "useful_off": 4
+   },
+   {
+    "case": "llminfer",
+    "shown_on": 10,
+    "useful_on": 9,
+    "shown_off": 15,
+    "useful_off": 11
+   },
+   {
+    "case": "vectordb",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 12
+   },
+   {
+    "case": "linter",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 0,
+    "useful_off": 0
+   },
+   {
+    "case": "encryption",
+    "shown_on": 1,
+    "useful_on": 1,
+    "shown_off": 3,
+    "useful_off": 1
+   },
+   {
+    "case": "ann",
+    "shown_on": 13,
+    "useful_on": 12,
+    "shown_off": 15,
+    "useful_off": 14
+   },
+   {
+    "case": "columnar",
+    "shown_on": 9,
+    "useful_on": 8,
+    "shown_off": 12,
+    "useful_off": 11
+   },
+   {
+    "case": "thin-lang",
+    "shown_on": 0,
+    "useful_on": 0,
+    "shown_off": 3,
+    "useful_off": 2
+   },
+   {
+    "case": "thin-kv",
+    "shown_on": 8,
+    "useful_on": 6,
+    "shown_off": 13,
+    "useful_off": 8
+   },
+   {
+    "case": "thin-gnn",
+    "shown_on": 14,
+    "useful_on": 11,
+    "shown_off": 15,
+    "useful_off": 12
+   }
+  ]
+ }
+}

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from reporadar.config import RankingConfig
+from reporadar.config import RankingConfig, RepoRadarConfig
 from reporadar.mcp_server import (
     explain_relevance_payload,
     profile_payload,
@@ -111,7 +111,8 @@ class TestRankedPapersIsTheDigestsAnswer:
     """`get_ranked_papers` used to be `get_scores_for_run(run_id)[:limit]` — the raw
     heuristic/RRF order, ungated. So an agent and a human reading the same repository at
     the same run got materially different recommendations, and the agent got the weaker
-    set: on the benchmark the gate is where the precision comes from (0.892 with it).
+    set: on the benchmark the gate is where the precision comes from (0.379 without it,
+    0.799 with it).
 
     Routing it through `digest_window` makes three consumers share one rule — the digest,
     `rr explain`, and this."""
@@ -446,9 +447,37 @@ class TestSetupRepoConfiguresTheGateForTheKeyYouHave:
         assert result["gate_key_present"] is True
         cfg = load_config(config_path)
         assert cfg.suggestions.provider == "openai"
-        # The MODEL travels with the provider. `provider: openai` alone falls through to the
-        # gpt-4o-mini default, which is not a configuration any published number describes.
+        # The MODEL and its EFFORT travel with the provider: that pair is what NR-63 measured.
         assert cfg.suggestions.openai_model == "gpt-5.6-luna"
+        assert cfg.suggestions.openai_reasoning_effort == "none"
+
+    def test_with_both_keys_the_gate_is_the_one_the_numbers_used(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """OpenAI used to win, because the rescore needed that key whatever the gate ran on. The
+        rescore is off, and it was also what made the two gates equal [NR-63]."""
+        from reporadar.mcp_server import setup_repo_action
+
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-aaaaaaaaaa")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-bbbbbbbbbb")
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        result = setup_repo_action(tmp_path, tmp_path / ".reporadar.yml", categories=["cs.LG"])
+        assert result["gate_provider"] == "claude"
+
+    @pytest.mark.parametrize("provider", ["openai", "claude"])
+    def test_a_new_setup_names_no_model_that_is_being_switched_off(
+        self, tmp_path: Path, provider: str
+    ) -> None:
+        """Read back through the loader and the validator, as the next command will."""
+        from reporadar.config import load_config, validate_config
+        from reporadar.mcp_server import setup_repo_action
+
+        (tmp_path / "README.md").write_text("# demo", encoding="utf-8")
+        config_path = tmp_path / ".reporadar.yml"
+        setup_repo_action(tmp_path, config_path, categories=["cs.LG"], provider=provider)
+        cfg = load_config(config_path)
+        assert cfg.triage.enabled and not cfg.triage.finescale.enabled
+        assert [w for w in validate_config(cfg) if "shuts down" in w] == []
 
     def test_an_anthropic_key_gets_the_measured_claude_gate(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -665,6 +694,27 @@ class TestCollectionRunsSomewhereAndSaysWhere:
             "db": tmp_path / ".reporadar" / "papers.db",
         }
 
+    def test_a_model_openai_is_switching_off_reaches_the_agent(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The CLI prints this when it loads a config. The server prints nothing, and earlier
+        releases' `setup_repo` is what wrote most of the configs it is about."""
+        from reporadar import delegate
+        from reporadar.config import FinescaleConfig, TriageConfig
+        from reporadar.mcp_server import collect_payload
+
+        self._ran_here(monkeypatch)
+        monkeypatch.setattr(
+            delegate, "plan", lambda *a, **k: delegate.Plan(command=None, reason="no HyDE")
+        )
+        cfg = RepoRadarConfig(
+            triage=TriageConfig(enabled=True, finescale=FinescaleConfig(enabled=True))
+        )
+        report = self._Report()
+        collect_payload(cfg, report=report, **self._places(tmp_path))
+        assert len(report.warns) == 1
+        assert "2027-01-14" in report.warns[0] and "enabled: false" in report.warns[0]
+
     def test_without_delegation_it_collects_here_and_names_the_environment(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -677,7 +727,7 @@ class TestCollectionRunsSomewhereAndSaysWhere:
         )
         report = self._Report()
 
-        payload = collect_payload(object(), report=report, **self._places(tmp_path))
+        payload = collect_payload(RepoRadarConfig(), report=report, **self._places(tmp_path))
 
         assert len(calls) == 1
         assert payload["papers"] == 1 and payload["run_id"] == 3
@@ -710,7 +760,9 @@ class TestCollectionRunsSomewhereAndSaysWhere:
             },
         )
 
-        payload = collect_payload(object(), report=self._Report(), **self._places(tmp_path))
+        payload = collect_payload(
+            RepoRadarConfig(), report=self._Report(), **self._places(tmp_path)
+        )
 
         assert not calls, "delegating means NOT also collecting in this process"
         assert payload["papers"] == 114
@@ -738,7 +790,7 @@ class TestCollectionRunsSomewhereAndSaysWhere:
         monkeypatch.setattr(delegate, "run", boom)
         report = self._Report()
 
-        payload = collect_payload(object(), report=report, **self._places(tmp_path))
+        payload = collect_payload(RepoRadarConfig(), report=report, **self._places(tmp_path))
 
         assert len(calls) == 1, "the fallback must actually collect"
         assert payload["papers"] == 1
@@ -764,7 +816,7 @@ class TestCollectionRunsSomewhereAndSaysWhere:
         )
         report = self._Report()
 
-        collect_payload(object(), report=report, **self._places(tmp_path))
+        collect_payload(RepoRadarConfig(), report=report, **self._places(tmp_path))
 
         assert any("install uv" in w for w in report.warns)
 
@@ -781,7 +833,7 @@ class TestCollectionRunsSomewhereAndSaysWhere:
         monkeypatch.setattr(delegate, "plan", lambda *a, **k: delegate.Plan(command=None))
         places = self._places(tmp_path)
 
-        collect_payload(object(), report=self._Report(), **places)
+        collect_payload(RepoRadarConfig(), report=self._Report(), **places)
 
         assert calls[0]["repo_path"] == places["repo"]
         assert calls[0]["db_path"] == places["db"]

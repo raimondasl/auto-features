@@ -77,7 +77,7 @@ STAGES: tuple[Stage, ...] = (
         module="reporadar.triage",
         enabled=_gate_on,
         runs_in=frozenset({UPDATE, WATCH}),
-        note="the stage that declines to show a paper; most of the -8.12 -> +5.72 gap",
+        note="the stage that declines to show a paper; most of the gap from -8.12",
     ),
     Stage(
         key="finescale",
@@ -85,7 +85,7 @@ STAGES: tuple[Stage, ...] = (
         module="reporadar.finescale",
         enabled=lambda cfg: _gate_on(cfg) and bool(cfg.triage.finescale.enabled),
         runs_in=frozenset({UPDATE, WATCH}),
-        note="worth +1.86 -> +3.18 net@2; needs the gate above to have run",
+        note="its worth depends on the judge (NR-66); needs the gate above to have run",
     ),
     Stage(
         key="hyde",

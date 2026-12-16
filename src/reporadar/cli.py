@@ -23,6 +23,8 @@ from reporadar.collector import (
 from reporadar.config import (
     DEFAULT_CONFIG_NAME,
     LLM_PROVIDERS,
+    OPENAI_GATE_EFFORT,
+    OPENAI_GATE_MODEL,
     ArxivConfig,
     HydeConfig,
     RankingConfig,
@@ -30,6 +32,7 @@ from reporadar.config import (
     default_config_yaml,
     load_config,
     measured_config_yaml,
+    openai_model_is_gone,
     validate_config,
 )
 from reporadar.digest import write_digest
@@ -182,9 +185,10 @@ def cli() -> None:
     "--measured",
     is_flag=True,
     help=(
-        "Write the configuration every published number was measured under "
-        "(mean net@2 +5.72 on the 25-repository benchmark). Needs an Anthropic key, "
-        "an OpenAI key, and `rr sync-index` (~1.1 GB); ~$0.05 per repo per run, measured."
+        "Write the configuration the published numbers were measured under, with its "
+        "rescore stage off because that stage's model is retired (mean net@2 +4.20 on the "
+        "25-repository benchmark, +5.72 with it). Needs an Anthropic or an OpenAI key and "
+        "`rr sync-index` (~1.1 GB); ~$0.05 per repo per run, measured."
     ),
 )
 def init(path: str, measured: bool) -> None:
@@ -194,7 +198,7 @@ def init(path: str, measured: bool) -> None:
 
     The default config runs no LLM stage and is measurably weak — the benchmark scores it
     at mean net@2 −8.12, worse than showing nothing, because the metric charges 2 for each
-    unactionable paper shown. `--measured` writes the configuration behind +5.72 instead.
+    unactionable paper shown. `--measured` writes a configuration that scores +4.20 instead.
     It is not the default only because each of its stages needs a credential or a download
     that a first run cannot assume.
     """
@@ -202,7 +206,8 @@ def init(path: str, measured: bool) -> None:
     config_file = repo / DEFAULT_CONFIG_NAME
     storage_dir = repo / ".reporadar"
 
-    if config_file.exists():
+    already_there = config_file.exists()
+    if already_there:
         warn(f"Config already exists: {config_file}")
     else:
         body = measured_config_yaml() if measured else default_config_yaml()
@@ -217,15 +222,17 @@ def init(path: str, measured: bool) -> None:
 
     success("RepoRadar initialized. Edit .reporadar.yml to customize.")
 
-    if measured:
+    if already_there:
+        # What follows describes the file this command writes, and it did not write one.
+        info("It was left as it is. `rr doctor` checks it.")
+    elif measured:
         info("")
-        info("This is the measured configuration. Before the first run:")
-        info("  1. set OPENAI_API_KEY, and ANTHROPIC_API_KEY for the gate as written.")
-        info("     One key is enough if you set `suggestions.provider: openai` — the")
-        info("     rescore is OpenAI-only either way. Published numbers were measured")
-        info("     with the gate on claude-haiku-4-5; an OpenAI gate has since been")
-        info("     measured too, and is a wash in the shipped digest: +0.08 net@2")
-        info("     paired over 37 cases, CI [-0.86, +1.02], under both judges (NR-63).")
+        info("This is the measured configuration with its rescore stage off, because OpenAI")
+        info("shuts that stage's model down on 2027-01-14. Before the first run:")
+        info("  1. set ANTHROPIC_API_KEY. The gate runs on claude-haiku-4-5, as it did for")
+        info("     every published number. With only an OpenAI key, set")
+        info("     `suggestions.provider: openai`: the gate then runs on gpt-5.6-luna. It")
+        info("     lets more papers through than Haiku does (NR-63).")
         info('  2. uv pip install "reporadar-papers[hyde]" && rr sync-index   # one time, ~1.1 GB')
         info("     This also supplies `embeddings`, which `ranking.w_embedding: 1.5`")
         info("     needs. Without it that weight is inert and you get the configuration")
@@ -241,8 +248,8 @@ def init(path: str, measured: bool) -> None:
         # a user who never opens the config should still hear it once.
         info("")
         warn("This default configuration ranks by keyword overlap and runs no LLM stage.")
-        warn("On this project's own benchmark it scores mean net@2 -8.12 against +5.72 for")
-        warn("the measured one, and is net-negative on 19 of 25 repositories. It finds")
+        warn("On this project's own benchmark it scores mean net@2 -8.12 against +4.20 for")
+        warn("`rr init --measured`, and is net-negative on 19 of 25 repositories. It finds")
         warn("papers; what it lacks is the stage that declines to show them. The difference")
         warn("is a credential and a ~1.1 GB index, not an opinion:")
         info("    rr init --measured        # see README, 'The measured configuration'")
@@ -704,7 +711,7 @@ def search(
     if verbose:
         setup_verbose_logging()
 
-    cfg = _load_and_validate(config_path)
+    cfg = _load_and_validate(config_path, warnings_to_stderr=fmt == "json")
     repo_path = Path(cfg.repo_path).resolve()
     db_path = repo_path / ".reporadar" / "papers.db"
 
@@ -1309,7 +1316,7 @@ def eval_cmd(
         load_judgments,
     )
 
-    cfg = _load_and_validate(config_path)
+    cfg = _load_and_validate(config_path, warnings_to_stderr=fmt == "json")
     repo_path = Path(cfg.repo_path).resolve()
     db_path = repo_path / ".reporadar" / "papers.db"
     if not db_path.exists():
@@ -1348,7 +1355,9 @@ def eval_cmd(
         profile = profile_repo(repo_path, profiler_cfg=cfg.profiler)
 
         if compare:
-            cfg_a, cfg_b = (_load_and_validate(path) for path in compare)
+            cfg_a, cfg_b = (
+                _load_and_validate(path, warnings_to_stderr=fmt == "json") for path in compare
+            )
             # Only the `ranking:` block is applied. A user who also changed
             # `queries.exclude` or `arxiv.categories` between the two files would
             # otherwise believe those were compared too, and read the verdict as
@@ -1566,7 +1575,7 @@ def why(arxiv_id: str, config_path: str | None, run_id: int | None, as_json: boo
     from reporadar.digest import cited_ids_from
     from reporadar.explain import explain_paper
 
-    cfg = _load_and_validate(config_path)
+    cfg = _load_and_validate(config_path, warnings_to_stderr=as_json)
     repo_path = Path(cfg.repo_path).resolve()
     db_path = repo_path / ".reporadar" / "papers.db"
 
@@ -2096,13 +2105,20 @@ def doctor(config_path: str | None) -> None:
     if gate in credentials.PROVIDERS:
         key = credentials.resolve_api_key(gate, cfg.suggestions)
         source = credentials.source_of(gate, cfg.suggestions)
-        (
+        if gate == "openai" and openai_model_is_gone(cfg.suggestions.openai_model):
+            gap(
+                f"gate: {cfg.suggestions.openai_model} — OpenAI has shut this model down",
+                "the gate is skipped, and the benchmark scores an ungated digest at mean net@2 "
+                f"-8.12. Set suggestions.openai_model: {OPENAI_GATE_MODEL} and "
+                f'suggestions.openai_reasoning_effort: "{OPENAI_GATE_EFFORT}".',
+            )
+        elif key:
             # Naming the SOURCE, not just presence. "A key is present" is not the useful
             # fact when something misbehaves; "it is coming from the file, not the variable
             # you just exported" is.
             ok(f"gate: {gate} — key present (from {source})")
-            if key
-            else gap(
+        else:
+            gap(
                 f"gate: {gate} — no key",
                 # Naming all three sources, concretely. "Export the variable" is not
                 # actionable without the variable, and this line is read by someone who has
@@ -2111,7 +2127,6 @@ def doctor(config_path: str | None) -> None:
                 f"suggestions.{credentials.PROVIDERS[gate][0]} in .reporadar.yml, export "
                 f"{credentials.PROVIDERS[gate][1]}, or run `rr auth --provider {gate}`.",
             )
-        )
     elif gate == "ollama":
         ok("gate: ollama — no key needed (local model)")
     elif gate == "azure_openai":
@@ -2149,6 +2164,11 @@ def doctor(config_path: str | None) -> None:
             "      note: the rescore's probability map was fitted to gpt-4o-mini on OpenAI, so on "
             "an Azure deployment it runs uncalibrated until re-measured."
         )
+    elif finescale.enabled and openai_model_is_gone(finescale.openai_model):
+        gap(
+            f"fine-scale rescore: {finescale.openai_model} — OpenAI has shut this model down",
+            "the stage is skipped on every run. Set triage.finescale.enabled: false.",
+        )
     elif finescale.enabled:
         key = credentials.resolve_api_key("openai", finescale)
         finescale_source = credentials.source_of("openai", finescale)
@@ -2157,8 +2177,8 @@ def doctor(config_path: str | None) -> None:
             if key
             else gap(
                 "fine-scale rescore enabled but no OpenAI key",
-                "worth +1.36 net@2; it reads logprobs, so no other vendor can substitute. "
-                "Export OPENAI_API_KEY or run `rr auth`.",
+                "the stage is skipped. It reads logprobs, so no other vendor can substitute. "
+                "Export OPENAI_API_KEY or run `rr auth`, or set triage.finescale.enabled: false.",
             )
         )
     if azure_ok:
