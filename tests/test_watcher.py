@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+import yaml
+from click.testing import CliRunner
 
+from reporadar.cli import cli
 from reporadar.config import RepoRadarConfig
+from reporadar.suggestions import generate_suggestions
 from reporadar.watcher import (
     parse_interval,
     run_update_cycle,
@@ -337,6 +343,7 @@ class TestWatcherIntegrity:
         # here is the integrity check, so the network stage is off; `_no_network` fails the
         # run at teardown otherwise, which is how this was noticed rather than guessed.
         cfg.enrichment.provider = "off"
+        cfg.output.digest_path = str(repo / "d.md")
         paper = {
             "arxiv_id": "2607.00001v1",
             "title": "A Paper",
@@ -353,7 +360,6 @@ class TestWatcherIntegrity:
             patch("reporadar.config.validate_config", return_value=[]),
             patch("reporadar.pipeline.collect_papers", return_value=[paper]),
             patch("reporadar.signals.integrity.fetch_comments", return_value=comments),
-            patch("reporadar.digest.write_digest", return_value=(repo / "d.md", None)),
         ):
             result = run_update_cycle("cfg.yml")
         with PaperStore(repo / ".reporadar" / "papers.db") as store:
@@ -380,3 +386,134 @@ class TestWatcherIntegrity:
         _, withdrawn = self._run(tmp_path / "a", {"2607.00001v1": "Withdrawn"})
         _, clean = self._run(tmp_path / "b", {"2607.00001v1": "10 pages"})
         assert withdrawn[0]["score_total"] < clean[0]["score_total"]
+
+
+class TestTheWatchDigestIsGated:
+    """`rr watch` ran the gate and then wrote a digest the gate did not filter.
+
+    Sharing `run_pipeline` made the RUN right in August 2026 and left the last step alone:
+    the watcher called `write_digest` with none of the gate's arguments, so a rejected paper
+    still led the digest on its heuristic score. Nothing raised, because every one of those
+    arguments defaults to "the gate did not run".
+
+    So the check is the whole file against `rr digest` on the same run, not one argument at
+    a time. The five papers make each input matter: dropping any single one changes the text.
+    The action ideas differ on purpose, so the model is stubbed to answer with the template
+    ones. Without an LLM provider there is a second difference, not covered here: `rr digest`
+    then builds no profile and does not mute the papers the repository cites.
+    """
+
+    # (id, title, matches the repository's topic, gate score). `top_n` is 3, so the two
+    # papers that match nothing reach the digest only if the gate's order is applied.
+    PAPERS = (
+        ("2607.00001", "Rejected one", True, 0),
+        ("2607.00002", "Rejected two", True, 0),
+        ("2607.00003", "Already cited", True, 3),
+        ("2607.00004", "Held back by the rescore", False, 2),
+        ("2607.00005", "Useful", False, 3),
+    )
+
+    def _cycle_then_digest(
+        self, repo: Path, watch_file: str = "watch.md", cycles: int = 1
+    ) -> tuple[dict[str, Any], str, str]:
+        """Watch, then `rr digest` on the last run it stored. Returns both texts."""
+        topic = "retrieval augmented generation"
+        (repo / "README.md").write_text(
+            f"# Demo\n\n{topic}\n\nBuilds on https://arxiv.org/abs/2607.00003\n",
+            encoding="utf-8",
+        )
+        watch_out, digest_out = repo / watch_file, repo / "digest.md"
+        config = repo / ".reporadar.yml"
+        config.write_text(
+            yaml.safe_dump(
+                {
+                    "repo_path": str(repo),
+                    "queries": {"seed": [topic]},
+                    "output": {"digest_path": str(watch_out), "top_n": 3},
+                    "suggestions": {"provider": "openai", "openai_api_key": "test"},
+                    "triage": {
+                        "enabled": True,
+                        # Not the default model: it has a shutdown date, and this test
+                        # must not change its answer when that date passes.
+                        "finescale": {"enabled": True, "openai_model": "test-model"},
+                    },
+                    "signals": {"integrity": False},
+                    "enrichment": {"provider": "off"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        papers = [
+            {
+                "arxiv_id": arxiv_id,
+                "title": title,
+                "authors": ["A"],
+                "abstract": topic if on_topic else "sediment transport in alpine rivers",
+                "categories": ["cs.CL"],
+                "published": datetime.now(UTC).isoformat(),
+                "updated": None,
+                "url": f"http://arxiv.org/abs/{arxiv_id}",
+                "pdf_url": None,
+            }
+            for arxiv_id, title, on_topic, _score in self.PAPERS
+        ]
+        gate = {
+            arxiv_id: {"llm_score": score, "llm_rationale": f"scored {score}"}
+            for arxiv_id, _title, _on_topic, score in self.PAPERS
+        }
+        with (
+            patch("reporadar.pipeline.collect_papers", return_value=papers),
+            patch("reporadar.triage.triage_papers", return_value=gate),
+            patch(
+                "reporadar.finescale.score_papers",
+                return_value={"2607.00004": {"finescale": 1.0, "finescale_p": 0.1}},
+            ),
+            patch(
+                "reporadar.llm_suggestions.generate_llm_suggestions",
+                side_effect=lambda paper, _profile, _config: generate_suggestions(paper),
+            ) as model,
+        ):
+            for _ in range(cycles):
+                result = run_update_cycle(str(config))
+            assert model.call_count == 0, "an unattended cycle must not pay for action ideas"
+            rendered = CliRunner().invoke(
+                cli, ["digest", "--config", str(config), "--output", str(digest_out)]
+            )
+        assert rendered.exit_code == 0, rendered.output
+        return (
+            result,
+            watch_out.read_text(encoding="utf-8"),
+            digest_out.read_text(encoding="utf-8"),
+        )
+
+    @staticmethod
+    def _section(text: str, heading: str) -> str:
+        return text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+    def test_the_two_files_are_the_same(self, tmp_path: Path) -> None:
+        _, watched, rendered = self._cycle_then_digest(tmp_path)
+
+        def without_clock(text: str) -> list[str]:
+            return [ln for ln in text.splitlines() if not ln.startswith("**Generated:**")]
+
+        assert without_clock(watched) == without_clock(rendered)
+
+    def test_only_the_paper_the_gate_kept_is_a_top_pick(self, tmp_path: Path) -> None:
+        """The same thing said outright, in case both commands are ever wrong together."""
+        result, watched, _ = self._cycle_then_digest(tmp_path)
+
+        picks = self._section(watched, "Top Picks")
+        assert "Useful" in picks
+        for title in ("Rejected one", "Rejected two", "Already cited", "Held back"):
+            assert title not in picks
+        assert result["top_picks_count"] == 1, "the notification must count what the digest shows"
+
+    def test_a_digest_kept_in_docs_does_not_hide_its_own_papers(self, tmp_path: Path) -> None:
+        """The loop reads the repository's documentation and, here, writes into it. Counting
+        the last digest as documentation made every paper in it "already cited" from the
+        second cycle on, and each new digest listed them again, so they never came back."""
+        (tmp_path / "docs").mkdir()
+        result, watched, _ = self._cycle_then_digest(tmp_path, "docs/digest.md", cycles=2)
+
+        assert "Useful" in self._section(watched, "Top Picks")
+        assert result["top_picks_count"] == 1

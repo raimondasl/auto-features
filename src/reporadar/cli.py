@@ -14,7 +14,7 @@ from typing import Any
 
 import click
 
-from reporadar import credentials, finescale
+from reporadar import credentials
 from reporadar.collector import (
     CollectionError,
     build_queries,
@@ -35,7 +35,7 @@ from reporadar.config import (
     openai_model_is_gone,
     validate_config,
 )
-from reporadar.digest import write_digest
+from reporadar.digest import gate_options, write_digest
 from reporadar.output import error, info, muted, setup_verbose_logging, success, warn
 from reporadar.paper_id import dedup_id
 from reporadar.pipeline import run_pipeline
@@ -538,15 +538,7 @@ def digest(
             since_days=since_days,
             suggestions_config=cfg.suggestions,
             profile=repo_profile,
-            triage_threshold=(cfg.triage.min_actionable if cfg.triage.enabled else None),
-            rerank=(cfg.triage.rerank if cfg.triage.enabled else False),
-            # Read off the stored run, not off the config: `rr digest` is a separate
-            # command from `rr update`, so whether the fine-scale stage ran is a fact
-            # about the run being rendered. Scores are persisted only when the gate
-            # applies, which makes their presence the exact answer.
-            finescale_threshold=finescale.threshold_for_run(
-                store.get_scores_for_run(run_id), cfg.triage.finescale.threshold
-            ),
+            **gate_options(cfg, store.get_scores_for_run(run_id)),
         )
 
     success(f"Digest written to {out}")
@@ -642,11 +634,7 @@ def archive(
             suggestions_config=cfg.suggestions,
             profile=repo_profile,
             since_days=since_days,
-            triage_threshold=(cfg.triage.min_actionable if cfg.triage.enabled else None),
-            rerank=(cfg.triage.rerank if cfg.triage.enabled else False),
-            finescale_threshold=finescale.threshold_for_run(
-                store.get_scores_for_run(run_id), cfg.triage.finescale.threshold
-            ),
+            **gate_options(cfg, store.get_scores_for_run(run_id)),
         )
 
     success(f"Archived digest -> {entry_path}")
@@ -835,11 +823,7 @@ def notify(config_path: str | None, channel: str, run_id: int | None) -> None:
             # profile: a notification that counted one more Top Pick than the digest shows
             # is the two-implementations-of-one-rule shape this project keeps paying for.
             cited_ids=cited_arxiv_ids_of(repo_path),
-            triage_threshold=(cfg.triage.min_actionable if cfg.triage.enabled else None),
-            rerank=(cfg.triage.rerank if cfg.triage.enabled else False),
-            # Read off the run rather than the config: this count must match the digest
-            # the user is being notified about, whether or not the stage ran that run.
-            finescale_threshold=finescale.threshold_for_run(scored, cfg.triage.finescale.threshold),
+            **gate_options(cfg, scored),
         )
 
         summary = DigestSummary(

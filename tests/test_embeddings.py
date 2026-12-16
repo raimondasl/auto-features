@@ -114,6 +114,22 @@ class TestComputeRepoEmbedding:
 
     @patch("reporadar.embeddings.EMBEDDINGS_AVAILABLE", True)
     @patch("reporadar.embeddings._get_model")
+    def test_a_digest_in_docs_is_left_out(self, mock_get_model: MagicMock, tmp_path: Path) -> None:
+        """Otherwise the last digest pulls the next ranking towards itself."""
+        from reporadar.embeddings import compute_repo_embedding
+
+        mock_get_model.return_value.encode.return_value = np.array([0.1, 0.2, 0.3])
+        docs = tmp_path / "docs"
+        docs.mkdir()
+        (docs / "digest.md").write_text("# RepoRadar Digest\n\nglaciers", encoding="utf-8")
+        (docs / "guide.md").write_text("# Guide\n\nretrieval", encoding="utf-8")
+
+        compute_repo_embedding(tmp_path)
+
+        assert mock_get_model.return_value.encode.call_args[0][0] == "# Guide\n\nretrieval"
+
+    @patch("reporadar.embeddings.EMBEDDINGS_AVAILABLE", True)
+    @patch("reporadar.embeddings._get_model")
     def test_no_text_returns_none(self, mock_get_model: MagicMock, tmp_path: Path) -> None:
         from reporadar.embeddings import compute_repo_embedding
 

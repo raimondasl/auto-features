@@ -174,6 +174,26 @@ def cited_ids_from(profile: Any | None) -> frozenset[str]:
     return frozenset(getattr(profile, "cited_arxiv_ids", None) or ())
 
 
+def gate_options(cfg: Any, scored_papers: list[dict[str, Any]]) -> dict[str, Any]:
+    """The gate arguments for rendering or counting a stored run, from the config.
+
+    `rr digest`, `rr archive`, `rr notify` and `rr watch` must all tier one run the same
+    way. The first three used to spell these out and `rr watch` did not: its digest ignored
+    the gate it had just paid for, and nothing failed, because the defaults mean "no gate ran".
+
+    *scored_papers* are the run's rows. Whether the fine-scale stage ran is read off them and
+    not off the config: its scores are stored only when its bar applies, so their presence is
+    the exact answer even if the config has changed since.
+    """
+    from reporadar.finescale import threshold_for_run
+
+    return {
+        "triage_threshold": cfg.triage.min_actionable if cfg.triage.enabled else None,
+        "rerank": cfg.triage.rerank if cfg.triage.enabled else False,
+        "finescale_threshold": threshold_for_run(scored_papers, cfg.triage.finescale.threshold),
+    }
+
+
 def categorize_papers(
     scored_papers: list[dict[str, Any]],
     top_n: int = 15,
