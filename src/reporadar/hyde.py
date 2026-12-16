@@ -55,6 +55,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +75,6 @@ MODEL_NAME = "mixedbread-ai/mxbai-embed-large-v1"
 
 # The index covers arXiv from its first year to the snapshot. Shards are per year.
 FIRST_YEAR = 1991
-LAST_YEAR = 2027
 
 VECTOR_BYTES = 128  # 1024 bits, packed — asserted on every shard we write
 USER_AGENT = f"RepoRadar/{__version__} (+https://github.com/raimondasl/auto-features)"
@@ -209,7 +209,8 @@ def sync_index(index_dir: Path, *, refresh: bool = False, on_shard: Any = None) 
 
     index_dir.mkdir(parents=True, exist_ok=True)
     stats = {"shards": 0, "rows": 0, "bytes": 0}
-    for year in range(FIRST_YEAR, LAST_YEAR):
+    # To the current year, whose shard may not be published yet: a missing one is skipped.
+    for year in range(FIRST_YEAR, datetime.now(UTC).year + 1):
         vec_path = index_dir / f"{year}.npy"
         id_path = index_dir / f"{year}.ids"
         if vec_path.is_file() and id_path.is_file() and not refresh:

@@ -55,6 +55,25 @@ class TestTheIndexOnDisk:
         age = hyde.index_age_days(tmp_path)
         assert age is not None and age < 1.0
 
+    def test_the_current_years_shard_is_asked_for(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The range ended at a constant, so a 2027 shard would never have been fetched. One that
+        is not published yet must not end the sync."""
+        pytest.importorskip("pyarrow")
+        asked: list[str] = []
+
+        def missing(url: str) -> None:
+            asked.append(url.rsplit("/", 1)[1])
+            raise OSError("404")
+
+        clock = MagicMock()
+        clock.now.return_value.year = 2031
+        monkeypatch.setattr(hyde, "datetime", clock)
+        monkeypatch.setattr(hyde, "RangeFile", missing)
+        assert hyde.sync_index(tmp_path)["shards"] == 0
+        assert (asked[0], asked[-1], len(asked)) == ("1991.parquet", "2031.parquet", 41)
+
     def test_shard_url_points_at_the_pinned_dataset(self) -> None:
         url = hyde.shard_url(2024)
         assert hyde.DATASET in url
