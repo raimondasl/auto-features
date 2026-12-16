@@ -578,6 +578,10 @@ Issue per top pick — also needs `issues: write` + `GH_TOKEN`), `cache-db` (`tr
 in the workflow (`env: { SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }} }`). Any
 `${VAR}` in `.reporadar.yml` is expanded from the environment at load time (unset → empty).
 
+**With the measured configuration**, the relevance gate needs its key in the same `env`:
+`ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}`. The action installs RepoRadar without its
+optional extras, so dense discovery and embedding similarity do not run there, and the log says so.
+
 **Run history** (the paper DB and ratings) and the published archive are cached between runs via
 `actions/cache`. Caches unused for 7 days are evicted; for durable history, commit the `.reporadar/`
 and archive directories to a branch. With `.reporadar/` committed, also set `cache-db: 'false'`,

@@ -2253,19 +2253,19 @@ def doctor(config_path: str | None) -> None:
         if shards < 0:
             gap(
                 'hyde.enabled but the extra is missing — uv pip install "reporadar-papers[hyde]"',
-                "worth +1.36 net@2, and it is the ONLY channel for 15 of 48 benchmark "
-                "targets, including every repository with no arXiv bibliography.",
+                "worth +1.36 net@2 with the rescore on, and the ONLY channel for 15 of 48 "
+                "benchmark targets, including every repository with no arXiv bibliography.",
             )
         elif shards == 0:
             gap(
                 "hyde.enabled but no index synced — run `rr sync-index` (~1.1 GB, one time)",
-                "worth +1.36 net@2, and it is the ONLY channel for 15 of 48 benchmark "
-                "targets, including every repository with no arXiv bibliography.",
+                "worth +1.36 net@2 with the rescore on, and the ONLY channel for 15 of 48 "
+                "benchmark targets, including every repository with no arXiv bibliography.",
             )
         else:
             ok(f"HyDE index: {shards} shards")
     else:
-        info("  hyde.enabled: false — dense discovery off (-1.36 net@2 against measured)")
+        info("  hyde.enabled: false — dense discovery off (worth +1.36 net@2 with the rescore on)")
 
     info("Embeddings")
     if cfg.ranking.w_embedding > 0:
