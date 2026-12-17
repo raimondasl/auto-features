@@ -25,10 +25,11 @@ def _expand_env(value: Any) -> Any:
     (``slack_webhook_url: ${SLACK_WEBHOOK}``) that a runner (e.g. the GitHub
     Action) injects as environment variables — so secrets never live in the file.
     An unset variable expands to the empty string, which the consumers already
-    treat as "not configured".
+    treat as "not configured". A line break around the value goes: a key that keeps one is
+    refused by Python's HTTP library with a message that quotes the whole key.
     """
     if isinstance(value, str):
-        return _ENV_REF.sub(lambda m: os.environ.get(m.group(1), ""), value)
+        return _ENV_REF.sub(lambda m: os.environ.get(m.group(1), "").strip(), value)
     if isinstance(value, dict):
         return {k: _expand_env(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -66,9 +67,8 @@ class ArxivConfig:
     # measured where the useful papers actually are: a dense band across the whole
     # corpus, not the last two weeks of it.
     #
-    # Repeat runs do not re-show the same work — the store records `first_seen` and
-    # the digest marks `is_new` — so an all-time default is a large first digest
-    # that tapers, not a weekly re-run of the same seminal papers.
+    # The cost: the best matches of all years change little, so repeat runs mostly show the
+    # same papers. A digest of new papers needs a short window and `sort_by: submitted`.
     lookback_days: int = 36500
     # "relevance" = best-match-first, which (with a large lookback_days) surfaces
     # seminal older papers; "submitted" = newest-first, for a strict recency digest.
@@ -657,6 +657,11 @@ def _dict_to_config(data: dict[str, Any]) -> RepoRadarConfig:
         data = {**data, "triage": triage_raw}
 
     arxiv = ArxivConfig(**data["arxiv"]) if "arxiv" in data else ArxivConfig()
+    # A short window without an order means the newest papers, as it did when `rr init` wrote
+    # `lookback_days: 14` and newest-first was the default (up to August 2026). In relevance order
+    # arXiv returns its best matches of all years, and the window then drops nearly all of them.
+    if arxiv.lookback_days < 365 and "sort_by" not in data.get("arxiv", {}):
+        arxiv.sort_by = "submitted"
     queries = QueriesConfig(**data["queries"]) if "queries" in data else QueriesConfig()
     # Fail on an unknown mode rather than silently falling back to `adjacent` — a typo that
     # quietly restores the default would look like a measurement of the mode asked for. Same

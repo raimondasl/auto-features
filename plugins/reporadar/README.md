@@ -28,7 +28,7 @@ on a cold cache. Every launch after that is around three seconds. You can get th
 in advance:
 
 ```bash
-uvx --from "reporadar-papers[mcp]==1.0.8" rr --version
+uvx --from "reporadar-papers[mcp]==1.0.9" rr --version
 ```
 
 If it is still "starting" well after that, it is not the download — check the server output (in
@@ -40,20 +40,18 @@ secret.
 
 ## One key, once
 
-Without an API key the actionability gate is skipped, and an ungated digest measured mean net@2
-**−11** — worse than showing nothing, because the metric charges 2 for every unactionable paper.
-So this matters more than it looks.
+Without an API key the actionability gate is skipped, and RepoRadar recommends nothing: a paper the
+gate has not judged cannot be a Top Pick. So this matters more than it looks.
 
 ```bash
-uvx --from "reporadar-papers==1.0.8" rr auth                    # OpenAI, the default
-uvx --from "reporadar-papers==1.0.8" rr auth --provider claude  # ...or Anthropic
-uvx --from "reporadar-papers==1.0.8" rr auth --status           # what is stored, and from where
+uvx --from "reporadar-papers==1.0.9" rr auth                    # OpenAI, the default
+uvx --from "reporadar-papers==1.0.9" rr auth --provider claude  # ...or Anthropic
+uvx --from "reporadar-papers==1.0.9" rr auth --status           # what is stored, and from where
 ```
 
 **Store the key before you ask for a digest.** `setup_repo` writes a configuration for whichever
-key it can find — OpenAI if you have one, Anthropic if that is what you stored — so doing it in
-this order gets you a config that matches your credentials instead of one demanding a vendor you
-never signed up with.
+key it can find — Anthropic's if you have both — so doing it in this order gets you a config that
+matches your credentials instead of one demanding a vendor you never signed up with.
 
 This is the one thing the plugin cannot do for you, and it should not try: anything typed into a
 chat is in the transcript. An exported `OPENAI_API_KEY` also works and takes precedence — `rr
@@ -61,9 +59,9 @@ auth` exists because a server your *editor* launched does not reliably inherit y
 environment, and the other three places a key could live are all closed to it. `.reporadar.yml`
 gets committed, `.mcp.json` is in a public repository, and a tool argument would reach the model.
 
-One key is enough: `suggestions.provider: openai` runs the whole pipeline on OpenAI. The
-fine-scale rescore needs logprobs, which only OpenAI's API exposes — on OpenAI itself, or on
-Azure OpenAI below.
+One key is enough, from either vendor. The published scores were measured with the Anthropic gate, so
+prefer that one if you have the choice. The fine-scale rescore is off in new setups, because OpenAI
+shuts down the model it runs on, gpt-4o-mini, on 2027-01-14.
 
 ### Or no key at all: Azure OpenAI with `az login`
 
@@ -81,7 +79,8 @@ Then tell the agent to set up RepoRadar on Azure and give it three things, none 
   work, so whichever one the portal shows you is the right one;
 - the **deployment** for the gate — the *deployment* name you chose in Azure, not the model's
   name, because a deployment named `gpt-4o` can run any model;
-- optionally a **fine-scale deployment**, one that returns logprobs.
+- optionally a **fine-scale deployment**, one that returns logprobs. Without it the rescore stays
+  off, as it is in every other new setup.
 
 Two things to know. Your account needs the **Cognitive Services OpenAI User** role on the resource:
 **Owner or Contributor alone are refused**, because they carry no permission to call a model, and a
@@ -96,24 +95,24 @@ first: a server it launched still has the old PATH.
 /sync-index
 ```
 
-A one-time ~1.1 GB download, worth **+1.36 net@2**, and the only retrieval channel that reaches
-15 of 48 benchmark targets — including every repository with no arXiv bibliography. It is a
-command rather than a tool because 1.1 GB does not belong inside a tool call, and because making
-it a tool would force the embedding model into every installation including everyone who never
-syncs. The download is shared by every repository on the machine, so it is once per machine, not
-once per project — and it needs no repository at all, so you can run it before you have set one
-up:
+A one-time ~1.1 GB download, worth **+1.36 net@2** when it was measured with the fine-scale rescore
+on, and the only retrieval channel that reaches 15 of 48 benchmark targets — including every
+repository with no arXiv bibliography. It is a command rather than a tool because 1.1 GB does not
+belong inside a tool call, and because making it a tool would force the embedding model into every
+installation including everyone who never syncs. The download is shared by every repository on the
+machine, so it is once per machine, not once per project — and it needs no repository at all, so
+you can run it before you have set one up:
 
 ```bash
-uvx --from "reporadar-papers[hyde]==1.0.8" rr sync-index
+uvx --from "reporadar-papers[hyde]==1.0.9" rr sync-index
 ```
 
 **Until you do, expect a warning on every collection**: "HyDE discovery unavailable". That is
 deliberate rather than a fault. `setup_repo` writes the measured configuration, which has dense
 discovery *on*, and the alternative to warning is degrading to the keyword-only path in silence —
 the path this project's own benchmark scores at 0 of 24. If you would rather not spend the 1.1 GB,
-set `hyde.enabled: false` in `.reporadar.yml` and take the −1.36 knowingly; the warning stops
-because the answer changed, not because it was hidden.
+set `hyde.enabled: false` in `.reporadar.yml`; the warning stops because the answer changed, not
+because it was hidden.
 
 **Once you have synced, collection uses it on its own.** You do not run anything else and you do
 not type a `uvx` command again — `update_corpus` notices that dense discovery is configured and
@@ -216,7 +215,7 @@ for the ecosystem, and the advice that goes with it is to read a plugin before i
 whole of this one is the files in this directory.
 
 It starts a **second** process in one case: with dense discovery enabled and synced, collection
-runs as `uvx --from "reporadar-papers[hyde]==1.0.8" rr update` — the same distribution at the
+runs as `uvx --from "reporadar-papers[hyde]==1.0.9" rr update` — the same distribution at the
 same pinned version, in an environment that has the embedding model. If you would rather it
 never did that, set `RR_HYDE_SUBPROCESS=0` in the server's environment; collection then stays
 in-process and says in its warnings that dense discovery did not run.
@@ -224,7 +223,7 @@ in-process and says in its warnings that dense discovery did not run.
 ## Notes
 
 The MCP server is launched by `uvx` from a **pinned PyPI release**
-(`reporadar-papers[mcp]==1.0.8`) — not from `main`, and no longer from a git tag — so what you run
+(`reporadar-papers[mcp]==1.0.9`) — not from `main`, and no longer from a git tag — so what you run
 does not change under you when this repository is pushed to. Upgrading is a version bump in
 `.mcp.json`. It also installs a wheel instead of cloning and building the repository.
 
@@ -234,6 +233,9 @@ and cutting the tag had to land in the same commit or `uv` failed the install wi
 mismatch — a broken plugin rather than a broken build. A version pin has no such coupling. The
 distribution is `reporadar-papers` because PyPI refuses `reporadar`; the command is still `rr`.
 
-Every published number was measured with the gate on `claude-haiku-4-5`. An OpenAI gate has since
-been measured too, and is a wash in the shipped digest: +0.08 net@2 paired over 37 cases, CI
-[−0.86, +1.02], under both judges (NR-63).
+The published scores were measured with the gate on `claude-haiku-4-5` and dense discovery on. The
+setup the plugin writes scores **+4.20** mean net@2 on the 25-repository benchmark with GPT-5.5 as
+the judge, and the same run with the fine-scale rescore on scores +5.72 (NR-73). An OpenAI gate
+matched Haiku's only with that rescore behind it: +0.08 paired over 37 cases, CI [−0.86, +1.02]
+(NR-63). With the rescore off it lets through more papers than Haiku's does and scores 0.78 lower,
+CI [−2.09, +0.52].

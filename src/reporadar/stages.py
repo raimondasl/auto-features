@@ -244,7 +244,7 @@ def drift_warning(cfg: Any, entry_point: str, *, limit: int = 5) -> list[str]:
     if len(missing) > limit:
         lines.append(f"  - ...and {len(missing) - limit} more")
     lines.append(
-        "Every published number describes the `rr update` pipeline. Run `rr update` on a "
-        "schedule (cron, or the GitHub Action) to get the configuration you measured."
+        "Every published number describes the `rr update` pipeline. `rr schedule` runs that one "
+        "on a schedule, with every stage your config enables."
     )
     return lines

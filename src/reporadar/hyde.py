@@ -55,6 +55,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +75,6 @@ MODEL_NAME = "mixedbread-ai/mxbai-embed-large-v1"
 
 # The index covers arXiv from its first year to the snapshot. Shards are per year.
 FIRST_YEAR = 1991
-LAST_YEAR = 2027
 
 VECTOR_BYTES = 128  # 1024 bits, packed — asserted on every shard we write
 USER_AGENT = f"RepoRadar/{__version__} (+https://github.com/raimondasl/auto-features)"
@@ -192,6 +192,19 @@ def shard_url(year: int) -> str:
     return f"{HUB}/datasets/{DATASET}/resolve/main/data/{year}.parquet"
 
 
+def _shard_readers() -> tuple[Any, Any]:
+    """numpy and pyarrow.parquet. The `embeddings` extra brings an encoder without pyarrow, and
+    `rr update` then ended in a traceback instead of going on without dense discovery."""
+    try:
+        import numpy as np
+        import pyarrow.parquet as pq
+    except ImportError as exc:
+        raise HydeError(
+            'HyDE needs pyarrow and numpy. Install with: uv pip install "reporadar-papers[hyde]"'
+        ) from exc
+    return np, pq
+
+
 def sync_index(index_dir: Path, *, refresh: bool = False, on_shard: Any = None) -> dict[str, int]:
     """Fetch the ``id`` + ``vector`` columns of every year shard into *index_dir*.
 
@@ -199,20 +212,19 @@ def sync_index(index_dir: Path, *, refresh: bool = False, on_shard: Any = None) 
     interrupted sync costs only what it had not yet fetched. Returns
     ``{"shards": n, "rows": n, "bytes": n}``.
     """
-    try:
-        import numpy as np
-        import pyarrow.parquet as pq
-    except ImportError as exc:  # pragma: no cover - dependency guard
-        raise HydeError(
-            'HyDE needs pyarrow and numpy. Install with: uv pip install "reporadar-papers[hyde]"'
-        ) from exc
-
+    np, pq = _shard_readers()
     index_dir.mkdir(parents=True, exist_ok=True)
     stats = {"shards": 0, "rows": 0, "bytes": 0}
-    for year in range(FIRST_YEAR, LAST_YEAR):
+    # To the current year, whose shard may not be published yet: a missing one is skipped.
+    this_year = datetime.now(UTC).year
+    for year in range(FIRST_YEAR, this_year + 1):
         vec_path = index_dir / f"{year}.npy"
         id_path = index_dir / f"{year}.ids"
-        if vec_path.is_file() and id_path.is_file() and not refresh:
+        have = vec_path.is_file() and id_path.is_file()
+        if have and year < this_year:
+            # A shard fetched before its year was over lacks the rest of that year.
+            have = time.gmtime(vec_path.stat().st_mtime).tm_year > year
+        if have and not refresh:
             continue
         try:
             fh = RangeFile(shard_url(year))
@@ -285,9 +297,7 @@ def verify_encoder(model: Any, *, samples: int = 5) -> tuple[bool, list[int]]:
     few abstracts out of the smallest shard, embeds them here, and compares packed bytes.
     Anything but Hamming 0 means the search path must not run.
     """
-    import numpy as np
-    import pyarrow.parquet as pq
-
+    np, pq = _shard_readers()
     fh = RangeFile(shard_url(1992))
     table = pq.ParquetFile(fh).read_row_group(0, columns=["vector", "abstract"])
     rows = table.to_pylist()[:samples]

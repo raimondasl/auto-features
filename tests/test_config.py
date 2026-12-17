@@ -49,6 +49,14 @@ class TestEnvExpansion:
         cfg = load_config(cfg_file)
         assert cfg.queries.seed == ["cost is $5 for $HOME"]
 
+    def test_a_line_break_around_the_value_goes(self, tmp_path: Path, monkeypatch) -> None:
+        """A secret pasted with one made Python's HTTP library refuse the header and quote the
+        whole key, which reached an agent through the Semantic Scholar source."""
+        monkeypatch.setenv("RR_TEST_KEY", "made-up-key\r\n")
+        cfg_file = tmp_path / ".reporadar.yml"
+        cfg_file.write_text("semantic_scholar:\n  api_key: ${RR_TEST_KEY}\n", encoding="utf-8")
+        assert load_config(cfg_file).semantic_scholar.api_key == "made-up-key"
+
     def test_expands_inside_list_items(self, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.setenv("RR_TERM", "diffusion")
         cfg_file = tmp_path / ".reporadar.yml"
@@ -368,6 +376,30 @@ class TestValidateConfig:
         cfg = RepoRadarConfig(output=OutputConfig(top_n=0))
         warnings = validate_config(cfg)
         assert any("top_n" in w for w in warnings)
+
+
+class TestAShortWindowMeansNewestFirst:
+    """A file from the first release names a 14-day window and no order. Once relevance became the
+    default, it fetched arXiv's best matches of all years and dropped nearly all of them."""
+
+    @pytest.mark.parametrize(
+        ("arxiv", "expected"),
+        [
+            ("  lookback_days: 14\n", "submitted"),
+            ("  lookback_days: 14\n  sort_by: relevance\n", "relevance"),
+            ("  lookback_days: 365\n", "relevance"),
+            ("  max_results_per_query: 50\n", "relevance"),
+        ],
+    )
+    def test_only_when_no_order_is_named(self, tmp_path: Path, arxiv: str, expected: str) -> None:
+        path = tmp_path / ".reporadar.yml"
+        path.write_text("repo_path: .\narxiv:\n" + arxiv, encoding="utf-8")
+        assert load_config(path).arxiv.sort_by == expected
+
+    def test_a_file_without_the_section_keeps_the_default(self, tmp_path: Path) -> None:
+        path = tmp_path / ".reporadar.yml"
+        path.write_text("repo_path: .\n", encoding="utf-8")
+        assert load_config(path).arxiv.sort_by == "relevance"
 
 
 class TestDataclassDefaults:

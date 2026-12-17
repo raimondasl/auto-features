@@ -14,10 +14,10 @@ RepoRadar answers a narrower question than literature search: **given this repos
 papers could genuinely improve it?** That is a utility judgment, not a topical-relevance one,
 and the correct answer is often *none* — an empty result is a real answer, not a failure.
 
-It profiles the working tree, retrieves candidates, gates them with an LLM actionability
-judgment, and orders survivors with a calibrated rescore. On a 25-repository benchmark it scores
-mean net@2 **+5.72** against **+1.84** for an agentic frontier-model baseline given the same
-repository, at roughly one-fortieth the cost per repository.
+It profiles the working tree, retrieves candidates, and gates them with an LLM actionability
+judgment. On a 25-repository benchmark, judged by GPT-5.5, it scores mean net@2 **+4.20** with
+Claude Haiku as the gate and dense discovery on, against **−8.12** for keyword ranking without the
+gate.
 
 ## When to use this
 
@@ -105,9 +105,12 @@ naming the call to retry; it is not an error, and reporting it as one strands th
 None of these stops a run. Each one makes the digest worse without an error, so check for them
 rather than read a thin result as the state of the literature.
 
-- **No API key** — the actionability gate is skipped entirely, and an ungated digest measured
-  mean net@2 **−11**. One key suffices: `suggestions.provider: openai` runs the whole pipeline
-  on OpenAI.
+- **No API key** — the actionability gate is skipped, and then nothing is recommended. A paper the
+  gate has not judged lands in `maybe_relevant` at best, and `papers` comes back empty. That is not
+  the system abstaining: no paper was judged. One key suffices, from Anthropic or OpenAI, and
+  `setup_repo` configures the gate for the one it finds. With both, it uses Anthropic's. With
+  neither it writes an OpenAI gate, so if the user will store an Anthropic key, pass
+  `provider="claude"`. In a config that already exists, change `suggestions.provider` to `claude`.
 
   **This is the one thing you cannot do for the user, and you should not try.** Do not ask them
   to paste a key into the chat and do not accept one if they offer — anything said here is in
@@ -116,8 +119,9 @@ rather than read a thin result as the state of the literature.
   see it, which it often cannot, because an editor-launched server does not reliably inherit a
   shell environment.
 
-  If `update_corpus` warns that the gate did not run, this is almost always why. Say what it
-  costs — the digest you are looking at is the −11 configuration, not the +5.72 one.
+  If `update_corpus` warns that the gate did not run, its warning gives the reason. A missing key is
+  the usual one. A refused key or an account without credit is reported the same way, in the
+  vendor's own words. Tell the user what it costs: until it is fixed, no paper is a recommendation.
 
   **Azure OpenAI needs no key at all.** If the user has Azure OpenAI, the user signs in with
   `az login` themselves, and you call `setup_repo` with `provider="azure_openai"`,
@@ -137,10 +141,10 @@ rather than read a thin result as the state of the literature.
   there; do not tell the user they still need it. On Azure the fine-scale rescore runs
   uncalibrated; say so if it comes up.
 - **No dense index** — the one step that is still a command, because 1.1 GB does not belong
-  inside a tool call. Skipping it costs **−1.36 net@2**, and it is the *only* retrieval channel
-  for 15 of 48 benchmark targets, including every repository with no arXiv bibliography. The
-  `sync-index` skill has the command and the full cost; reach for it when `update_corpus`
-  reports HyDE unavailable.
+  inside a tool call. It was worth **+1.36 net@2**, measured with the fine-scale rescore on, and it
+  is the *only* retrieval channel for 15 of 48 benchmark targets, including every repository with no
+  arXiv bibliography. The `sync-index` skill has the command and the full cost; reach for it when
+  `update_corpus` reports HyDE unavailable.
 
   It is a one-time act, not a prerequisite to repeat: once the index is synced, `update_corpus`
   searches it on its own, running the pipeline in a `uvx` environment that has the embedding
@@ -176,7 +180,8 @@ databases, most of applied science — near-abstention is the best this can stru
 that is a property of the source rather than of the project. Say so plainly rather than
 presenting a weak digest as the state of the field.
 
-**The judgments are one model's opinion under a rubric.** A second judge agrees on ranking and
-differs on strictness; papers a repository actually went on to adopt score well above matched
-controls, and above papers *other* repositories adopted, so the judgment tracks something real
-and repository-specific. It is not ground truth.
+**The judgments are one model's opinion under a rubric.** They are not ground truth. The benchmark
+was scored by other models than the gate. Its two main judges, GPT-5.5 and Claude Sonnet 5, agree on
+ranking and differ on strictness. Both scored papers that a repository went on to adopt well above
+matched controls, and above papers that *other* repositories adopted. That is evidence about those
+two judges, not about the gate that chose this digest.

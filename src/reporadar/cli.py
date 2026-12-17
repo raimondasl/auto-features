@@ -468,7 +468,6 @@ def update(
     success(
         f"\nDone! Run #{result.run_id}: {result.new_count} new, {result.seen_count} already seen."
     )
-    info(f"Total papers in DB: {result.new_count + result.seen_count}")
 
 
 def _parse_since(since: str) -> int:
@@ -2244,28 +2243,25 @@ def doctor(config_path: str | None) -> None:
 
     info("Dense discovery")
     if cfg.hyde.enabled:
-        try:
-            from reporadar import hyde
+        from reporadar import delegate, hyde
 
-            shards = len(hyde.index_shards(Path(cfg.hyde.index_dir).expanduser()))
-        except ImportError:
-            shards = -1
-        if shards < 0:
+        shards = len(hyde.index_shards(Path(cfg.hyde.index_dir).expanduser()))
+        if shards and not delegate.hyde_importable():
             gap(
                 'hyde.enabled but the extra is missing — uv pip install "reporadar-papers[hyde]"',
-                "worth +1.36 net@2, and it is the ONLY channel for 15 of 48 benchmark "
-                "targets, including every repository with no arXiv bibliography.",
+                "worth +1.36 net@2 with the rescore on, and the ONLY channel for 15 of 48 "
+                "benchmark targets, including every repository with no arXiv bibliography.",
             )
         elif shards == 0:
             gap(
                 "hyde.enabled but no index synced — run `rr sync-index` (~1.1 GB, one time)",
-                "worth +1.36 net@2, and it is the ONLY channel for 15 of 48 benchmark "
-                "targets, including every repository with no arXiv bibliography.",
+                "worth +1.36 net@2 with the rescore on, and the ONLY channel for 15 of 48 "
+                "benchmark targets, including every repository with no arXiv bibliography.",
             )
         else:
             ok(f"HyDE index: {shards} shards")
     else:
-        info("  hyde.enabled: false — dense discovery off (-1.36 net@2 against measured)")
+        info("  hyde.enabled: false — dense discovery off (worth +1.36 net@2 with the rescore on)")
 
     info("Embeddings")
     if cfg.ranking.w_embedding > 0:

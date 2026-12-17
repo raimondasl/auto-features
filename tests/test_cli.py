@@ -2499,11 +2499,25 @@ class TestDoctorNamesWhatEachGapCosts:
         cfg = self._cfg(tmp_path, **{"[cs.LG, cs.CL]": "[cs.DB]"})
         with (
             patch("reporadar.hyde.index_shards", return_value=[1, 2, 3]),
+            patch("reporadar.delegate.hyde_importable", return_value=True),
             patch("reporadar.embeddings.EMBEDDINGS_AVAILABLE", True),
         ):
             r = CliRunner().invoke(cli, ["doctor", "--config", str(cfg)])
         assert r.exit_code == 0, r.output
         assert "Nothing configured that cannot run" in r.output
+
+    def test_an_index_without_the_extra_is_a_gap(self, tmp_path, monkeypatch) -> None:  # noqa: ANN001
+        """The index is shared by every install on the machine, and the plugin syncs it through a
+        throwaway one. Its presence says nothing about this install."""
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+        cfg = self._cfg(tmp_path, **{"[cs.LG, cs.CL]": "[cs.DB]"})
+        with (
+            patch("reporadar.hyde.index_shards", return_value=[1, 2, 3]),
+            patch("reporadar.delegate.hyde_importable", return_value=False),
+            patch("reporadar.embeddings.EMBEDDINGS_AVAILABLE", True),
+        ):
+            r = CliRunner().invoke(cli, ["doctor", "--config", str(cfg)])
+        assert r.exit_code == 1 and "reporadar-papers[hyde]" in r.output
 
     def test_the_default_categories_are_flagged_as_a_guess(self, tmp_path, monkeypatch) -> None:  # noqa: ANN001
         monkeypatch.setenv("ANTHROPIC_API_KEY", "k")

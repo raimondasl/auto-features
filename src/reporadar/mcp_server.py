@@ -133,7 +133,7 @@ def ranked_papers_payload(
     """
     run = store.get_last_run()
     if run is None:
-        return {"run_id": None, "papers": [], "note": "No runs yet — run `rr update` first."}
+        return {"run_id": None, "papers": [], "note": "No runs yet. Call `update_corpus` first."}
     from reporadar.digest import categorize_papers
     from reporadar.finescale import threshold_for_run
     from reporadar.profiler import cited_arxiv_ids_of
@@ -178,7 +178,7 @@ def explain_relevance_payload(
     """Why a paper was ranked for this repo — score breakdown + any LLM reason."""
     run = store.get_last_run()
     if run is None:
-        return {"error": "No runs yet — run `rr update` first."}
+        return {"error": "No runs yet. Call `update_corpus` first."}
     want = dedup_id(arxiv_id)
     match = next(
         (s for s in store.get_scores_for_run(run["run_id"]) if dedup_id(s["arxiv_id"]) == want),
