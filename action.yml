@@ -66,15 +66,19 @@ outputs:
 runs:
   using: 'composite'
   steps:
+    # Restored here and saved by the last two steps, not by one `actions/cache` step: that one
+    # saves when the whole job ends, and only if it succeeded. A failed Pages deployment lost the
+    # record of the issues that were open by then, and the next run opened them again.
     - name: Restore paper DB cache
       if: ${{ inputs.cache-db == 'true' }}
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.cache-path }}
         # A fresh key each run (so the DB is always re-saved), restored from the
         # most recent prior run via the prefix. Note: caches unused for 7 days are
-        # evicted — for durable history, commit the DB dir instead (see README).
-        key: reporadar-db-${{ github.repository }}-${{ github.run_id }}
+        # evicted, and a weekly run comes back right at that limit. For durable
+        # history, commit the DB dir instead (see README).
+        key: reporadar-db-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
           reporadar-db-${{ github.repository }}-
 
@@ -82,18 +86,23 @@ runs:
     # replaced the site with one holding only that run's edition. Not for a repository that commits
     # its archive: a cache is unpacked over the checkout, and last week's copy would replace it.
     - name: Restore the digest archive
+      id: archive-cache
       if: ${{ inputs.archive == 'true' && hashFiles(format('{0}/manifest.json', inputs.archive-dir)) == '' }}
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.archive-dir }}
-        key: reporadar-archive-${{ github.repository }}-${{ github.run_id }}
+        key: reporadar-archive-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
           reporadar-archive-${{ github.repository }}-
 
     - name: Set up uv
-      uses: astral-sh/setup-uv@v5
+      # The exact version CI uses, because there is no moving tag after v7 (see ci.yml).
+      uses: astral-sh/setup-uv@v10.0.1
       with:
         python-version: ${{ inputs.python-version }}
+        # Off, RepoRadar's packages take no space beside the caches that the calling repository's
+        # own workflows need. Downloading them again takes seconds.
+        enable-cache: false
 
     - name: Install RepoRadar
       shell: bash
@@ -182,7 +191,22 @@ runs:
         ISSUE_LABELS: ${{ inputs.issue-labels }}
         ISSUE_TOP: ${{ inputs.issue-top }}
       # A warning and not a failed job: failing here would skip the Pages deployment and the
-      # cache save, and that cache holds the record of the issues that were opened.
+      # save below, and that cache holds the record of the issues that were opened.
       run: |
         rr gh-issues --config "$CONFIG" --labels "$ISSUE_LABELS" --top "$ISSUE_TOP" ||
           echo "::warning title=RepoRadar::rr gh-issues did not finish. This step's log says why."
+
+    - name: Save paper DB cache
+      if: ${{ inputs.cache-db == 'true' }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ inputs.cache-path }}
+        key: reporadar-db-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # Only what was restored: by now an archive that is committed and one that is not look alike.
+    - name: Save the digest archive
+      if: ${{ steps.archive-cache.outcome == 'success' }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ inputs.archive-dir }}
+        key: reporadar-archive-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}

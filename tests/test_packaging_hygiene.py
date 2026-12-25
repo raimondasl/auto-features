@@ -7,6 +7,7 @@ annotation the package ships was being discarded by downstream type checkers.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,15 @@ def test_the_package_declares_that_it_is_typed() -> None:
     """PEP 561: without this file, a type checker treats an installed `reporadar` as
     untyped and silently ignores the annotations, however strictly they were checked here."""
     assert (PACKAGE / "py.typed").is_file()
+
+
+def test_the_readme_links_work_on_pypi_too() -> None:
+    """PyPI shows the same file, and a path relative to this repository leads nowhere there."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    targets = re.findall(r"\]\(([^)\s]+)\)", readme)
+    assert [t for t in targets if not t.startswith(("https://", "http://", "#"))] == []
+    ours = re.findall(r"auto-features/(?:blob|tree)/main/([^)#\s]+)", readme)
+    assert ours and [path for path in ours if not (ROOT / path).exists()] == []
 
 
 def test_py_typed_reaches_the_wheel() -> None:

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import urllib.request
+import webbrowser
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -87,6 +89,43 @@ def _no_azure_cli(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         raise AssertionError(
             f"test tried to fetch {len(attempted)} real Entra token(s). Patch "
             "reporadar.azure_auth.get_token (or subprocess.run for the fetch itself)."
+        )
+
+
+# What RepoRadar can start that leaves a mark outside the test: an issue in this very repository,
+# because the suite runs in its checkout and `gh` is signed in; a scheduled job; a desktop message.
+_OUTSIDE = {"gh", "schtasks", "crontab", "notify-send", "osascript", "powershell"}
+
+
+@pytest.fixture(autouse=True)
+def _no_outside_programs(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """No test starts one of those programs, or opens the browser.
+
+    Same verdict-at-teardown shape as `_no_network`, because each caller treats a missing program
+    as an ordinary failure and carries on. `Popen` is where every way to start a program ends, so
+    a test that replaces `subprocess.run` replaces this too and records nothing.
+    """
+    attempted: list[str] = []
+    start = subprocess.Popen.__init__
+
+    def _guarded(self: Any, args: Any, *rest: Any, **kwargs: Any) -> None:
+        program = args.split()[0] if isinstance(args, str) else str(args[0])
+        if Path(program.strip('"')).stem.lower() in _OUTSIDE:
+            attempted.append(program)
+            raise FileNotFoundError(f"{program} is blocked in tests")
+        start(self, args, *rest, **kwargs)
+
+    def _no_browser(url: str, *args: Any, **kwargs: Any) -> bool:
+        attempted.append(f"browser: {url}")
+        return False
+
+    monkeypatch.setattr(subprocess.Popen, "__init__", _guarded)
+    monkeypatch.setattr(webbrowser, "open", _no_browser)
+    yield
+    if attempted:
+        raise AssertionError(
+            f"test tried to start {len(attempted)} outside program(s): {attempted[:3]}. "
+            "Patch the function that starts it."
         )
 
 

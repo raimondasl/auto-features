@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from reporadar.config import RepoRadarConfig
-from reporadar.digest import categorize_papers, digest_window
+from reporadar.digest import categorize_papers, digest_window, endorsed_papers
 from reporadar.finescale import threshold_for_run
 from reporadar.paper_id import dedup_id
 from reporadar.provenance import describe
@@ -112,6 +112,16 @@ def explain_paper(
     match = next((p for p in scored if dedup_id(str(p.get("arxiv_id", ""))) == wanted), None)
 
     # ── 1. collection ───────────────────────────────────────────────────────────────
+    if known_to_store and not scored:
+        # The run is recorded before the ranking, so an interrupted one looks like this.
+        ex.steps.append(Step("collected", "stop", "this run saved no scores"))
+        ex.stopped_at = "collected"
+        ex.verdict = (
+            "This run ranked nothing: it is still going, or it was stopped before it got that "
+            "far. So it has nothing to say about this paper."
+        )
+        ex.remedy = "Run `rr update` again, or name an earlier run with `--run`."
+        return ex
     if match is None:
         ex.steps.append(
             Step(
@@ -122,7 +132,10 @@ def explain_paper(
         )
         ex.stopped_at = "collected"
         ex.verdict = (
-            "The pipeline never saw this paper: no query returned it, so nothing "
+            "No query returned this paper in this run, so nothing downstream had a chance to "
+            "judge it. Another run did find it."
+            if known_to_store
+            else "The pipeline never saw this paper: no query returned it, so nothing "
             "downstream had a chance to judge it."
         )
         cats = ", ".join(cfg.arxiv.categories) or "(none)"
@@ -212,7 +225,7 @@ def explain_paper(
             "pass" if in_window else "stop",
             f"inside the {top_n}-paper digest window"
             if in_window
-            else f"outside the {top_n}-paper window — it can never be displayed",
+            else f"outside the {top_n}-paper window, so in none of the tiers",
         )
     )
 
@@ -233,11 +246,35 @@ def explain_paper(
         if any(p is match for p in muted)
         else "not shown"
     )
+    # "Recommended for You" draws on these, and it alone looks past the window. Copies, because
+    # at this width the call also marks papers that the digest's own tiers never reach.
+    endorsed = endorsed_papers(
+        [dict(p) for p in scored],
+        triage_threshold=tri,
+        rerank=cfg.triage.rerank,
+        finescale_threshold=bar,
+        cited_ids=cited_ids,
+    )
+    still_offered = not in_window and any(p["arxiv_id"] == match["arxiv_id"] for p in endorsed)
+    if still_offered:
+        tier = "in none of the tiers"
     ex.steps.append(Step("digest", "pass" if tier == "Top Picks" else "info", tier))
 
     # ── the single-sentence answer ──────────────────────────────────────────────────
     ex.stopped_at, ex.verdict, ex.remedy = _verdict(
-        ex, match, tier, rank, llm, threshold, triage_on, fs_on, at_band, fs_p, cfg, in_window
+        ex,
+        match,
+        tier,
+        rank,
+        llm,
+        threshold,
+        triage_on,
+        fs_on,
+        at_band,
+        fs_p,
+        cfg,
+        in_window,
+        still_offered,
     )
     return ex
 
@@ -255,6 +292,7 @@ def _verdict(
     fs_p: float | None,
     cfg: RepoRadarConfig,
     in_window: bool,
+    still_offered: bool,
 ) -> tuple[str, str, str]:
     """The first stage that claimed the paper, in one sentence, with what would change it."""
     if paper.get("withdrawn_in"):
@@ -293,7 +331,12 @@ def _verdict(
         return (
             "window",
             f"It ranked #{rank}, outside the {cfg.output.top_n}-paper digest window, so it "
-            "was dropped before tiering and cannot be displayed.",
+            "was dropped before tiering."
+            + (
+                " Only the section 'Recommended for You' can still name it."
+                if still_offered
+                else ""
+            ),
             f"Raising output.top_n above {rank} would bring it into the window.",
         )
 

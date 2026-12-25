@@ -480,14 +480,15 @@ class TestRecommendedSource:
             "2402.00003v1": ("Withdrawn", 3),
             "2402.00004v1": ("Already cited", 3),
             "2402.00005v1": ("Held back by the rescore", 2),
-            "2402.00006v1": ("Endorsed", 3),
+            "2402.00006v1": ("The Top Pick", 3),
+            "2402.00007v1": ("Endorsed", 3),
         }
         with PaperStore(tmp_path / "papers.db") as store:
             store.upsert_paper(_make_paper("2401.00009v1", title="Rated highly"))
             store.save_rating("2401.00009v1", 5)
             store.upsert_papers([_make_paper(aid, title=t) for aid, (t, _) in papers.items()])
             store.save_signals([("2402.00003v1", "withdrawn", "comment", None)])
-            run_id = store.record_run(["q"], 6, 0)
+            run_id = store.record_run(["q"], 7, 0)
             store.save_scores(
                 run_id, [_make_score(aid, 0.9, matched_query=source) for aid in papers]
             )
@@ -503,7 +504,7 @@ class TestRecommendedSource:
             md = generate_digest(
                 store,
                 run_id,
-                top_n=1,
+                top_n=2,  # the paper already cited takes one of the two places
                 profile=profile,
                 triage_threshold=2,
                 rerank=True,
@@ -514,11 +515,46 @@ class TestRecommendedSource:
 
         section = md.split("## Recommended for You")[1].split("\n## ")[0]
         assert [t for t, _ in papers.values() if t in section] == ["Endorsed"]
+        assert md.count("The Top Pick") == 1 and "The Top Pick" not in section
         section = ungated.split("## Recommended for You")[1].split("\n## ")[0]
         assert "Withdrawn" not in section and "Already cited" not in section
         # Three papers fill the section, so that says little. This is the list it draws from.
         offered = {p["title"] for p in endorsed_papers(stored, cited_ids=profile.cited_arxiv_ids)}
-        assert offered == {"Rejected", "Never read", "Held back by the rescore", "Endorsed"}
+        assert offered == {
+            "Rejected",
+            "Never read",
+            "Held back by the rescore",
+            "The Top Pick",
+            "Endorsed",
+        }
+
+    def test_top_picks_are_not_repeated_above_themselves(self, tmp_path: Path) -> None:
+        """The gate endorses Top Picks and nothing else, so one rating printed the first of them
+        twice. Without the gate the section stays: it orders them by the ratings."""
+        with PaperStore(tmp_path / "papers.db") as store:
+            run_id = _seed_store(store)
+            store.upsert_paper(_make_paper("2401.00009v1", title="Rated highly"))
+            store.save_rating("2401.00009v1", 5)
+            store.save_llm_scores(run_id, {"2401.00001v1": {"llm_score": 3, "llm_reason": "r"}})
+            gated = generate_digest(store, run_id, triage_threshold=2)
+            ungated = generate_digest(store, run_id)
+        assert "Top Picks" in gated and "Recommended for You" not in gated
+        assert "Recommended for You" in ungated
+
+    def test_the_keyword_recommender_keeps_to_the_window(self, tmp_path: Path) -> None:
+        with PaperStore(tmp_path / "papers.db") as store:
+            store.upsert_papers(
+                [
+                    _make_paper("2402.00001v1", title="Old one", published=_days_ago(90)),
+                    _make_paper("2402.00002v1", title="New one", published=_days_ago(1)),
+                    _make_paper("2401.00009v1", title="Rated highly"),
+                ]
+            )
+            store.save_rating("2401.00009v1", 5)
+            run_id = store.record_run(["q"], 2, 0)
+            store.save_scores(run_id, [_make_score(f"2402.0000{n}v1", 0.9) for n in (1, 2)])
+            md = generate_digest(store, run_id, since_days=7)
+        assert "New one" in md.split("## Recommended for You")[1] and "Old one" not in md
 
     def test_falls_back_to_local_recommender(self, tmp_path: Path) -> None:
         # With no API recommendations in the run, the keyword recommender still runs.
@@ -1116,6 +1152,29 @@ class TestRssExport:
         root = ET.fromstring(content)
         items = root.findall(".//item")
         assert len(items) > 0
+
+    def test_a_title_says_what_the_gate_thought(self, tmp_path: Path) -> None:
+        """A reader shows titles. Rejected papers stood there like the recommended ones."""
+        import xml.etree.ElementTree as ET
+
+        with PaperStore(tmp_path / "papers.db") as store:
+            run_id = _seed_store(store)
+            store.save_signals([("2401.00004v1", "withdrawn", "comment", None)])
+            store.save_llm_scores(
+                run_id,
+                {
+                    f"2401.0000{n}v1": {"llm_score": score, "llm_reason": "r"}
+                    for n, score in ((1, 3), (2, 1), (3, 0))
+                },
+            )
+            content = generate_digest_rss(store, run_id, triage_threshold=2)
+        titles = [e.text or "" for e in ET.fromstring(content).findall(".//item/title")]
+        assert [t.split("]")[0] for t in titles if t.startswith("[")] == [
+            "[Maybe",
+            "[WITHDRAWN",
+            "[Muted",
+        ]
+        assert [t for t in titles if not t.startswith("[")] == ["High Relevance RAG Paper"]
 
 
 class TestWithdrawnSectionScope:

@@ -9,6 +9,8 @@ name: RepoRadar
 
 on:
   schedule:
+    # GitHub drops a cache that nobody used for 7 days, and a weekly run comes back right at that
+    # limit. To be sure of the history, run more often or commit it (see the README).
     - cron: '0 6 * * 1'      # every Monday at 06:00 UTC
   workflow_dispatch:          # ...and on-demand from the Actions tab
 
@@ -31,7 +33,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run RepoRadar
         id: radar
@@ -49,10 +51,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ steps.radar.outputs.archive-dir }}
 
       - name: Deploy to GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -15,6 +15,7 @@ from reporadar.scheduler import (
     SCHTASKS_COMMAND_LIMIT,
     _cron_command,
     _cron_to_schtasks_args,
+    _rr_executable,
     _schtasks_command,
     add_cron_job,
     add_schedule,
@@ -27,13 +28,17 @@ from reporadar.scheduler import (
     remove_schtask,
 )
 
+RR = "rr.exe" if sys.platform == "win32" else "rr"
+
 
 @pytest.fixture(autouse=True)
 def _rr_is_on_path(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch):
-    """Nothing is scheduled without an `rr`, and these tests must not need an installed one."""
-    rr = tmp_path_factory.mktemp("bin") / ("rr.exe" if sys.platform == "win32" else "rr")
+    """Nothing is scheduled without an `rr`, and these tests must neither need an installed one
+    nor run it, so this Python has none beside it."""
+    rr = tmp_path_factory.mktemp("bin") / RR
     rr.touch(mode=0o755)
     monkeypatch.setenv("PATH", f"{rr.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(sys, "executable", str(tmp_path_factory.mktemp("env") / "python"))
 
 
 class TestCronToSchtasksArgs:
@@ -68,6 +73,38 @@ class TestCronToSchtasksArgs:
     def test_invalid_day_of_week(self) -> None:
         with pytest.raises(ValueError, match="Invalid day"):
             _cron_to_schtasks_args("0 9 * * 8")
+
+
+class TestWhichRrIsScheduled:
+    """`rr` is also the name of a debugger. Started by its path, with the debugger on PATH,
+    RepoRadar scheduled the debugger and said that all was well."""
+
+    @staticmethod
+    def _plant(directory: Path) -> Path:
+        directory.mkdir()
+        (directory / RR).touch(mode=0o755)
+        return directory / RR
+
+    def test_the_running_one(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        running, beside = self._plant(tmp_path / "running"), self._plant(tmp_path / "beside")
+        monkeypatch.setattr(sys, "executable", str(beside.with_name("python")))
+        monkeypatch.chdir(tmp_path)
+        # As typed, and without the `.exe` that pip's launcher on Windows takes off.
+        for argv0 in (str(running), os.path.join("running", "rr")):
+            monkeypatch.setattr(sys, "argv", [argv0, "schedule"])
+            assert _rr_executable() == str(running)
+
+    def test_then_the_one_beside_this_python_and_then_path(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Started some other way, its first argument names a different program."""
+        self._plant(tmp_path / "other")
+        monkeypatch.setattr(sys, "argv", [str(tmp_path / "other" / "pytest")])
+        on_path = _rr_executable()
+        assert Path(on_path).parent == Path(os.environ["PATH"].split(os.pathsep)[0])
+        beside = self._plant(tmp_path / "beside")
+        monkeypatch.setattr(sys, "executable", str(beside.with_name("python")))
+        assert _rr_executable() == str(beside)
 
 
 class TestTheScheduledCommand:

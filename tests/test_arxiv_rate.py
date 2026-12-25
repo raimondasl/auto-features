@@ -15,6 +15,7 @@ import time
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from reporadar import arxiv_rate, collector
 from reporadar.signals import integrity
@@ -61,6 +62,15 @@ class TestTheShippedIntervalIsArxivsStatedCeiling:
     def test_the_user_agent_identifies_the_project(self) -> None:
         assert "RepoRadar" in arxiv_rate.USER_AGENT
         assert "github.com" in arxiv_rate.USER_AGENT
+
+    @pytest.mark.parametrize("client", [lambda: collector._shared_client(7), integrity._client])
+    def test_arxiv_is_sent_that_name(self, client) -> None:  # noqa: ANN001
+        """The library passes its own name with every request, and that beat the session's."""
+        request = requests.Request(
+            "GET", "https://example.org", headers={"user-agent": "arxiv.py/2.3.2"}
+        )
+        sent = client()._session.prepare_request(request)
+        assert sent.headers["User-Agent"] == arxiv_rate.USER_AGENT
 
     def test_the_interval_cannot_be_set_negative(self) -> None:
         arxiv_rate.set_min_interval(-5)

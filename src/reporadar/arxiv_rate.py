@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import threading
 import time
+from typing import Any
 
 from . import __version__
 
@@ -101,14 +102,20 @@ def note_request() -> None:
 def identify(session: object) -> None:
     """Attach RepoRadar's User-Agent to a requests session, if it has headers.
 
+    The session's own header is not enough. ``arxiv.Client`` passes ``arxiv.py/x.y`` with every
+    call, and that wins, so arXiv never saw the name set here. ``auth`` is the hook ``requests``
+    runs on the finished request.
+
     Defensive because it reaches into ``arxiv.Client._session``, which is private. A
     missing or differently-shaped session is not worth failing a run over — the request
-    still goes out, just as ``python-requests/x.y``.
+    still goes out under the library's name.
     """
-    headers = getattr(session, "headers", None)
-    if headers is None:
-        return
-    # Politeness is best-effort, never fatal: a differently-shaped session is not worth
-    # failing a run over. The request still goes out, just as `python-requests/x.y`.
+
+    def sign(request: Any) -> Any:
+        request.headers["User-Agent"] = USER_AGENT
+        return request
+
+    # Politeness is best-effort, never fatal.
     with contextlib.suppress(Exception):
-        headers["User-Agent"] = USER_AGENT
+        session.headers["User-Agent"] = USER_AGENT  # type: ignore[attr-defined]
+        session.auth = sign  # type: ignore[attr-defined]

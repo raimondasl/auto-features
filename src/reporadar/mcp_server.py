@@ -212,10 +212,7 @@ def rate_paper_action(store: PaperStore, arxiv_id: str, rating: int) -> dict[str
     # create an orphan row that other features seed from — e.g. SPECTER2 would
     # then try to cache a vector for a paper that doesn't exist and hit the
     # paper_embeddings foreign key.
-    want = dedup_id(arxiv_id)
-    stored = store.get_paper(arxiv_id)
-    if stored is None:
-        stored = next((p for p in store.get_all_papers() if dedup_id(p["arxiv_id"]) == want), None)
+    stored = store.find_paper(arxiv_id)
     if stored is None:
         return {"error": f"{arxiv_id} is not in this repo's paper store — nothing to rate."}
     resolved = str(stored["arxiv_id"])
@@ -814,6 +811,12 @@ def setup_repo_action(
             else f"No {gate} key found. The user must run `rr auth --provider {gate}` "
             f"themselves — never ask them to paste a key into the chat. Collection will "
             f"still run, but with no actionability gate, and then no paper is recommended."
+            + (
+                ""
+                if provider
+                else " If their key is Anthropic's, they run `rr auth --provider claude` instead. "
+                "Then delete the .reporadar.yml this call wrote and call setup_repo again."
+            )
         ),
     }
 

@@ -283,7 +283,8 @@ def init(path: str, measured: bool) -> None:
         warn("`rr init --measured`, and is net-negative on 19 of 25 repositories. It finds")
         warn("papers; what it lacks is the stage that declines to show them. The difference")
         warn("is a credential and a ~1.1 GB index, not an opinion:")
-        info("    rr init --measured        # see README, 'The measured configuration'")
+        info("    see README, 'The measured configuration'. To switch, move .reporadar.yml")
+        info("    aside and run `rr init --measured`.")
 
 
 @cli.command()
@@ -1499,11 +1500,12 @@ def rate(arxiv_id: str, rating: int, config_path: str | None) -> None:
         raise SystemExit(1)
 
     with _open_store(db_path) as store:
-        paper = store.get_paper(arxiv_id)
+        paper = store.find_paper(arxiv_id)
         if paper is None:
             error(f"Paper {arxiv_id!r} not found in database.")
             raise SystemExit(1)
 
+        arxiv_id = paper["arxiv_id"]
         store.save_rating(arxiv_id, rating)
         all_ratings = store.get_all_ratings()
 
@@ -1636,7 +1638,7 @@ def why(arxiv_id: str, config_path: str | None, run_id: int | None, as_json: boo
             error(f"Run {run_id} not found." if run_id else "No runs found. Run `rr update`.")
             raise SystemExit(1)
         scored = store.get_scores_for_run(run["run_id"])
-        known = store.get_paper(dedup_id(arxiv_id.strip())) is not None
+        known = store.find_paper(arxiv_id) is not None
 
     # The repository's own citations mute a paper before tiering, so the explanation needs
     # them or it would report a Top Pick the digest actually muted.
@@ -2198,6 +2200,11 @@ def doctor(config_path: str | None) -> None:
         gap(
             f"gate: provider is {gate!r}, which runs no LLM",
             f"triage needs 'claude', 'openai', 'azure_openai' or 'ollama'; {without_gate}",
+        )
+    if gate in LLM_PROVIDERS and not cfg.triage.enabled:
+        gap(
+            "gate: triage.enabled is false, so the model above judges no paper",
+            "an ungated digest measured mean net@2 -8.12. Set triage.enabled: true.",
         )
     finescale = cfg.triage.finescale
     if finescale.enabled and finescale.provider == "azure_openai":

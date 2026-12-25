@@ -74,6 +74,12 @@ class TestWhereItStopped:
         assert not ex.found
         assert ex.stopped_at == "collected"
         assert "never saw this paper" in ex.verdict
+        other = _pool(_paper("2401.00001", 0.9))
+        seen_before = explain_paper("2401.99999", other, _cfg(), known_to_store=True)
+        assert "never saw" not in seen_before.verdict and "Another run" in seen_before.verdict
+        # A run is recorded before its papers are ranked, and this one never got there.
+        interrupted = explain_paper("2401.99999", [], _cfg(), known_to_store=True)
+        assert "ranked nothing" in interrupted.verdict and "query" not in interrupted.verdict
         # The remedy has to name the thing that would actually change it.
         assert "arxiv.categories" in ex.remedy
         assert "europepmc" in ex.remedy
@@ -184,6 +190,22 @@ class TestWhereItStopped:
 
 class TestTheExplanationMatchesTheDigest:
     """The guard. An explanation that contradicts the digest is worse than none."""
+
+    @pytest.mark.parametrize("triage", [True, False])
+    def test_a_paper_past_the_window_can_still_be_recommended(self, triage: bool) -> None:
+        """It said that such a paper "cannot be displayed", under a digest that opened with it."""
+        pool = _pool(
+            *[_paper(f"2401.{i:05d}", 0.9 - i / 100, llm_score=3) for i in range(1, 4)],
+            _paper("2401.00009", 0.1, llm_score=1),
+        )
+        cfg = _cfg(triage=triage, top_n=2)
+        past = explain_paper("2401.00003", pool, cfg)
+        assert "Recommended for You" in past.verdict and "output.top_n" in past.remedy
+        assert _step(past, "digest").detail == "in none of the tiers"
+        # The gate's rejects are not offered there. Without a gate nothing was rejected.
+        last = explain_paper("2401.00009", pool, cfg)
+        assert ("Recommended for You" in last.verdict) is not triage
+        assert (_step(last, "digest").detail == "not shown") is triage
 
     @pytest.mark.parametrize("llm", [0, 1, 2, 3])
     @pytest.mark.parametrize("rerank", [True, False])

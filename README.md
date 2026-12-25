@@ -94,7 +94,7 @@ working on 2027-01-14.
 **"0 of 25" is this draw's value, not a property of the method.** The same configuration has
 produced 1 and 2 net-negative repositories on other draws; a run that happens to have none
 is a favourable draw, and reporting it as "never scores negative" is a mistake this project
-has already made once and corrected (C-7 in [evals/RESULTS.md](evals/RESULTS.md)). What
+has already made once and corrected (C-7 in [evals/RESULTS.md](https://github.com/raimondasl/auto-features/blob/main/evals/RESULTS.md)). What
 replicates is the mean and the paired delta.
 
 **One line in that configuration depends on your install.** `ranking.w_embedding: 1.5` is
@@ -106,7 +106,7 @@ it, so following the setup below is enough; setting the weight without the extra
 **The default is not a recommendation; it is what works without credentials.** A digest
 ranked by keyword overlap alone scores *worse than emitting nothing*, because `net@2`
 charges 2 for every unactionable paper shown and keyword rank does not predict
-actionability (§"How this was measured" below, and [evals/RESULTS.md](evals/RESULTS.md)).
+actionability (§"How this was measured" below, and [evals/RESULTS.md](https://github.com/raimondasl/auto-features/blob/main/evals/RESULTS.md)).
 The measured configuration is not the default only because a tool that fails on first run
 without an API key is worse than one that under-delivers — not because the difference is
 small or a matter of taste.
@@ -180,7 +180,7 @@ come from different sessions and pool provenances, so this compares levels rathe
 paired delta; with the rescore on, the system shows more papers than the superseded Opus 4.8
 baseline at slightly lower precision (0.892 vs 0.931), and without it precision is 0.799; and the default arm was measured without the `embeddings`
 extra, which the harness cannot reproduce. All of this is in
-[evals/RESULTS.md](evals/RESULTS.md) and `paper/DRAFT.md` §8.7. The configuration written
+[evals/RESULTS.md](https://github.com/raimondasl/auto-features/blob/main/evals/RESULTS.md) and `paper/DRAFT.md` §8.7. The configuration written
 by `rr init --measured` is asserted field-by-field against the benchmark's own
 configuration by `evals/audit_product_divergence.py`, apart from the rescore switch, so this
 recommendation cannot silently drift from the run it cites.
@@ -242,7 +242,7 @@ Generates a digest from the latest (or specified) run. Options:
 - `--run-id N` — use scores from a specific run instead of the latest
 - `-o PATH` — custom output file path
 - `--format html` — a fully rendered HTML page (paper cards, score breakdowns, badges — not raw Markdown; auto-converts the `.md` extension to `.html`)
-- `--format json|csv|rss` — machine-readable output for downstream tooling; the extension is rewritten to `.json` / `.csv` / `.xml` automatically
+- `--format json|csv|rss` — machine-readable output for downstream tooling; the extension is rewritten to `.json` / `.csv` / `.xml` automatically. In the feed, the title of a paper that is not a Top Pick says so: `[Maybe]`, `[Muted]` or `[WITHDRAWN]`
 - `--diff` — mark papers `[NEW]` versus carried over from the previous run
 
 ### `rr open [--config PATH] [-n N | --top N]`
@@ -479,7 +479,7 @@ Runs RepoRadar as an **MCP server** (stdio) so coding agents — Claude Code, Cu
 
 The last two are why an agent needs no terminal: an unconfigured repository is a tool *result*, not a failed server, and the agent can set it up and collect without you leaving the chat.
 
-**The easiest way to get all of this is the [Copilot plugin](plugins/reporadar/)** — two commands, no MCP configuration, and it works in Copilot CLI, the Copilot app, VS Code and Claude Code.
+**The easiest way to get all of this is the [Copilot plugin](https://github.com/raimondasl/auto-features/tree/main/plugins/reporadar)** — two commands, no MCP configuration, and it works in Copilot CLI, the Copilot app, VS Code and Claude Code.
 
 Requires the optional extra: `uv pip install "reporadar-papers[mcp]"`. Register it with your agent, e.g. Claude Code:
 
@@ -535,13 +535,13 @@ not see a key you exported in your shell, so store one with `rr auth`.
 ## GitHub Action (scheduled digests + GitHub Pages)
 
 Run RepoRadar as scheduled team infrastructure with zero hosting: the
-[`reporadar` action](action.yml) profiles the repo, fetches + ranks papers, and
+[`reporadar` action](https://github.com/raimondasl/auto-features/blob/main/action.yml) profiles the repo, fetches + ranks papers, and
 publishes a dated, browsable **research radar** to GitHub Pages — the repo that
 *is* the profile target runs its own radar.
 
 **Setup**
 
-1. Copy [`examples/reporadar.yml`](examples/reporadar.yml) to `.github/workflows/reporadar.yml`.
+1. Copy [`examples/reporadar.yml`](https://github.com/raimondasl/auto-features/blob/main/examples/reporadar.yml) to `.github/workflows/reporadar.yml`.
 2. Enable Pages: **Settings → Pages → Source: GitHub Actions**.
 3. (Optional) commit a `.reporadar.yml` to tune categories/queries; if it's absent the action creates a default with `rr init`. That default searches papers of all years, so later editions mostly repeat the first. For a weekly digest of new papers, commit one with `lookback_days: 14` and `sort_by: submitted` under `arxiv`.
 
@@ -557,21 +557,21 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.9 / a SHA)
         id: radar
         with:
           archive-dir: digests
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: '${{ steps.radar.outputs.archive-dir }}' }
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
 ```
 
 **Inputs** (all optional): `config` (default `.reporadar.yml`), `archive-dir`
 (`digests`), `formats` (extra loose digest files — `md,json,…`; default none, HTML
 archive only), `notify` (`slack,discord,email`), `github-issues` (`true` opens an
 Issue per top pick — also needs `issues: write` + `GH_TOKEN`), `cache-db` (`true`),
-`python-version` (`3.12`). See [`action.yml`](action.yml) for the full list and outputs.
+`python-version` (`3.12`). See [`action.yml`](https://github.com/raimondasl/auto-features/blob/main/action.yml) for the full list and outputs.
 
 **Secrets** never live in the committed config. Reference them by name —
 `slack_webhook_url: ${SLACK_WEBHOOK}` in `.reporadar.yml` — and inject the value
@@ -583,10 +583,13 @@ in the workflow (`env: { SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }} }`). Any
 optional extras, so dense discovery and embedding similarity do not run there, and the log says so.
 
 **Run history** (the paper DB and ratings) and the published archive are cached between runs via
-`actions/cache`. Caches unused for 7 days are evicted; for durable history, commit the `.reporadar/`
-and archive directories to a branch. With `.reporadar/` committed, also set `cache-db: 'false'`,
-because the cached copy overwrites the committed one. A committed archive is left alone. If you set
-a non-default `repo_path` in `.reporadar.yml`, point the action's `cache-path` input at
+`actions/cache`. The action saves both itself, so a later step that fails, such as the Pages
+deployment, does not lose the run. Caches unused for 7 days are evicted, and a weekly run comes back
+right at that limit. A late one can start with no history, publish a site of one edition and open
+the same issues again. For durable history, run more often or commit the `.reporadar/` and archive
+directories to a branch. With `.reporadar/` committed, also set `cache-db: 'false'`, because the
+cached copy overwrites the committed one. A committed archive is left alone. If you set a
+non-default `repo_path` in `.reporadar.yml`, point the action's `cache-path` input at
 `<repo_path>/.reporadar` so the cache tracks where the DB actually lives.
 
 ## Configuration
@@ -934,7 +937,7 @@ repo (six of them on that draw). Papers shown drop 131 → 97 while genuinely us
 only drop 101 → 88 — precision 0.77 → **0.91**. Against the Opus 4.8 baseline on the same
 22 repos that is **+3.18 vs +1.82** (paired +1.36; 10 better, 6 worse, 6 tied — a sign
 test at p = 0.45, so ahead on the mean but not established per repo). Details, plus the
-four approaches that lost to it, are in [evals/RESULTS.md](evals/RESULTS.md) under
+four approaches that lost to it, are in [evals/RESULTS.md](https://github.com/raimondasl/auto-features/blob/main/evals/RESULTS.md) under
 "Ranking the score-2 band".
 
 Those figures rest on an LLM judge. A later test did not (S1, [NR-72]). It was registered before
@@ -945,7 +948,7 @@ above their matched controls: AUC 0.467, 95% CI [0.371, 0.559], 95 adoptions in 
 This has three possible causes. The stage may not tell adopted papers from controls. The controls
 may be good papers the repository never got to. There may be too few repositories. The
 registration is
-[evals/PREREG-s1-same-pool-adoption.md](evals/PREREG-s1-same-pool-adoption.md).
+[evals/PREREG-s1-same-pool-adoption.md](https://github.com/raimondasl/auto-features/blob/main/evals/PREREG-s1-same-pool-adoption.md).
 
 Two things to know before enabling it:
 

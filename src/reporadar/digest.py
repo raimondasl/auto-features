@@ -116,10 +116,10 @@ def digest_window(
     triage_threshold: int | None = None,
     rerank: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """The papers a digest can actually show, and the withdrawn ones it removed first.
+    """The papers a digest sorts into its tiers, and the withdrawn ones it removed first.
 
     Returns ``(window, withdrawn)``. *window* is what reaches a tier; anything outside it
-    is dropped before tiering and can never be displayed, whatever its scores say.
+    is dropped before tiering, whatever its scores say. Only "Recommended for You" looks past it.
 
     Two rules, in this order, and the order is the whole reason this is one function:
 
@@ -449,6 +449,11 @@ def _build_digest_context(
         finescale_threshold=finescale_threshold,
         cited_ids=cited_ids_from(profile),
     )
+    if triage_threshold is not None:
+        # The gate endorses Top Picks and nothing else, so the section printed the first of them
+        # twice. What is left is an endorsed paper that the digest has no room or window for.
+        shown = {dedup_id(p["arxiv_id"]) for p in top_picks}
+        endorsed = [p for p in endorsed if dedup_id(p["arxiv_id"]) not in shown]
     recommended: list[dict[str, Any]] = [
         p
         for p in endorsed
@@ -738,6 +743,11 @@ def generate_digest_rss(
         cited_ids=cited_ids_from(profile),
     )
     muted = [m for m in muted if not m.get("already_cited")]
+    # A feed reader shows a title and little else, so the tier has to be in it.
+    for p in maybe_relevant:
+        p["tier_label"] = "[Maybe] "
+    for p in muted:
+        p["tier_label"] = "[WITHDRAWN] " if p.get("withdrawn_in") else "[Muted] "
     all_papers = top_picks + maybe_relevant + muted
 
     template = _load_template("digest.rss.xml.j2")

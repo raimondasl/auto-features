@@ -6,11 +6,13 @@ don't import it; only build_server/run_stdio do).
 
 from __future__ import annotations
 
+import ast
 import sys
 from pathlib import Path
 
 import pytest
 
+from reporadar import mcp_server
 from reporadar.config import RankingConfig, RepoRadarConfig
 from reporadar.mcp_server import (
     explain_relevance_payload,
@@ -62,6 +64,17 @@ class TestRankedPapers:
             assert [p["arxiv_id"] for p in out["papers"]] == ["2401.00001v1"]
             assert [p["arxiv_id"] for p in out["maybe_relevant"]] == ["2401.00002v1"]
             assert out["papers"][0]["title"] == "A Paper"
+
+    def test_the_tool_asks_for_the_whole_digest(self) -> None:
+        """The agent calls the tool, which passes its own default on. Read from the source,
+        because CI does not install the MCP package."""
+        source = Path(mcp_server.__file__).read_text(encoding="utf-8")
+        tool = next(
+            node
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "get_ranked_papers"
+        )
+        assert [ast.literal_eval(default) for default in tool.args.defaults] == [None]
 
     def test_respects_limit(self, tmp_path: Path) -> None:
         with PaperStore(tmp_path / "papers.db") as store:
@@ -514,6 +527,14 @@ class TestSetupRepoConfiguresTheGateForTheKeyYouHave:
         result = setup_repo_action(tmp_path, tmp_path / ".reporadar.yml", categories=["cs.LG"])
         assert result["gate_key_present"] is False
         assert "rr auth" in result["next"] and "no paper is recommended" in result["next"]
+        # The gate written is OpenAI's. A user who then stored Anthropic's key was told that
+        # there is no OpenAI key, and a second call would not touch the file.
+        assert "--provider claude" in result["next"] and "delete" in result["next"]
+        (tmp_path / ".reporadar.yml").unlink()
+        chosen = setup_repo_action(
+            tmp_path, tmp_path / ".reporadar.yml", categories=["cs.LG"], provider="openai"
+        )
+        assert "claude" not in chosen["next"]
 
     def test_the_vendors_name_is_accepted(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

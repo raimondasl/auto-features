@@ -980,5 +980,6 @@ def _triage(
         report.info(
             "  Ranking by keyword overlap only (no actionability gate). "
             "`rr init --measured` writes one that the 25-repository benchmark scores at "
-            "+4.20; this one measures -8.12 (precision 0.379 against 0.799)."
+            "+4.20, once this .reporadar.yml is moved aside; this one measures -8.12 "
+            "(precision 0.379 against 0.799)."
         )
