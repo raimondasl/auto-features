@@ -558,7 +558,7 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v7
-      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.9 / a SHA)
+      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.10 / a SHA)
         id: radar
         with:
           archive-dir: digests

@@ -37,7 +37,7 @@ jobs:
 
       - name: Run RepoRadar
         id: radar
-        uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.9 / a SHA)
+        uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.10 / a SHA)
         with:
           config: .reporadar.yml               # created automatically if absent
           archive-dir: digests
