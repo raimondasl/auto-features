@@ -1153,6 +1153,18 @@ class TestRssExport:
         items = root.findall(".//item")
         assert len(items) > 0
 
+    def test_a_link_or_a_category_cannot_break_the_feed(self, tmp_path: Path) -> None:
+        """Older DOIs hold `<` and `>`, and other sources than arXiv have topics with `&`."""
+        import xml.etree.ElementTree as ET
+
+        url = "https://doi.org/10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2"
+        with PaperStore(tmp_path / "papers.db") as store:
+            run_id = _seed_store(store)
+            store.upsert_paper(_make_paper("2401.00001v1", url=url, categories=["Fish & Chips"]))
+            root = ET.fromstring(generate_digest_rss(store, run_id))
+        assert url in [e.text for e in root.findall(".//item/link")]
+        assert "Fish & Chips" in [e.text for e in root.findall(".//item/category")]
+
     def test_a_title_says_what_the_gate_thought(self, tmp_path: Path) -> None:
         """A reader shows titles. Rejected papers stood there like the recommended ones."""
         import xml.etree.ElementTree as ET

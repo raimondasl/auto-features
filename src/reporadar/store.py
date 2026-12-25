@@ -1184,12 +1184,19 @@ class PaperStore:
     # ── Rating operations ────────────────────────────────────────────
 
     def save_rating(self, arxiv_id: str, rating: int) -> None:
-        """Save a user rating (1-5) for a paper."""
+        """Save a user rating (1-5) for a paper, in place of one given to another version of it."""
         self._conn.execute(
             """\
             INSERT OR REPLACE INTO paper_ratings (arxiv_id, rating, rated_at)
             VALUES (?, ?, ?)""",
             (arxiv_id, rating, _now_iso()),
+        )
+        # Left in place, a first opinion of v1 would count beside its correction on v2, and the
+        # paper would be a liked and a disliked example at once.
+        wanted = dedup_id(arxiv_id)
+        self._conn.executemany(
+            "DELETE FROM paper_ratings WHERE arxiv_id = ?",
+            [(r,) for r in self.get_all_ratings() if r != arxiv_id and dedup_id(r) == wanted],
         )
         self._conn.commit()
 
