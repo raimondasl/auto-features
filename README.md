@@ -558,7 +558,7 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v7
-      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.9 / a SHA)
+      - uses: raimondasl/auto-features@v1   # moving major tag (or pin @v1.0.10 / a SHA)
         id: radar
         with:
           archive-dir: digests
@@ -584,13 +584,15 @@ optional extras, so dense discovery and embedding similarity do not run there, a
 
 **Run history** (the paper DB and ratings) and the published archive are cached between runs via
 `actions/cache`. The action saves both itself, so a later step that fails, such as the Pages
-deployment, does not lose the run. Caches unused for 7 days are evicted, and a weekly run comes back
-right at that limit. A late one can start with no history, publish a site of one edition and open
-the same issues again. For durable history, run more often or commit the `.reporadar/` and archive
-directories to a branch. With `.reporadar/` committed, also set `cache-db: 'false'`, because the
-cached copy overwrites the committed one. A committed archive is left alone. If you set a
-non-default `repo_path` in `.reporadar.yml`, point the action's `cache-path` input at
-`<repo_path>/.reporadar` so the cache tracks where the DB actually lives.
+deployment, does not lose the run. It saves before your own later steps run, so what they write to
+the database is not kept. A later step that calls `rr gh-issues` would open the same issues in every
+run, so use the `github-issues` input for that. Caches unused for 7 days are evicted, and a weekly
+run comes back right at that limit. A late one can start with no history, publish a site of one
+edition and open the same issues again. For durable history, run more often or commit the
+`.reporadar/` and archive directories to a branch. With `.reporadar/` committed, also set
+`cache-db: 'false'`, because the cached copy overwrites the committed one. A committed archive is
+left alone. If you set a non-default `repo_path` in `.reporadar.yml`, point the action's `cache-path`
+input at `<repo_path>/.reporadar` so the cache tracks where the DB actually lives.
 
 ## Configuration
 

@@ -341,6 +341,16 @@ class TestFindPaper:
                 assert store.find_paper(arxiv_id) is None, arxiv_id
 
 
+class TestSaveRating:
+    def test_a_paper_has_one_rating_whatever_version_it_was_given_to(self, tmp_path: Path) -> None:
+        """Rated as v1, and again after v2 arrived, it was liked and disliked at once."""
+        with PaperStore(tmp_path / "papers.db") as store:
+            store.save_rating("2401.12345v1", 1)
+            store.save_rating("2401.1234v1", 2)  # another paper
+            store.save_rating("2401.12345v2", 5)
+            assert store.get_all_ratings() == {"2401.12345v2": 5, "2401.1234v1": 2}
+
+
 class TestGetAllPapers:
     def test_returns_all(self, tmp_path: Path) -> None:
         with PaperStore(tmp_path / "papers.db") as store:
