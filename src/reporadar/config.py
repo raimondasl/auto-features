@@ -1112,7 +1112,7 @@ output:
 # by default only because each stage needs a credential or a download that a default
 # cannot assume, and a tool that fails on first run without a key is worse.
 #
-# To get the measured configuration:      rr init --measured
+# To get the measured configuration:      move this file aside, then rr init --measured
 # What it needs and what it costs:        README, "The measured configuration"
 # ---------------------------------------------------------------------------
 """

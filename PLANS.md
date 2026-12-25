@@ -1517,8 +1517,8 @@ at effort `none`, the OpenAI gate NR-63 measured. A config that still runs a sta
 models gets a warning that says what to change. The stage's code stays, for Azure deployments and for
 anyone who refits it.
 
-It reaches users with release 1.0.9, which has to be out before 2027-01-14. The plugin's README and
-skill describe the pinned server, so they change in that release too.
+Users have had it since release 1.0.9, which came out on 2026-12-17 with the plugin's README and skill
+changed to match.
 
 **What it costs.** Two to three more papers shown per repository. On the headline run the score
 falls from +5.72 to +4.20. Later runs on the same 25 repositories, and one over all 37, show no

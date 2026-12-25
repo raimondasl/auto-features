@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from reporadar.paper_id import dedup_id
+
 CURRENT_SCHEMA_VERSION = 15
 
 SCHEMA_SQL = """\
@@ -508,6 +510,24 @@ class PaperStore:
         if row is None:
             return None
         return self._row_to_paper(row)
+
+    def find_paper(self, arxiv_id: str) -> dict[str, Any] | None:
+        """The stored paper a person or an agent means by *arxiv_id*, whatever its version.
+
+        arXiv papers are stored with a version, and nobody types one. The exact id wins; without
+        it, the newest stored version does.
+        """
+        arxiv_id = arxiv_id.strip()
+        if exact := self.get_paper(arxiv_id):
+            return exact
+        wanted = dedup_id(arxiv_id)
+        rows = self._conn.execute(
+            "SELECT * FROM papers WHERE arxiv_id = ? OR arxiv_id LIKE ? || 'v%'", (wanted, wanted)
+        ).fetchall()
+        # LIKE is loose about case and wildcards, so `dedup_id` has the last word.
+        same = [r for r in rows if dedup_id(r["arxiv_id"]) == wanted]
+        newest = max(same, key=lambda r: (len(r["arxiv_id"]), r["arxiv_id"]), default=None)
+        return None if newest is None else self._row_to_paper(newest)
 
     def get_all_papers(self) -> list[dict[str, Any]]:
         """Return all papers in the database."""

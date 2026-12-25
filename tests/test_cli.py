@@ -278,6 +278,9 @@ class TestInitCommand:
         # What `--measured` writes today, not the +5.72 that needed the retired rescore [NR-73].
         assert "+4.20" in result.output
         assert "rr init --measured" in result.output
+        # On its own that command leaves the file it finds, which is the one just written.
+        assert "move .reporadar.yml" in result.output
+        assert "move this file aside" in (tmp_path / ".reporadar.yml").read_text(encoding="utf-8")
 
     def test_measured_writes_the_measured_config_and_its_prerequisites(
         self, tmp_path: Path
@@ -426,6 +429,14 @@ class TestUpdateCommand:
         assert "Scoring papers" in result.output
         assert "Done!" in result.output
         assert (repo / ".reporadar" / "papers.db").exists()
+
+        # The list is the ranking. With a gate it can name a paper that the gate has rejected.
+        assert "Top papers:" in result.output
+        with (repo / ".reporadar.yml").open("a", encoding="utf-8") as config:
+            config.write("triage: {enabled: true}\n")
+        gated = runner.invoke(cli, ["update", "--config", str(repo / ".reporadar.yml")])
+        assert "Highest-ranked, before the gate:" in gated.output
+        assert "Top papers:" not in gated.output
 
     @patch("reporadar.pipeline.collect_papers")
     @patch("reporadar.citations.fetch_references")
@@ -1292,6 +1303,32 @@ class TestOpenFollowsTheDigest:
         titles, output, starred = self._opened(repo)
         assert (titles, starred) == ([], set())
         assert "gate scored no papers" in output
+
+
+class TestAnIdWithoutItsVersion:
+    """arXiv papers are stored with a version. The README's example leaves it out, and so does
+    everybody who types an id."""
+
+    def test_rate(self, tmp_path: Path) -> None:
+        config = str(_setup_repo(tmp_path) / ".reporadar.yml")
+        _seed_db(tmp_path)
+        result = CliRunner().invoke(cli, ["rate", "2401.00001", "5", "--config", config])
+        assert result.exit_code == 0, result.output
+        assert "Rated 2401.00001v1 = 5/5" in result.output
+        with PaperStore(tmp_path / ".reporadar" / "papers.db") as store:
+            assert store.get_all_ratings() == {"2401.00001v1": 5}
+
+    @pytest.mark.parametrize("arxiv_id", ["2401.00001", "2401.00001v1"])
+    def test_why_knows_a_paper_from_an_earlier_run(self, tmp_path: Path, arxiv_id: str) -> None:
+        """It said "not in the store at all" of papers that were in the store."""
+        config = str(_setup_repo(tmp_path) / ".reporadar.yml")
+        _seed_db(tmp_path)
+        with PaperStore(tmp_path / ".reporadar" / "papers.db") as store:
+            later = store.record_run(["all:later"], papers_new=0, papers_seen=1)
+            score = {"arxiv_id": "2401.00002v1", "score_total": 0.5, "matched_query": "all:later"}
+            store.save_scores(later, [score])
+        result = CliRunner().invoke(cli, ["why", arxiv_id, "--config", config])
+        assert "not in this run's candidate pool" in result.output
 
 
 class TestStatusCommand:
@@ -2482,6 +2519,23 @@ class TestDoctorNamesWhatEachGapCosts:
         assert r.exit_code == 1, "a plugin or CI step must be able to gate on this"
         assert "no index synced" in r.output and "sync-index" in r.output
         assert "ANTHROPIC_API_KEY" in r.output
+
+    def test_a_gate_with_a_key_and_no_switch_is_a_gap(self, tmp_path, monkeypatch) -> None:  # noqa: ANN001
+        """The key was there, so it said that nothing was wrong, and no paper was ever judged."""
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+        monkeypatch.setenv("OPENAI_API_KEY", "k")
+        satisfied = {"[cs.LG, cs.CL]": "[cs.DB]"}
+        off = {"triage:\n  enabled: true": "triage:\n  enabled: false"}
+        for body, code in ((satisfied, 0), ({**satisfied, **off}, 1)):
+            cfg = self._cfg(tmp_path, **body)
+            with (
+                patch("reporadar.hyde.index_shards", return_value=[1, 2, 3]),
+                patch("reporadar.delegate.hyde_importable", return_value=True),
+                patch("reporadar.embeddings.EMBEDDINGS_AVAILABLE", True),
+            ):
+                r = CliRunner().invoke(cli, ["doctor", "--config", str(cfg)])
+            assert r.exit_code == code, r.output
+            assert ("triage.enabled is false" in r.output) is bool(code)
 
     def test_it_quantifies_rather_than_only_naming(self, tmp_path, monkeypatch) -> None:  # noqa: ANN001
         """A warning that does not say what it costs gets dismissed."""

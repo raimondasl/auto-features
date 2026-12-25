@@ -318,6 +318,29 @@ class TestGetPaper:
             assert store.get_paper("9999.99999v1") is None
 
 
+class TestFindPaper:
+    def test_the_version_does_not_matter(self, tmp_path: Path) -> None:
+        """The README rates `2501.12948`. The store holds `2501.12948v1`."""
+        with PaperStore(tmp_path / "papers.db") as store:
+            store.upsert_papers(
+                [_make_paper(arxiv_id=i) for i in ("2401.12345v2", "2401.12345v10", "cs/0602007v1")]
+            )
+
+            def found(arxiv_id: str) -> str | None:
+                paper = store.find_paper(arxiv_id)
+                return paper and paper["arxiv_id"]
+
+            assert found("2401.12345v2") == "2401.12345v2"  # the exact one, if it is there
+            assert found("2401.12345") == found(" 2401.12345v3 ") == "2401.12345v10"
+            assert found("cs/0602007") == "cs/0602007v1"
+
+    def test_another_paper_is_never_the_answer(self, tmp_path: Path) -> None:
+        with PaperStore(tmp_path / "papers.db") as store:
+            store.upsert_papers([_make_paper(arxiv_id=i) for i in ("ss:abcvd", "2401.12345v1")])
+            for arxiv_id in ("ss:abc", "ss:ab", "2401.1234", "%", "2401_12345", ""):
+                assert store.find_paper(arxiv_id) is None, arxiv_id
+
+
 class TestGetAllPapers:
     def test_returns_all(self, tmp_path: Path) -> None:
         with PaperStore(tmp_path / "papers.db") as store:

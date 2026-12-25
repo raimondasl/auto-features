@@ -375,7 +375,7 @@ def run(plan: Plan, *, report: Any, timeout: float | None = None) -> dict[str, A
             try:
                 stream, line = events.get(timeout=HEARTBEAT_SECONDS)
             except queue.Empty:
-                report.info(_waiting(heard, time.monotonic() - started))
+                report.info(_waiting(heard, time.monotonic() - started, done=result is not None))
                 continue
 
             if stream == "eof":
@@ -443,9 +443,11 @@ def _shutdown(proc: subprocess.Popen[str], *, at_once: bool) -> None:
         proc.wait(timeout=10)
 
 
-def _waiting(heard: bool, elapsed: float) -> str:
+def _waiting(heard: bool, elapsed: float, *, done: bool) -> str:
     """The heartbeat. Says which of the two long waits this is, because they have different
-    causes and only one of them is ever repeated."""
+    causes and only one of them is ever repeated. Once the result is in, neither is."""
+    if done:
+        return f"  Collected; the environment is closing ({elapsed:.0f}s)..."
     if heard:
         return f"  Still collecting ({elapsed:.0f}s)..."
     return (

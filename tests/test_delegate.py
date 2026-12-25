@@ -428,13 +428,16 @@ class TestDrivingTheChild:
             sys.stderr.flush()
             time.sleep(0.45)
             say(event="result", run_id=1, stopped=None, queries=0, papers=0, scored=0)
+            time.sleep(0.45)
             """,
             tmp_path,
         )
         report = Recorder()
         delegate.run(plan, report=report)
         assert any("Building the dense-discovery environment" in m for m in report.infos)
+        # Nor does a child that is slow to exit mean that it is still going on.
         assert not any("Still collecting" in m for m in report.infos)
+        assert "environment is closing" in report.infos[-1]
 
     def test_a_wedged_child_is_stopped_rather_than_held_open(self, tmp_path: Path) -> None:
         """VS Code applies no timeout to a tool call, so without this a child stuck behind a

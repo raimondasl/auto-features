@@ -33,16 +33,23 @@ def _detect_platform() -> str:
 
 
 def _rr_executable() -> str:
-    """The absolute path of `rr`: the one on PATH, or else the one beside this Python.
+    """The absolute path of `rr`: the running one, the one beside this Python, or PATH's.
+
+    PATH comes last because it can hold another program of that name: `rr` is also a debugger,
+    and a job that starts the debugger never runs. Links are not followed, because the link is
+    what survives an upgrade.
 
     Never the bare name. The job runs in the repository, and Windows looks there before PATH, so
     a file called `rr.bat` in a repository somebody else wrote would be what runs.
     """
+    name = "rr.exe" if sys.platform == "win32" else "rr"
+    running = Path(sys.argv[0]).absolute()  # pip's launcher on Windows drops the `.exe`
+    beside = Path(sys.executable)
+    for path in ([running] if running.stem == "rr" else []) + [beside]:
+        if path.with_name(name).is_file():
+            return str(path.with_name(name))
     if found := find_on_path("rr"):
         return found
-    beside = Path(sys.executable).with_name("rr.exe" if sys.platform == "win32" else "rr")
-    if beside.is_file():
-        return str(beside)
     raise FileNotFoundError("the `rr` command is not on PATH")
 
 
